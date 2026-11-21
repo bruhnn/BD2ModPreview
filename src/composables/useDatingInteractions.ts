@@ -15,6 +15,7 @@ import {
 import { DatingPoint, DatingScene, DatingGroup } from "../types/dating";
 import { useDatingScenesStore } from "../stores/datingScenes";
 import { useUIStore } from "../stores/ui";
+import { useLogger } from "./useLogger";
 
 import { useDatingAudio } from "./useDatingAudio";
 
@@ -27,6 +28,7 @@ export function useDatingInteractions(
 	let spine: any = spineRuntime();
 	const datingScenesStore = useDatingScenesStore();
 	const uiStore = useUIStore();
+	const { logMessage } = useLogger();
 	const audio = useDatingAudio(owner);
 	const poseLoadFailed = ref(false);
 	const poseError = shallowRef<{
@@ -196,19 +198,24 @@ export function useDatingInteractions(
 		{ flush: "sync" },
 	);
 
-	watch([isDating, () => uiStore.isSupporter], ([dating, supporter]) => {
-		if (dating && supporter) {
-			datingScenesStore
-				.load()
-				.catch((error) =>
-					onError(`Failed to load dating interactions: ${error}`),
+	watch(isDating, (dating) => {
+		if (!dating) return;
+		datingScenesStore.load().catch((error) => {
+			if (uiStore.isSupporter)
+				onError(`Failed to load dating interactions: ${error}`);
+			else
+				logMessage(
+					`Failed to load free dating interactions: ${error}`,
+					"warning",
 				);
-		} else if (!supporter) {
-			enabled.value = false;
-		}
+		});
 	});
-	watch([() => datingScenesStore.scenes, () => uiStore.isSupporter], () =>
-		load(player, skeletonFilename),
+	watch(
+		[
+			() => datingScenesStore.scenes,
+			() => datingScenesStore.full && uiStore.isSupporter,
+		],
+		() => load(player, skeletonFilename),
 	);
 
 	function load(value: SpinePlayer | null, filename = "") {
@@ -243,18 +250,20 @@ export function useDatingInteractions(
 			)?.[1]
 			.toLowerCase();
 
-		const scene = name ? (datingScenesStore.scenes[name] ?? null) : null;
+		const usable = !datingScenesStore.full || uiStore.isSupporter;
+		const scene =
+			name && usable ? (datingScenesStore.scenes[name] ?? null) : null;
 
 		currentDating = scene;
 
-		audio.load(uiStore.isSupporter ? scene?.audio : undefined);
+		audio.load(scene?.audio);
 		isDating.value = !!player && !!name;
 
 		group.value = null;
 		tool.value = 0;
 		elapsed = 0;
 
-		available.value = !!player && !!scene && uiStore.isSupporter;
+		available.value = !!player && !!scene;
 	}
 
 	function points() {

@@ -61,7 +61,8 @@ const versions = [
         highlights: [],
         changelog: [
             "whatsNew.spine42",
-            "whatsNew.venaka"
+            "whatsNew.venaka",
+            "whatsNew.freeDatings"
         ]
     },
     {

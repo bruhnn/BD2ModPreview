@@ -111,6 +111,7 @@
         "thumbnailFallback": "Character and background images that fail to load are retried from GitHub, and a placeholder is shown if they still fail.",
         "spine42": "Previews now support Spine 4.2 game assets and Spine 4.1 mods. The runtime is selected automatically for each skeleton.",
         "venaka": "Added Venaka (Cheers to Victory) to the Characters List.",
+        "freeDatings": "Some dating interactions can now be free for everyone, sometimes for a limited time. Their voices play only when included.",
         "cutsceneUpdates": "Game cutscene data now updates without an app update and stays available offline once downloaded.",
         "newCutscenes": "Added game cutscenes for Valze - Night of Betrayal and Liatris - Sweet Temptation.",
         "audioRetry": "Improved dating audio loading and added a Retry button when some sounds fail to download.",

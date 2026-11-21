@@ -850,9 +850,9 @@ const poseErrorMessage = computed(() => {
       <button v-if="isDating" type="button" :aria-pressed="datingEnabled" :aria-disabled="!datingAvailable"
         class="dating-interactions-button" :aria-label="t('preview.datingInteractions')"
         :title="t('preview.datingInteractions')"
-        @mouseenter="keepDatingTooltip(); datingButton = $event.currentTarget as HTMLElement; datingTooltipOpen = !uiStore.isSupporter"
+        @mouseenter="keepDatingTooltip(); datingButton = $event.currentTarget as HTMLElement; datingTooltipOpen = !datingAvailable"
         @mouseleave="closeDatingTooltip()"
-        @focus="keepDatingTooltip(); datingButton = $event.currentTarget as HTMLElement; datingTooltipOpen = !uiStore.isSupporter"
+        @focus="keepDatingTooltip(); datingButton = $event.currentTarget as HTMLElement; datingTooltipOpen = !datingAvailable"
         @blur="closeDatingTooltip()" @keydown.esc="datingTooltipOpen = false"
         @click="datingAvailable && (stopSequence(), datingEnabled = !datingEnabled)">
         <Hand :size="16" aria-hidden="true" /><span class="playback-label">{{ t('preview.datingInteractions') }}</span>
@@ -901,7 +901,7 @@ const poseErrorMessage = computed(() => {
       </button>
 
       <Teleport to="body">
-        <div v-if="isDating && datingTooltipOpen && !uiStore.isSupporter" ref="datingTooltip"
+        <div v-if="isDating && datingTooltipOpen && !datingAvailable" ref="datingTooltip"
           :style="datingTooltipStyles" class="dating-support-tooltip" role="dialog"
           :aria-label="t('preview.datingInteractions')" @mouseenter="keepDatingTooltip()"
           @mouseleave="closeDatingTooltip()" @focusin="keepDatingTooltip()" @focusout="closeDatingTooltip()"
