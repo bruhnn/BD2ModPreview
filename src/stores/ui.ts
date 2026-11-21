@@ -27,10 +27,12 @@ export const useUIStore = defineStore('ui', () => {
   }
 
   const machineId = ref<string | null>(null)
-  const supporterCache = useLocalStorage('SUPPORTER_ACCESS', { machineId: '', expiresAt: 0, valid: false })
+  const supporterCache = useLocalStorage('SUPPORTER_STATUS', { machineId: '', expiresAt: 0, isSupporter: false })
+  try { localStorage.removeItem('SUPPORTER_ACCESS') } catch { }
+  const unlockEndsAt = ref<number | null>(null)
   const now = useTimestamp({ scheduler: callback => useIntervalFn(callback, 1000) })
   const isSupporter = computed(() => supporterCache.value.machineId === machineId.value &&
-    supporterCache.value.expiresAt > now.value && supporterCache.value.valid)
+    supporterCache.value.expiresAt > now.value && supporterCache.value.isSupporter)
 
   async function checkSupporter() {
     const id = await loadMachineId()
@@ -41,12 +43,12 @@ export const useUIStore = defineStore('ui', () => {
     })
     if (!response.ok) throw new Error(`Failed to check supporter access: ${response.status}`)
     const data = await response.json()
-    const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000
     supporterCache.value = {
       machineId: id,
-      expiresAt: typeof data.expiresAt === 'number' ? Math.min(expiresAt, data.expiresAt) : expiresAt,
-      valid: data.valid === true,
+      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      isSupporter: data.is_supporter === true,
     }
+    unlockEndsAt.value = typeof data.expiresAt === 'number' ? data.expiresAt : null
   }
 
   async function loadMachineId() {
@@ -128,6 +130,7 @@ export const useUIStore = defineStore('ui', () => {
     machineId,
     loadMachineId,
     isSupporter,
+    unlockEndsAt: readonly(unlockEndsAt),
     checkSupporter,
     
     theme,

@@ -16,26 +16,23 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 	const uiStore = useUIStore();
 
 	const scenes = shallowRef<Scenes>({});
-	const full = shallowRef(false);
 	const cacheKey = "DATING_SCENES_CACHE";
 
 	let pending: Promise<void> | null = null;
 	let expiration: ReturnType<typeof setTimeout> | undefined;
+	let nextRefetch = Infinity;
 	let fetchedAt = 0;
 	let requested = false;
 
-	function setScenes(value: Scenes, isFull: boolean) {
-		if (
-			full.value !== isFull ||
-			JSON.stringify(value) !== JSON.stringify(scenes.value)
-		)
+	function setScenes(value: Scenes) {
+		if (JSON.stringify(value) !== JSON.stringify(scenes.value))
 			scenes.value = value;
-		full.value = isFull;
 	}
 
 	function clearCache() {
 		clearTimeout(expiration);
-		setScenes({}, false);
+		nextRefetch = Infinity;
+		setScenes({});
 		try {
 			localStorage.removeItem(cacheKey);
 		} catch (error) {
@@ -45,8 +42,10 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 
 	function refetchAt(time: number) {
 		clearTimeout(expiration);
+		nextRefetch = time;
 		expiration = setTimeout(
 			() => {
+				nextRefetch = Infinity;
 				load(true).catch((error) => {
 					clearCache();
 					refetchAt(Date.now() + RETRY);
@@ -66,7 +65,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			const expiresAt = Date.parse(cache?.expires_at);
 
 			if (cache?.machine_id === machineId && expiresAt > Date.now()) {
-				setScenes(cache.scenes, cache.full !== false);
+				setScenes(cache.scenes);
 				refetchAt(Math.min(expiresAt, Date.now() + WEEK));
 			} else {
 				clearCache();
@@ -77,9 +76,17 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 		}
 	}
 
-	function load(force = false) {
-		if (pending) return pending;
+	function unlockEnd() {
+		const end = uiStore.unlockEndsAt;
+		return end !== null && end > Date.now() ? end : Infinity;
+	}
+
+	function load(force = false): Promise<void> {
 		requested = true;
+		if (pending)
+			return force
+				? pending.catch(() => {}).then(() => load(true))
+				: pending;
 		if (!force && Date.now() - fetchedAt < FRESH) return Promise.resolve();
 
 		pending = (async () => {
@@ -113,11 +120,13 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			const data = await response.json();
 			fetchedAt = Date.now();
 
-			const isFull = !(data && typeof data.scenes === "object");
-			const value: Scenes = (isFull ? data : data.scenes) ?? {};
+			const value: Scenes =
+				(data && typeof data.scenes === "object" ? data.scenes : data) ??
+				{};
 
 			const expiresAt = Math.min(
 				Date.now() + WEEK,
+				unlockEnd(),
 				data.expires_at === undefined
 					? Infinity
 					: Date.parse(data.expires_at),
@@ -133,7 +142,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 				return;
 			}
 
-			setScenes(value, isFull);
+			setScenes(value);
 			refetchAt(expiresAt);
 
 			try {
@@ -142,7 +151,6 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 					JSON.stringify({
 						machine_id: machineId,
 						expires_at: new Date(expiresAt).toISOString(),
-						full: isFull,
 						scenes: scenes.value,
 					}),
 				);
@@ -156,21 +164,20 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 		return pending;
 	}
 
+	function refresh() {
+		fetchedAt = 0;
+		return requested ? load(true) : Promise.resolve();
+	}
+
 	watch(
-		() => uiStore.isSupporter,
+		() => uiStore.unlockEndsAt,
 		() => {
-			fetchedAt = 0;
-			if (!requested) return;
-			load(true).catch((error) =>
-				logMessage(
-					`Failed to reload dating interactions: ${error}`,
-					"warning",
-				),
-			);
+			const end = unlockEnd();
+			if (requested && end < nextRefetch) refetchAt(end);
 		},
 	);
 
 	onScopeDispose(() => clearTimeout(expiration));
 
-	return { scenes, full, load };
+	return { scenes, load, refresh };
 });

@@ -11,6 +11,7 @@ import { platform } from '../../backends'
 import { useUIStore } from '../../stores/ui'
 import { useGameBackgroundStore } from '../../stores/gameBackgrounds'
 import { usePreviewerStore } from '../../stores/previewer'
+import { useDatingScenesStore } from '../../stores/datingScenes'
 import { useLogger } from '../../composables/useLogger'
 
 const props = defineProps<{ show: boolean }>()
@@ -18,6 +19,7 @@ const emit = defineEmits<{ close: [] }>()
 const uiStore = useUIStore()
 const previewerStore = usePreviewerStore()
 const gameBackgrounds = useGameBackgroundStore()
+const datingScenes = useDatingScenesStore()
 const { availableLocales, t, te } = useI18n()
 const { logMessage } = useLogger()
 
@@ -56,6 +58,7 @@ async function redeem() {
     } catch {
       redeemMessage.value = 'supporter.activatedRefreshFailed'
     }
+    datingScenes.refresh().catch((error) => logMessage(`Failed to refresh dating interactions: ${error}`, 'warning'))
   } catch {
     redeemMessage.value = 'supporter.errors.connectionFailed'
   } finally {

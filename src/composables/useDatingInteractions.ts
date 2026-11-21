@@ -211,10 +211,7 @@ export function useDatingInteractions(
 		});
 	});
 	watch(
-		[
-			() => datingScenesStore.scenes,
-			() => datingScenesStore.full && uiStore.isSupporter,
-		],
+		() => datingScenesStore.scenes,
 		() => load(player, skeletonFilename),
 	);
 
@@ -250,9 +247,7 @@ export function useDatingInteractions(
 			)?.[1]
 			.toLowerCase();
 
-		const usable = !datingScenesStore.full || uiStore.isSupporter;
-		const scene =
-			name && usable ? (datingScenesStore.scenes[name] ?? null) : null;
+		const scene = name ? (datingScenesStore.scenes[name] ?? null) : null;
 
 		currentDating = scene;
 
