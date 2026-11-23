@@ -1,5 +1,5 @@
 {
-  "revision": 3,
+  "revision": 4,
   "duration": 9.250000238418579,
   "nodes": [
     {
@@ -67213,5 +67213,23 @@
         ]
       }
     }
-  }
+  },
+  "audio": [
+    {
+      "start": 0.0,
+      "file": "e9cb98eed3037e58b97259236a28dcc6650ea38477455bb08bbfd8a5037baa65"
+    },
+    {
+      "start": 0.6333333333333333,
+      "file": "4a08e24c9aa582fce9740cfe5db83cbad88beef79667ab691453843f1d7fd1da"
+    },
+    {
+      "start": 5.0,
+      "file": "071d5b960ca6bef40dbdf3571f1382ce67a32d8c890f5e14465f3104d985ae52"
+    },
+    {
+      "start": 7.566666666666666,
+      "file": "9ec7574067bb02ba988b634240f140a858a2c3e5e3950dfe15fb637a81efed53"
+    }
+  ]
 }

@@ -78,6 +78,7 @@ export default {
   getModBackgrounds: folderPath => invoke("get_mod_backgrounds", { folderPath }),
 
   getDatingAudio: hash => invoke("get_dating_audio", { hash }),
+  getCutsceneAudio: hash => invoke("get_cutscene_audio", { hash }),
   getGameBackground: hash => invoke("get_game_background", { hash }),
   hasGameBackgrounds: hashes => invoke("has_game_backgrounds", { hashes }),
   getGameBackgroundCacheSize: () => invoke("get_game_background_cache_size"),

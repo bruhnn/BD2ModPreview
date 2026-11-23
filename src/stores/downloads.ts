@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { platform } from "../backends";
+import { platform, type AssetKind } from "../backends";
 
-export type DownloadKind = "background" | "voice";
+export type DownloadKind = AssetKind;
 
 export interface Download {
 	owner: string;
@@ -36,7 +36,9 @@ export const useDownloadStore = defineStore("downloads", () => {
 
 	async function start(owner: string, kind: DownloadKind, ids: string[], retry: () => void) {
 		clear(owner, kind);
-		retries.set(`${owner}:${kind}`, retry);
+		const key = `${owner}:${kind}`;
+		const run = () => retry();
+		retries.set(key, run);
 
 		for (const id of ids) {
 			items.value.push({
@@ -52,6 +54,7 @@ export const useDownloadStore = defineStore("downloads", () => {
 		}
 
 		const missing = new Set(await platform.missingAssets(kind, ids).catch(() => ids));
+		if (retries.get(key) !== run) return;
 
 		items.value = items.value.filter(
 			(item) => item.owner !== owner || item.kind !== kind || missing.has(item.id),
@@ -85,7 +88,7 @@ export const useDownloadStore = defineStore("downloads", () => {
 			(item) => item.owner !== owner || (kind && item.kind !== kind),
 		);
 
-		for (const key of kind ? [kind] : ["background", "voice"]) {
+		for (const key of kind ? [kind] : ["background", "voice", "cutsceneAudio"]) {
 			retries.delete(`${owner}:${key}`);
 		}
 	}

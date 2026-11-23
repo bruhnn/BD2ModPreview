@@ -250,14 +250,18 @@ async function fetchAsset(id, directory, file, limit, verify) {
 
 async function writeAtomic(filePath, data) {
   await fsp.mkdir(path.dirname(filePath), { recursive: true });
-  const temporary = `${filePath}.download`;
-  await fsp.writeFile(temporary, data);
-  await fsp.rename(temporary, filePath);
+  const temporary = `${filePath}.${crypto.randomUUID()}.download`;
+  try {
+    await fsp.writeFile(temporary, data);
+    await fsp.rename(temporary, filePath);
+  } finally {
+    await fsp.rm(temporary, { force: true }).catch(() => {});
+  }
 }
 
-handle("get_dating_audio", async ({ hash }) => {
+async function getAudio(hash, cache, source) {
   if (!/^[0-9a-f]{64}$/.test(hash)) throw "Invalid audio hash";
-  const filePath = path.join(cacheDir, "dating-audio", `${hash}.ogg`);
+  const filePath = path.join(cacheDir, cache, `${hash}.ogg`);
 
   try {
     const cached = await fsp.readFile(filePath);
@@ -268,7 +272,7 @@ handle("get_dating_audio", async ({ hash }) => {
 
   const { data, failures } = await fetchAsset(
     hash,
-    "audio/dating/",
+    source,
     `${hash}.ogg`,
     20 * 1024 * 1024,
     (data) =>
@@ -276,7 +280,14 @@ handle("get_dating_audio", async ({ hash }) => {
   );
   await writeAtomic(filePath, data);
   return { data: data.toString("base64"), failures };
-});
+}
+
+handle("get_dating_audio", ({ hash }) =>
+  getAudio(hash, "dating-audio", "audio/dating/"),
+);
+handle("get_cutscene_audio", ({ hash }) =>
+  getAudio(hash, "cutscene-audio", "audio/cutscene/"),
+);
 
 const backgroundsDir = path.join(cacheDir, "game-backgrounds");
 
@@ -302,6 +313,7 @@ handle("get_game_background", async ({ hash }) => {
 const ASSET_CACHE = {
   background: ["game-backgrounds", "webp"],
   voice: ["dating-audio", "ogg"],
+  cutsceneAudio: ["cutscene-audio", "ogg"],
 };
 
 handle("missing_assets", async ({ kind, hashes }) => {

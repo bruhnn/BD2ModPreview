@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { useLogger } from "./useLogger";
+import { useCutsceneAudio, type CutsceneAudioCue } from "./useCutsceneAudio";
 import type { SpinePlayer } from "../types/spine";
 import {
 	runtimeOf,
@@ -14,6 +15,7 @@ import type { GameBackgroundInfo } from "../types/background";
 export type Scene = {
 	revision: number;
 	duration: number;
+	audio?: CutsceneAudioCue[];
 	nodes: {
 		path: string;
 		parent: number;
@@ -118,6 +120,7 @@ export function useGameCutscene(
 ) {
 	let spine: any = spineRuntime();
 	const { logMessage } = useLogger();
+	const audio = useCutsceneAudio(owner, (message) => logMessage(message, "warning"));
 	const backgroundStore = useGameBackgroundStore();
 	const downloadStore = useDownloadStore();
 	const incomplete = ref(false);
@@ -149,7 +152,7 @@ export function useGameCutscene(
 	let texturesPending = 0;
 	const cutsceneId = ref("");
 	let scene: Scene | null = null;
-	let end = 0;
+	let visualEnd = 0;
 	const available = ref(false);
 	const active = ref(false);
 	let player: SpinePlayer | null = null;
@@ -166,10 +169,11 @@ export function useGameCutscene(
 	let animationTime = -1;
 	let assetManagers: any[] = [];
 	let generation = 0;
-	let time = 0;
+	let playhead = 0;
 
 	function dispose() {
 		generation++;
+		audio.dispose();
 		scene = null;
 		available.value = false;
 		incomplete.value = false;
@@ -194,7 +198,7 @@ export function useGameCutscene(
 		events = [];
 		animationTime = -1;
 		player = null;
-		time = 0;
+		playhead = 0;
 	}
 
 	function imagesOf(timeline: Scene) {
@@ -282,7 +286,7 @@ export function useGameCutscene(
 		}
 		incomplete.value = tracks.length !== timeline.tracks.length;
 		scene = { ...timeline, tracks };
-		end = playbackEnd(scene);
+		visualEnd = getVisualEnd(scene);
 		assetManagers = managers;
 		player = value;
 		for (const track of scene.tracks) {
@@ -315,11 +319,12 @@ export function useGameCutscene(
 			);
 		backgroundImages.value = imagesOf(timeline);
 		cutsceneId.value = id;
+	await audio.load(timeline.audio);
+		if (request !== generation) return;
 		available.value = true;
 	}
 
-	// Stop where the closing fade begins: in the game the next scene follows it.
-	function playbackEnd(timeline: Scene) {
+	function getVisualEnd(timeline: Scene) {
 		const tiny = (hash?: string | null) => {
 			const info = hash ? timeline.textures?.[hash] : undefined;
 			return !!info && info.width <= 64 && info.height <= 64;
@@ -387,27 +392,44 @@ export function useGameCutscene(
 
 	function start() {
 		if (!available.value || !scene) return;
-		time = 0;
+		audio.stop();
+		audio.unlock();
+		playhead = 0;
 		animationTime = -1;
 		active.value = true;
 	}
 
+	function stop() {
+		active.value = false;
+		audio.stop();
+	}
+
 	function seek(value: number) {
 		if (!scene) return;
-		time = Math.max(0, Math.min(value, end));
+		audio.stop();
+		playhead = Math.max(0, Math.min(value, audio.endTime(visualEnd)));
 	}
 
 	function update(delta: number, loop: boolean) {
-		if (!active.value || !scene) return time;
-		time += delta;
-		if (loop && time > end) {
-			time %= end;
+		if (!active.value || !scene || delta <= 0) return playhead;
+
+		const end = audio.endTime(visualEnd);
+		if (playhead < end) audio.play(playhead, visualEnd);
+		playhead = audio.position(playhead + delta);
+
+		if (loop && end > 0 && playhead > end && !audio.playing) {
+			playhead = audio.hasClips ? 0 : playhead % end;
 			animationTime = -1;
-		} else time = Math.min(time, end);
-		return time;
+			audio.stop();
+			audio.play(playhead, visualEnd);
+		} else {
+			playhead = Math.min(playhead, end);
+		}
+
+		return playhead;
 	}
 
-	function applyAnimations() {
+	function applyAnimations(time: number) {
 		if (!scene) return;
 
 		if (animationTime < 0 || time < animationTime) {
@@ -503,7 +525,7 @@ export function useGameCutscene(
 		}
 	}
 
-	function sample(curve: Curve) {
+	function sample(curve: Curve, time: number) {
 		if (curve.constant !== undefined) return curve.constant;
 		const curveTime =
 			(time - (curve.start ?? 0)) * (curve.speed ?? 1) +
@@ -887,7 +909,8 @@ void main() {
 	function draw() {
 		if (!player || !active.value || !scene) return false;
 		requestTextures();
-		applyAnimations();
+		const time = Math.min(playhead, visualEnd);
+		applyAnimations(time);
 		const nodes = scene.nodes.map((node) => ({
 			...node,
 			position: { ...node.position },
@@ -927,7 +950,7 @@ void main() {
 				(curve.end !== undefined && time > curve.end)
 			)
 				continue;
-			const value = sample(curve);
+			const value = sample(curve, time);
 			const axis = curve.property.endsWith(".x")
 				? "x"
 				: curve.property.endsWith(".y")
@@ -1165,12 +1188,14 @@ void main() {
 		cutsceneId,
 		load,
 		start,
+		stop,
+		pauseAudio: audio.stop,
 		seek,
 		update,
 		draw,
 		dispose,
 		get duration() {
-			return scene ? end : 0;
+			return scene ? audio.endTime(visualEnd) : 0;
 		},
 	};
 }

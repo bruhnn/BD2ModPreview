@@ -20,7 +20,7 @@ const props = defineProps<{ previewId: string }>()
 const { t } = useI18n()
 const downloadStore = useDownloadStore()
 
-const KINDS: DownloadKind[] = ["background", "voice"]
+const KINDS: DownloadKind[] = ["background", "voice", "cutsceneAudio"]
 const CIRCUMFERENCE = 2 * Math.PI * 12
 
 function itemProgress(item: Item) {

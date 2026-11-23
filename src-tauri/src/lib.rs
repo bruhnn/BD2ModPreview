@@ -86,6 +86,7 @@ pub fn run() {
             ipc::enable_mod_on_bd2mm,
             asset_download::missing_assets,
             dating_audio::get_dating_audio,
+            dating_audio::get_cutscene_audio,
             game_backgrounds::get_game_background,
             game_backgrounds::get_game_background_cache_size,
             game_backgrounds::has_game_backgrounds,

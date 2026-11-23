@@ -18,10 +18,12 @@ export interface FileFilter {
   extensions: string[]
 }
 
-export interface DatingAudioDownload {
+export interface AudioDownload {
   data: string
   failures: string[]
 }
+
+export type AssetKind = "background" | "voice" | "cutsceneAudio"
 
 export type AssetDownloadEvent =
   | { type: "start"; id: string; source: string }
@@ -62,12 +64,13 @@ export interface Platform {
 
   getModBackgrounds(folderPath: string): Promise<[string, string][]>
 
-  getDatingAudio(hash: string): Promise<DatingAudioDownload>
+  getDatingAudio(hash: string): Promise<AudioDownload>
+  getCutsceneAudio(hash: string): Promise<AudioDownload>
   getGameBackground(hash: string): Promise<string>
   hasGameBackgrounds(hashes: string[]): Promise<boolean>
   getGameBackgroundCacheSize(): Promise<number>
   clearGameBackgroundCache(): Promise<void>
-  missingAssets(kind: "background" | "voice", hashes: string[]): Promise<string[]>
+  missingAssets(kind: AssetKind, hashes: string[]): Promise<string[]>
   onAssetDownload(handler: (event: AssetDownloadEvent) => void): Promise<() => void>
 
   connectToManager(): Promise<void>

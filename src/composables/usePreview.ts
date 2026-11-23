@@ -309,7 +309,7 @@ export function usePreview(
 
 	function stopGameCutscene() {
 		if (!cutscene.active.value) return;
-		cutscene.active.value = false;
+		cutscene.stop();
 		camera = previousCamera;
 		previousCamera = null;
 	}
@@ -1353,8 +1353,10 @@ export function usePreview(
 	});
 
 	watch(paused, (paused) => {
-		if (paused) spinePlayer?.pause();
-		else spinePlayer?.play();
+		if (paused) {
+			cutscene.pauseAudio();
+			spinePlayer?.pause();
+		} else spinePlayer?.play();
 	});
 
 	watch(

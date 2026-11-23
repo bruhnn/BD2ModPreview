@@ -1,28 +1,9 @@
 import { onScopeDispose, watch } from "vue";
-import { platform } from "../backends";
 import { useLogger } from "./useLogger";
 import { useUIStore } from "../stores/ui";
 import { useDownloadStore } from "../stores/downloads";
 import type { DatingPoint, DatingAudio } from "../types/dating";
-
-const downloads = new Map<string, Promise<string>>();
-
-function download(hash: string) {
-	let request = downloads.get(hash);
-	if (!request) {
-		request = platform.getDatingAudio(hash).then((result) => {
-			for (const failure of result.failures)
-				useLogger().logMessage(
-					`Dating audio ${hash}.ogg: ${failure}. Loaded from GitHub fallback.`,
-					"warning",
-				);
-			return result.data;
-		});
-		downloads.set(hash, request);
-		request.finally(() => downloads.delete(hash)).catch(() => {});
-	}
-	return request;
-}
+import { decodeAudio, downloadAudio } from "../utils/audioAssets";
 
 export function useDatingAudio(owner: string) {
 	const ui = useUIStore();
@@ -81,17 +62,12 @@ export function useDatingAudio(owner: string) {
 						const encoded = await downloadStore.track(
 							owner,
 							hash,
-							download(hash),
+							downloadAudio("dating", hash),
 						);
 						if (current !== preloadId || !ui.datingAudio) return;
 
 						context ??= new AudioContext();
-						const bytes = Uint8Array.from(atob(encoded), (char) =>
-							char.charCodeAt(0),
-						);
-						const buffer = await context.decodeAudioData(
-							bytes.buffer,
-						);
+						const buffer = await decodeAudio(context, encoded);
 						if (current !== preloadId || !ui.datingAudio) return;
 
 						buffers.set(hash, buffer);

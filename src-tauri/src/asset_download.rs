@@ -26,6 +26,7 @@ pub fn missing_assets(app: AppHandle, kind: String, hashes: Vec<String>) -> Resu
     let (directory, extension) = match kind.as_str() {
         "background" => ("game-backgrounds", "webp"),
         "voice" => ("dating-audio", "ogg"),
+        "cutsceneAudio" => ("cutscene-audio", "ogg"),
         _ => return Err(format!("Unknown asset kind: {kind}")),
     };
 

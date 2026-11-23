@@ -74,6 +74,7 @@ export default {
   getModBackgrounds: folderPath => call("get_mod_backgrounds", { folderPath }),
 
   getDatingAudio: hash => call("get_dating_audio", { hash }),
+  getCutsceneAudio: hash => call("get_cutscene_audio", { hash }),
   getGameBackground: hash => call("get_game_background", { hash }),
   hasGameBackgrounds: hashes => call("has_game_backgrounds", { hashes }),
   getGameBackgroundCacheSize: () => call("get_game_background_cache_size"),
