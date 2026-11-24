@@ -27,6 +27,7 @@ import type {
 import {
 	createSpinePlayer,
 	detectSpineVersion,
+	measureAnimationBounds,
 	runtimeForVersion,
 	spineRuntime,
 	updateWorldTransform,
@@ -93,6 +94,7 @@ export function usePreview(
 	let spinePlayer: SpinePlayer | null = null;
 	let spine: any = spineRuntime();
 	const loadSteps = ref<LoadStep[]>([]);
+	const defaultAnimation = ref<string | null>(null);
 	let frameRequest: ((frame: HTMLCanvasElement) => void) | null = null;
 
 	let captureCamera: { x: number; y: number; zoom: number } | null = null;
@@ -119,6 +121,11 @@ export function usePreview(
 	);
 
 	const allAnimations = computed(() => preview.value?.allAnimations ?? []);
+	const globalAnimation = computed(() =>
+		allAnimations.value.includes(previewerStore.globalAnimation)
+			? previewerStore.globalAnimation
+			: (defaultAnimation.value ?? allAnimations.value[0]),
+	);
 
 	const paused = computed({
 		get: () => settings.value?.paused ?? false,
@@ -155,10 +162,7 @@ export function usePreview(
 				break;
 			case "animation": {
 				if (datingInteraction.enabled.value || minigame.enabled.value) return;
-				const animation =
-					control.value ||
-					previewerStore.globalAnimation ||
-					allAnimations.value[0];
+				const animation = control.value || globalAnimation.value;
 				if (!allAnimations.value.includes(animation)) return;
 				stopGameCutscene();
 				stopSequence();
@@ -468,7 +472,13 @@ export function usePreview(
 
 		const canvas = spinePlayer.canvas;
 
-		if (!canvas.clientWidth || !canvas.clientHeight || !size.x || !size.y)
+		if (
+			!canvas.clientWidth ||
+			!canvas.clientHeight ||
+			![offset.x, offset.y, size.x, size.y].every(Number.isFinite) ||
+			size.x <= 0 ||
+			size.y <= 0
+		)
 			return;
 		defaultZoom =
 			Math.max(size.x / canvas.clientWidth, size.y / canvas.clientHeight) * 1.2;
@@ -489,8 +499,11 @@ export function usePreview(
 		const size = new spine.Vector2();
 
 		characterBounds(offset, size);
-		camera.x = offset.x + size.x / 2;
-		camera.y = offset.y + size.y / 2;
+		const x = offset.x + size.x / 2;
+		const y = offset.y + size.y / 2;
+		if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+		camera.x = x;
+		camera.y = y;
 	}
 
 	function resetCamera() {
@@ -670,6 +683,13 @@ export function usePreview(
 
 	function setPreviewAnimation(name: string) {
 		if (!spinePlayer) return;
+		const { skeleton, config } = spinePlayer;
+		const bounds = measureAnimationBounds(
+			spine,
+			skeleton,
+			skeleton.data.findAnimation(name),
+		);
+		if (bounds) Object.assign(config.viewport, bounds);
 		spinePlayer.setAnimation(name, settings.value?.loopAnimation ?? true);
 		applyPose();
 		datingInteraction.playAnimationSound(name);
@@ -919,6 +939,7 @@ export function usePreview(
 			showControls: false,
 			alpha: true,
 			showLoading: false,
+			viewport: { transitionTime: 0 },
 			premultipliedAlpha: settings.value?.premultipliedAlpha,
 			draw: (player: SpinePlayer) => {
 				for (const [slot, attachment] of hiddenAttachments)
@@ -1174,7 +1195,8 @@ export function usePreview(
 	function onPlayerSuccess(player: SpinePlayer) {
 		spinePlayer = player;
 
-		const animations = player.skeleton.data.animations.map(
+		const skeleton = player.skeleton;
+		const animations: string[] = skeleton.data.animations.map(
 			(animation: any) => animation.name,
 		);
 
@@ -1190,18 +1212,16 @@ export function usePreview(
 		const initialAnimation =
 			source.value?.type === "url" ? source.value.initialAnimation : undefined;
 
-		const animation =
-			initialAnimation && animations.includes(initialAnimation)
-				? initialAnimation
-				: ((preview.value.settings.followGlobalAnimation &&
-					animations.includes(previewerStore.globalAnimation)
-						? previewerStore.globalAnimation
-						: preview.value.settings.currentAnimation) ??
-					animations[0] ??
-					null);
+		const requestedAnimation = [
+			initialAnimation,
+			preview.value.settings.followGlobalAnimation
+				? previewerStore.globalAnimation
+				: null,
+			preview.value.settings.currentAnimation,
+		].find((name) => name != null && animations.includes(name));
+		let animation = requestedAnimation ?? animations[0] ?? null;
 
 		if (animation) {
-			preview.value.settings.currentAnimation = animation;
 			player.animationState.setAnimation(
 				0,
 				animation,
@@ -1209,8 +1229,41 @@ export function usePreview(
 			);
 		}
 
-		// Spine 4.2 rejects empty bounds, so pick a visible skin before fitting the viewport.
 		pickVisibleSkin(player);
+		let bounds = animation
+			? measureAnimationBounds(
+					spine,
+					skeleton,
+					skeleton.data.findAnimation(animation),
+				)
+			: null;
+		if (!requestedAnimation && !bounds) {
+			for (const candidate of skeleton.data.animations.slice(1)) {
+				bounds = measureAnimationBounds(spine, skeleton, candidate);
+				if (!bounds) continue;
+				animation = candidate.name;
+				player.animationState.clearTrack(0);
+				player.animationState.setAnimation(
+					0,
+					candidate.name,
+					preview.value.settings.loopAnimation,
+				);
+				break;
+			}
+		}
+
+		Object.assign(
+			player.config.viewport,
+			bounds ??
+				measureAnimationBounds(spine, skeleton) ?? {
+					x: -50,
+					y: -50,
+					width: 100,
+					height: 100,
+				},
+		);
+		if (!requestedAnimation) defaultAnimation.value = animation;
+		preview.value.settings.currentAnimation = animation;
 		if (animation) player.setViewport(animation);
 		applyPose();
 		setupCamera(player);
@@ -1244,6 +1297,7 @@ export function usePreview(
 		cameraListeners = null;
 		camera = null;
 		initialCamera = null;
+		defaultAnimation.value = null;
 		skins.value = [];
 		skin.value = "";
 		hiddenAttachments.clear();
@@ -1734,6 +1788,7 @@ export function usePreview(
 		settings,
 		currentAnimation,
 		allAnimations,
+		globalAnimation,
 		paused,
 		loopAnimation,
 		animationSelection,

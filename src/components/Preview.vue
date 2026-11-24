@@ -102,7 +102,9 @@ const {
   title,
   source,
   settings,
+  currentAnimation,
   allAnimations,
+  globalAnimation,
   paused,
   loopAnimation,
   animationSelection,
@@ -895,8 +897,7 @@ const poseErrorMessage = computed(() => {
         <ChevronDown :size="16" aria-hidden="true" />
         <span>{{ (cutsceneActive ? t('preview.gameCutscene') : activeSequence?.name) || animationSelection ||
           t('preview.global', {
-            animation: previewerStore.globalAnimation || allAnimations[0] ||
-              t('preview.noAnimation')
+            animation: currentAnimation || t('preview.noAnimation')
           })
         }}
         </span>
@@ -929,8 +930,7 @@ const poseErrorMessage = computed(() => {
           <button type="button" :aria-pressed="!cutsceneActive && !activeSequence && animationSelection === ''"
             @click="animationSelection = ''">
             <span>{{ t('preview.global', {
-              animation: previewerStore.globalAnimation || allAnimations[0] ||
-                t('preview.noAnimation')
+              animation: globalAnimation || t('preview.noAnimation')
             }) }}</span>
             <Check v-if="!cutsceneActive && !activeSequence && animationSelection === ''" :size="16"
               aria-hidden="true" />

@@ -32,6 +32,57 @@ export function updateWorldTransform(runtime: any, skeleton: any) {
 	skeleton.updateWorldTransform(runtime.Physics?.update);
 }
 
+export function measureAnimationBounds(
+	runtime: any,
+	skeleton: any,
+	animation?: any,
+) {
+	const offset = new runtime.Vector2();
+	const size = new runtime.Vector2();
+	const vertices: number[] = [];
+	const clipper = new runtime.SkeletonClipping();
+	const samples = animation?.duration ? 100 : 0;
+	let left = Infinity;
+	let bottom = Infinity;
+	let right = -Infinity;
+	let top = -Infinity;
+
+	skeleton.setToSetupPose();
+	for (let sample = 0; sample <= samples; sample++) {
+		const time = samples ? (animation.duration * sample) / samples : 0;
+		animation?.apply(
+			skeleton,
+			time,
+			time,
+			false,
+			null,
+			1,
+			runtime.MixBlend.setup,
+			runtime.MixDirection.mixIn,
+		);
+		updateWorldTransform(runtime, skeleton);
+		skeleton.getBounds(offset, size, vertices, clipper);
+		const x = offset.x + size.x;
+		const y = offset.y + size.y;
+		if (![offset.x, offset.y, x, y].every(Number.isFinite)) continue;
+		left = Math.min(left, offset.x);
+		bottom = Math.min(bottom, offset.y);
+		right = Math.max(right, x);
+		top = Math.max(top, y);
+	}
+
+	const width = right - left;
+	const height = top - bottom;
+	if (!(
+		width > 0 &&
+		height > 0 &&
+		Number.isFinite(width) &&
+		Number.isFinite(height)
+	))
+		return null;
+	return { x: left, y: bottom, width, height };
+}
+
 export function runtimeForVersion(version: string | null): SpineVersion {
 	const [major, minor] = (version ?? "").split(".").map(Number);
 	return major > 4 || (major === 4 && minor >= 2) ? "4.2" : "4.1";
