@@ -9,6 +9,7 @@ import { onClickOutside } from "@vueuse/core"
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue"
 
 import { usePreviewerStore } from "../stores/previewer"
+import { useCharactersStore } from "../stores/characters"
 import { useUIStore } from "../stores/ui"
 import { useNetworkStatus } from "../composables/useNetworkStatus"
 import { NOVEL_BACKGROUNDS, novelThumbnail, novelThumbnailFailed, loadNovelBackground } from "../data/novelBackgrounds"
@@ -19,6 +20,65 @@ const emit = defineEmits<{ characters: [] }>()
 const { t } = useI18n()
 const uiStore = useUIStore()
 const previewerStore = usePreviewerStore()
+const charactersStore = useCharactersStore()
+
+const ART_JSDELIVR_URL = "https://cdn.jsdelivr.net/gh/bruhnn/Brown-Dust-2-Asset@master/ui/illust/illust_inven_char"
+const ART_GITHUB_URL = "https://raw.githubusercontent.com/bruhnn/Brown-Dust-2-Asset/master/ui/illust/illust_inven_char"
+const LOCAL_ARTS = ["illust_inven_char067203_230", "illust_inven_char004202_200", "illust_inven_char061001_83"]
+  .map(name => `${import.meta.env.BASE_URL}characters-button/${name}.webp`)
+const localArt = () => LOCAL_ARTS[Math.floor(Math.random() * LOCAL_ARTS.length)]
+const art = ref<{ file: string, url: string } | null>(null)
+const artLoaded = ref(false)
+const artStyle = Math.random() < 0.5 ? "blur" : "tint"
+const artColor = ref<string | null>(null)
+
+function onArtLoad(event: Event) {
+  artLoaded.value = true
+  if (artStyle === "tint") artColor.value = colorOf(event.target as HTMLImageElement)
+}
+
+function colorOf(image: HTMLImageElement) {
+  try {
+    const size = 24
+    const canvas = document.createElement("canvas")
+    canvas.width = canvas.height = size
+    const context = canvas.getContext("2d", { willReadFrequently: true })
+    if (!context) return null
+    context.drawImage(image, 0, 0, size, size)
+    const data = context.getImageData(0, 0, size, size).data
+    let red = 0, green = 0, blue = 0, total = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 200) continue
+      const max = Math.max(data[i], data[i + 1], data[i + 2])
+      const min = Math.min(data[i], data[i + 1], data[i + 2])
+      const weight = 0.05 + (max - min) / 255
+      red += data[i] * weight
+      green += data[i + 1] * weight
+      blue += data[i + 2] * weight
+      total += weight
+    }
+    if (!total) return null
+    return `rgb(${Math.round(red / total)} ${Math.round(green / total)} ${Math.round(blue / total)})`
+  } catch {
+    return null
+  }
+}
+
+watch(() => charactersStore.characters.length, () => {
+  if (art.value) return
+  const files = charactersStore.characters.map(c => c.assets.character_image).filter(Boolean)
+  const file = files[Math.floor(Math.random() * files.length)]
+  if (file) art.value = { file, url: `${ART_JSDELIVR_URL}/${file}` }
+}, { immediate: true })
+
+function onArtError() {
+  artLoaded.value = false
+  artColor.value = null
+  if (!art.value) return
+  if (art.value.url.startsWith(ART_JSDELIVR_URL)) art.value.url = `${ART_GITHUB_URL}/${art.value.file}`
+  else if (art.value.url.startsWith(ART_GITHUB_URL)) art.value.url = localArt()
+  else art.value = null
+}
 
 const backgroundOpen = ref(false)
 const toolbar = ref<HTMLElement | null>(null)
@@ -131,9 +191,15 @@ function selectBackground(event: Event) {
           :aria-expanded="uiStore.isSettingsVisible" @click="backgroundOpen = false; uiStore.openSettings()">
           <Settings :size="16" />
         </button>
-        <button class="text-button icon-button" :aria-label="t('preview.characters')" :title="t('preview.characters')"
-          :aria-expanded="charactersOpen" @click="backgroundOpen = false; $emit('characters')">
-          <Users :size="16" />
+        <button class="text-button characters-button" :class="artLoaded ? `art-${artStyle}` : null"
+          :style="artColor ? { '--art-color': artColor } : undefined" :aria-label="t('preview.characters')"
+          :title="t('preview.characters')" :aria-expanded="charactersOpen" @click="backgroundOpen = false; $emit('characters')">
+          <span v-if="art && artStyle === 'blur'" class="characters-art-blur" :class="{ loaded: artLoaded }"
+            :style="{ backgroundImage: `url(${art.url})` }" aria-hidden="true" />
+          <img v-if="art" class="characters-art" :class="{ loaded: artLoaded }" :src="art.url" alt="" draggable="false"
+            crossorigin="anonymous" @load="onArtLoad" @error="onArtError" />
+          <Users class="characters-icon" :size="16" aria-hidden="true" />
+          <span class="characters-label">{{ t('preview.characters') }}</span>
         </button>
       </div>
     </div>
@@ -544,6 +610,130 @@ input[type="color"] {
 
   .animation-select {
     min-width: 70px;
+  }
+}
+
+.characters-button {
+  position: relative;
+  flex-shrink: 0;
+  width: 130px;
+  overflow: hidden;
+  isolation: isolate;
+  justify-content: flex-start;
+  transition: width 250ms ease;
+}
+
+.characters-label {
+  transition: opacity 200ms ease;
+}
+
+.characters-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.characters-art {
+  position: absolute;
+  top: -14px;
+  right: -6px;
+  z-index: -2;
+  width: 72px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease, transform 300ms ease-in-out;
+}
+
+.characters-art.loaded {
+  opacity: 1;
+}
+
+.characters-button:hover .characters-art {
+  transform: scale(1.08);
+}
+
+.characters-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--surface-input) 45%, transparent 85%);
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.characters-button[aria-expanded="true"]::before {
+  background: linear-gradient(90deg, var(--state-hover) 45%, transparent 85%);
+}
+
+.characters-art-blur {
+  position: absolute;
+  inset: -30px;
+  z-index: -3;
+  background-size: cover;
+  background-position: center 20%;
+  filter: blur(28px) saturate(2.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.characters-art-blur.loaded {
+  opacity: .45;
+}
+
+.characters-button.art-blur::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--surface-input) 50%, transparent) 45%, transparent 85%);
+}
+
+.characters-button.art-blur[aria-expanded="true"]::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--state-hover) 70%, transparent) 45%, transparent 85%);
+}
+
+.characters-button.art-tint {
+  border-color: color-mix(in srgb, var(--art-color, var(--border-default)) 30%, var(--border-default));
+}
+
+.characters-button.art-tint::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--art-color, var(--surface-input)) 14%, var(--surface-input)) 45%, transparent 85%);
+}
+
+.characters-button.art-tint[aria-expanded="true"]::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--art-color, var(--state-hover)) 14%, var(--state-hover)) 45%, transparent 85%);
+}
+
+@container (max-width: 600px) {
+  .characters-button {
+    width: 32px;
+  }
+
+  .characters-label,
+  .characters-art.loaded,
+  .characters-art-blur.loaded,
+  .characters-button::before {
+    opacity: 0;
+  }
+
+  .characters-button.art-tint {
+    border-color: var(--border-default);
+  }
+
+  .characters-icon {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .characters-button,
+  .characters-label,
+  .characters-icon,
+  .characters-art,
+  .characters-art-blur,
+  .characters-button::before {
+    transition: none;
   }
 }
 
