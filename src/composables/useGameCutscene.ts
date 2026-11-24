@@ -12,6 +12,8 @@ import { useGameBackgroundStore } from "../stores/gameBackgrounds";
 import { useDownloadStore } from "../stores/downloads";
 import type { GameBackgroundInfo } from "../types/background";
 
+const PLAY_ENDING_FADES = true;
+
 export type Scene = {
 	revision: number;
 	duration: number;
@@ -286,7 +288,7 @@ export function useGameCutscene(
 		}
 		incomplete.value = tracks.length !== timeline.tracks.length;
 		scene = { ...timeline, tracks };
-		visualEnd = getVisualEnd(scene);
+		visualEnd = PLAY_ENDING_FADES ? scene.duration : getVisualEnd(scene);
 		assetManagers = managers;
 		player = value;
 		for (const track of scene.tracks) {
