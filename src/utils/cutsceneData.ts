@@ -1,7 +1,7 @@
 import { platform } from "../backends"
 import bundledIndex from "../data/cutscenes/index.json"
 import type { Scene } from "../composables/useGameCutscene"
-import { useLogger } from "../composables/useLogger"
+import { errorText, useLogger } from "../composables/useLogger"
 
 const revisions: Record<string, number> = bundledIndex
 const bundled = import.meta.glob<{ default: Scene }>("../data/cutscenes/[0-9]*.json")
@@ -29,7 +29,7 @@ async function readSaved(id: string): Promise<Scene | null> {
     if (!validScene(data)) throw new Error("Invalid saved timeline")
     return data
   } catch (error) {
-    logMessage(`Cutscene ${id}: could not read saved data: ${error}`, "warning")
+    logMessage("Could not read a saved cutscene", "warning", { Cutscene: id, Error: errorText(error) })
     return null
   }
 }
@@ -47,7 +47,7 @@ async function download(file: string, valid: (data: any) => boolean): Promise<an
       if (!valid(data)) throw new Error("Invalid data or revision")
       return data
     } catch (error) {
-      logMessage(`Cutscene ${file}: ${new URL(url).hostname}: ${error}`, "warning")
+      logMessage("Could not download a cutscene", "warning", { Cutscene: file, Server: new URL(url).hostname, Error: errorText(error) })
     }
   }
   return null
@@ -72,12 +72,12 @@ export function updateCutscenes(): Promise<void> {
           await platform.writeAppDataText(`cutscenes/${id}.json`, JSON.stringify(data))
           updated++
         } catch (error) {
-          logMessage(`Cutscene ${id}: could not save update: ${error}`, "warning")
+          logMessage("Could not save a cutscene update", "warning", { Cutscene: id, Error: errorText(error) })
         }
       }
-      if (updated) logMessage(`Updated ${updated} game cutscene timelines`, "success")
+      if (updated) logMessage("Game cutscenes updated", "success", { Updated: updated })
     } catch (error) {
-      logMessage(`Could not update game cutscenes: ${error}`, "warning")
+      logMessage("Could not update game cutscenes", "warning", { Error: errorText(error) })
     }
   })()
 }

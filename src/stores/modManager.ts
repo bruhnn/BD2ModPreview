@@ -55,7 +55,7 @@ export const useModManagerStore = defineStore("modManager", () => {
       mods.value = result.mods;
     } catch (reason) {
       errors.value[mod.name] = String(reason);
-      logMessage(errors.value[mod.name], "error");
+      logMessage(enabled ? "Could not enable mod" : "Could not disable mod", "error", { Mod: mod.name, Error: errors.value[mod.name] });
     } finally {
       pending.value = pending.value.filter(name => name !== mod.name);
     }

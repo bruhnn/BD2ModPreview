@@ -12,7 +12,8 @@ import {
   TransitionChild
 } from '@headlessui/vue'
 
-import { useLogger } from '../../composables/useLogger'
+import { formatLogEntry, useLogger } from '../../composables/useLogger'
+import { appSummary } from '../../utils/appSummary'
 
 import { useClipboard } from '@vueuse/core'
 
@@ -23,9 +24,9 @@ const emit = defineEmits(["close"])
 const { logs, clearLogs } = useLogger()
 const { copy } = useClipboard()
 
-function handleCopy() {
-  let stringLogs = (logs.value.map((item) => `${item.timestamp}  ${item.level.toUpperCase()}  ${item.message}`).join("\n"))
-  copy(stringLogs)
+async function handleCopy() {
+  const summary = (await appSummary()).map(([key, value]) => `${key}: ${value}`).join("\n")
+  copy(`${summary}\n\n${logs.value.map(formatLogEntry).join("\n")}`)
 }
 </script>
 <template>
@@ -58,7 +59,7 @@ function handleCopy() {
             </div>
             <DialogDescription class="logs-content">
               <div v-if="logs.length > 0" ref="logsContent">
-                <div v-for="log in logs" :key="log.timestamp" class="log-row">
+                <div v-for="log in logs" :key="log.id" class="log-row">
                   <span class="log-time">
                     {{ log.timestamp }}
                   </span>
@@ -70,11 +71,12 @@ function handleCopy() {
                   }" class="log-level">
                     {{ log.level.toUpperCase() }}
                   </span>
-                  <span class="log-message" :class="{
-                    'log-error': log.level === 'error'
-                  }">
-                    {{ log.message }}
-                  </span>
+                  <div class="log-message">
+                    <span :class="{ 'log-error': log.level === 'error' }">{{ log.message }}</span>
+                    <div v-for="[key, value] in log.details" :key="key" class="log-detail">
+                      <span class="log-detail-key">{{ key }}:</span> {{ value }}
+                    </div>
+                  </div>
                 </div>
               </div>
               <div v-else>
@@ -194,8 +196,18 @@ function handleCopy() {
 
 .log-message {
   flex: 1;
+  min-width: 0;
   color: var(--text-primary);
-  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.log-detail {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.log-detail-key {
+  color: var(--text-muted);
 }
 
 .log-info {

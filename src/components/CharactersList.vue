@@ -77,7 +77,7 @@ const filteredCharacters = computed(() => {
 	}
 
 	if (!charactersStore.characters) {
-		logMessage('Characters not loaded yet', 'error')
+		logMessage('Character list is not loaded yet', 'warning')
 		return []
 	}
 
@@ -222,7 +222,7 @@ function getCharacterUrl(character: Character, type: keyof typeof ENDPOINTS): { 
 	}
 
 	if (!filename) {
-		logMessage(`Invalid Character Type: ${type}`, "error")
+		logMessage("Unknown character type", "error", { Type: type, Character: character.id })
 		return null
 	}
 
@@ -246,7 +246,7 @@ function characterClicked(char: Character, target?: PreviewDropTarget) {
 	const urls = getCharacterUrl(char, typeSelected.value)
 
 	if (!urls) {
-		logMessage(`Invalid Character Data. Could not find ${typeSelected.value} data for the selected character.`, "error")
+		logMessage("This character has no files for the selected type", "error", { Character: char.id, Type: typeSelected.value })
 		return
 	}
 
@@ -269,7 +269,7 @@ function getThumbnailPath(character: Character) {
 	const file = imageKey ? character.assets[imageKey.image] : ""
 
 	if (!imageKey || !file) {
-		logMessage(`Invalid Character Data. Could not find image for ${charactersStore.getLocalizedName(character.character_name)} - ${charactersStore.getLocalizedName(character.costume_name)} (${character.id}) ${typeSelected.value} type.`, "error")
+		logMessage("Character image is missing", "warning", { Character: character.id, Type: typeSelected.value })
 		return "illust_simple_char/illust_simple_char000201_2.png"
 	}
 

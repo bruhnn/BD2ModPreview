@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { platform } from "../backends";
 import { onScopeDispose, shallowRef, watch } from "vue";
 import { useUIStore } from "./ui";
-import { useLogger } from "../composables/useLogger";
+import { errorText, useLogger } from "../composables/useLogger";
 import type { DatingScene } from "../types/dating";
 
 type Scenes = { [key: string]: DatingScene };
@@ -36,7 +36,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 		try {
 			localStorage.removeItem(cacheKey);
 		} catch (error) {
-			logMessage(`Failed to clear dating cache: ${error}`, "warning");
+			logMessage("Could not clear saved dating interactions", "warning", { Error: errorText(error) });
 		}
 	}
 
@@ -49,10 +49,10 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 				load(true).catch((error) => {
 					clearCache();
 					refetchAt(Date.now() + RETRY);
-					logMessage(
-						`Failed to refresh dating interactions: ${error}`,
-						"warning",
-					);
+					logMessage("Could not refresh dating interactions", "warning", {
+						Error: errorText(error),
+						"Retry in": `${RETRY / 1000} seconds`,
+					});
 				});
 			},
 			Math.max(0, time - Date.now()),
@@ -66,13 +66,17 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 
 			if (cache?.machine_id === machineId && expiresAt > Date.now()) {
 				setScenes(cache.scenes);
+				logMessage("Using saved dating interactions", "info", {
+					Datings: Object.keys(cache.scenes ?? {}).length,
+					"Valid until": new Date(expiresAt),
+				});
 				refetchAt(Math.min(expiresAt, Date.now() + WEEK));
 			} else {
 				clearCache();
 			}
 		} catch (error) {
 			clearCache();
-			logMessage(`Failed to read dating cache: ${error}`, "warning");
+			logMessage("Could not read saved dating interactions", "warning", { Error: errorText(error) });
 		}
 	}
 
@@ -108,14 +112,14 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			if (response.status === 401 || response.status === 403) {
 				fetchedAt = Date.now();
 				clearCache();
+				logMessage("Server gave no dating access", "warning", {
+					Status: response.status,
+					Supporter: uiStore.isSupporter,
+				});
 				return;
 			}
 
-			if (!response.ok) {
-				throw new Error(
-					`Failed to load dating scenes: ${response.status}`,
-				);
-			}
+			if (!response.ok) throw new Error(`Server returned ${response.status}`);
 
 			const data = await response.json();
 			fetchedAt = Date.now();
@@ -139,10 +143,21 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			if (expiresAt <= Date.now()) {
 				clearCache();
 				refetchAt(Date.now() + RETRY);
+				logMessage("Free dating interactions already ended", "warning", {
+					"Server end time": data.expires_at,
+					"Retry in": `${RETRY / 1000} seconds`,
+				});
 				return;
 			}
 
 			setScenes(value);
+			const freeOnly = !!data && typeof data.scenes === "object";
+			logMessage("Dating interactions loaded", "success", {
+				Datings: Object.keys(value).length,
+				Access: freeOnly ? "Free datings only" : "All datings",
+				Supporter: uiStore.isSupporter,
+				"Valid until": expiresAt < Date.now() + WEEK ? new Date(expiresAt) : null,
+			});
 			refetchAt(expiresAt);
 
 			try {
@@ -155,7 +170,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 					}),
 				);
 			} catch (error) {
-				logMessage(`Failed to save dating cache: ${error}`, "warning");
+				logMessage("Could not save dating interactions", "warning", { Error: errorText(error) });
 			}
 		})().finally(() => {
 			pending = null;

@@ -15,14 +15,14 @@ import {
 import { DatingPoint, DatingScene, DatingGroup } from "../types/dating";
 import { useDatingScenesStore } from "../stores/datingScenes";
 import { useUIStore } from "../stores/ui";
-import { useLogger } from "./useLogger";
+import { errorText, useLogger, type LogDetails } from "./useLogger";
 
 import { useDatingAudio } from "./useDatingAudio";
 
 export function useDatingInteractions(
 	onAnimation: (animation: string) => void = () => {},
 	onSkeleton: (player: SpinePlayer) => void = () => {},
-	onError: (message: string) => void = () => {},
+	onError: (message: string, details?: LogDetails) => void = () => {},
 	owner = "",
 ) {
 	let spine: any = spineRuntime();
@@ -128,6 +128,20 @@ export function useDatingInteractions(
 	let pointer: PointerEvent | null = null;
 	let previousPoint = "";
 	const clicks = new Map<string, number>();
+	let datingName = "";
+
+	function poseNumber(value: DatingGroup | null = group.value) {
+		return value ? (currentDating?.groups.indexOf(value) ?? -1) + 1 : 0;
+	}
+
+	function where(point?: DatingPoint): LogDetails {
+		return {
+			Dating: datingName,
+			Point: point?.key,
+			Pose: `${poseNumber()} of ${currentDating?.groups.length ?? 0}`,
+			Tool: tool.value,
+		};
+	}
 
 	function reset() {
 		audio.stop();
@@ -183,6 +197,7 @@ export function useDatingInteractions(
 	function restart() {
 		reset();
 		if (!enabled.value || !player || !currentDating?.groups.length) return;
+		logMessage("Dating restarted", "info", { Dating: datingName });
 		elapsed = 0;
 		return startGroup(currentDating.groups[0], "", true);
 	}
@@ -191,6 +206,10 @@ export function useDatingInteractions(
 		enabled,
 		(value) => {
 			reset();
+			if (player && datingName)
+				logMessage(value ? "Dating interactions turned on" : "Dating interactions turned off", "info", {
+					Dating: datingName,
+				});
 			if (!value || !player || !currentDating?.groups.length) return;
 			elapsed = 0;
 			startGroup(currentDating.groups[0], "", true);
@@ -201,13 +220,9 @@ export function useDatingInteractions(
 	watch(isDating, (dating) => {
 		if (!dating) return;
 		datingScenesStore.load().catch((error) => {
-			if (uiStore.isSupporter)
-				onError(`Failed to load dating interactions: ${error}`);
-			else
-				logMessage(
-					`Failed to load free dating interactions: ${error}`,
-					"warning",
-				);
+			const details = { Dating: datingName, Supporter: uiStore.isSupporter, Error: errorText(error) };
+			if (uiStore.isSupporter) onError("Could not load dating interactions", details);
+			else logMessage("Could not load free dating interactions", "warning", details);
 		});
 	});
 	watch(
@@ -259,6 +274,17 @@ export function useDatingInteractions(
 		elapsed = 0;
 
 		available.value = !!player && !!scene;
+
+		datingName = player && name ? name : "";
+		if (datingName)
+			logMessage(scene ? "Dating opened" : "Dating opened but locked", scene ? "info" : "warning", {
+				Dating: datingName,
+				Supporter: uiStore.isSupporter,
+				Reason: scene ? null : "The server did not send this dating",
+				Poses: scene?.groups.length,
+				Points: scene?.points.length,
+				Audio: scene ? !!scene.audio : null,
+			});
 	}
 
 	function points() {
@@ -336,6 +362,7 @@ export function useDatingInteractions(
 		reset();
 		tool.value = value;
 		applyTool();
+		logMessage("Tool selected", "info", { ...where(), Skin: tools.value.find((t) => t.id === value)?.skin });
 	}
 
 	function addScore(value: number) {
@@ -430,6 +457,10 @@ export function useDatingInteractions(
 
 		const point = hold.point;
 		const destination = hold.destination;
+		logMessage(success ? "Held point until done" : "Released point too early", "info", {
+			...where(point),
+			"Held for": `${(elapsed - hold.start).toFixed(1)} of ${point.hold.time} seconds`,
+		});
 
 		cancelHold();
 		cancelDrag();
@@ -505,7 +536,11 @@ export function useDatingInteractions(
 
 	function pointerDown(event: PointerEvent) {
 		if (!player || !enabled.value || event.button !== 0) return false;
-		if (drag || hold || transition || switching) return true;
+		if (drag || hold || transition || switching) {
+			if (transition || switching)
+				logMessage("Click ignored while the pose changes", "info", where());
+			return true;
+		}
 
 		const world = position(event);
 		const selectedMarker = showPoints.value
@@ -591,11 +626,22 @@ export function useDatingInteractions(
 
 				clicks.set(key, count + 1);
 
-				if (
-					point.nextGroup &&
+				const changesPose =
+					!!point.nextGroup &&
 					!point.hold.mode &&
-					count + 1 >= point.clickMax
-				) {
+					count + 1 >= point.clickMax;
+				const next = changesPose
+					? currentDating?.groups.find((g) => g.id === point.nextGroup) ?? null
+					: null;
+				const details = {
+					...where(point),
+					Clicks: `${count + 1} of ${point.clickMax}`,
+					Animation: changesPose ? null : point.animations[index],
+					"Next pose": changesPose ? poseNumber(next) || `missing (${point.nextGroup})` : null,
+					"Hold for": point.hold.mode ? `${point.hold.time} seconds` : null,
+				};
+
+				if (changesPose) {
 					changeGroup(point);
 				} else {
 					playReaction(point.animations[index]);
@@ -609,6 +655,11 @@ export function useDatingInteractions(
 						],
 					);
 				}
+
+				logMessage("Clicked point", "info", {
+					...details,
+					Gauge: point.gauge.IsOn ? Math.round(gauge.value) : null,
+				});
 
 				reveal(point);
 
@@ -757,6 +808,11 @@ export function useDatingInteractions(
 		const current = drag;
 		cancelDrag();
 		if (current.started) {
+			logMessage("Dragged point", "info", {
+				...where(current.point),
+				Animation: current.point.animations[1],
+				"Stays in place": current.point.resetOnRelease === false,
+			});
 			playReaction(current.point.animations[1]);
 			audio.play(current.point, "click", 1);
 		}
@@ -952,9 +1008,17 @@ export function useDatingInteractions(
 					skeletonUrl,
 				);
 				poseResults.push(...results);
-				onError(
-					JSON.stringify({ results, skeletonUrl, atlasUrl, error }),
-				);
+				const failure = results[results.length - 1];
+				onError(`Could not load files for pose ${poseNumber(next)}`, {
+					Dating: datingName,
+					From: failure?.source,
+					Cause: failure?.cause,
+					File: failure?.file,
+					Code: failure?.code,
+					Skeleton: skeletonUrl,
+					Atlas: atlasUrl,
+					Error: errorText(error),
+				});
 				const cdn =
 					"https://cdn.jsdelivr.net/gh/bruhnn/Brown-Dust-2-Asset@master/";
 				if (
@@ -967,6 +1031,7 @@ export function useDatingInteractions(
 					"https://raw.githubusercontent.com/bruhnn/Brown-Dust-2-Asset/refs/heads/master/";
 				skeletonUrl = github + skeletonUrl.slice(cdn.length);
 				atlasUrl = github + atlasUrl.slice(cdn.length);
+				logMessage("Trying GitHub for the pose files", "info", { Dating: datingName, Skeleton: skeletonUrl });
 			}
 		}
 	}
@@ -1074,6 +1139,13 @@ export function useDatingInteractions(
 				player.animationState.apply(player.skeleton);
 				updateWorldTransform(spine, player.skeleton);
 				switching = false;
+				logMessage(`Pose ${poseNumber(next)} started`, "info", {
+					Dating: datingName,
+					Animation: next.animation,
+					Transition: !initial ? next.switchAnimation : null,
+					Tool: tool.value,
+					Points: currentDating?.points.filter((p) => p.group === next.id).length,
+				});
 			};
 			onMotion?.();
 			if (motion && player.skeleton.data.findAnimation(motion)) {
@@ -1102,12 +1174,13 @@ export function useDatingInteractions(
 			};
 			poseLoadFailed.value = true;
 			dismissPoseError();
-			onError(
-				JSON.stringify({
-					...poseError.value,
-					error: error instanceof Error ? error.message : error,
-				}),
-			);
+			onError(`Could not start pose ${poseError.value.pose}`, {
+				Dating: datingName,
+				Cause: poseError.value.issue.cause,
+				File: poseError.value.issue.file,
+				Attempt: poseError.value.attempt,
+				Error: errorText(error),
+			});
 		}
 	}
 

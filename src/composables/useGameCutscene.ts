@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import { useLogger } from "./useLogger";
+import { errorText, useLogger } from "./useLogger";
 import { useCutsceneAudio, type CutsceneAudioCue } from "./useCutsceneAudio";
 import type { SpinePlayer } from "../types/spine";
 import {
@@ -259,10 +259,11 @@ export function useGameCutscene(
 			} catch (error) {
 				manager.dispose();
 				if (request === generation) {
-					logMessage(
-						`Cutscene ${id}: skipping skeleton ${key}: ${error}`,
-						"warning",
-					);
+					logMessage("Cutscene part skipped", "warning", {
+						Cutscene: id,
+						Skeleton: key,
+						Error: errorText(error),
+					});
 				}
 			}
 			if (request !== generation) {
@@ -576,10 +577,11 @@ export function useGameCutscene(
 			layerTextures.set(hash, uploadLayer(context, hash, image, false));
 		})()
 			.catch((error) =>
-				logMessage(
-					`Cutscene ${cutsceneId.value}: background layer ${hash.slice(0, 8)} failed: ${error}`,
-					"warning",
-				),
+				logMessage("Cutscene background layer failed", "warning", {
+					Cutscene: cutsceneId.value,
+					Image: hash,
+					Error: errorText(error),
+				}),
 			)
 			.finally(() => {
 				if (request === generation) texturesPending--;

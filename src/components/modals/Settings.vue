@@ -12,7 +12,7 @@ import { useUIStore } from '../../stores/ui'
 import { useGameBackgroundStore } from '../../stores/gameBackgrounds'
 import { usePreviewerStore } from '../../stores/previewer'
 import { useDatingScenesStore } from '../../stores/datingScenes'
-import { useLogger } from '../../composables/useLogger'
+import { errorText, useLogger } from '../../composables/useLogger'
 
 const props = defineProps<{ show: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -58,7 +58,7 @@ async function redeem() {
     } catch {
       redeemMessage.value = 'supporter.activatedRefreshFailed'
     }
-    datingScenes.refresh().catch((error) => logMessage(`Failed to refresh dating interactions: ${error}`, 'warning'))
+    datingScenes.refresh().catch((error) => logMessage('Could not refresh dating interactions', 'warning', { Error: errorText(error) }))
   } catch {
     redeemMessage.value = 'supporter.errors.connectionFailed'
   } finally {
@@ -73,7 +73,7 @@ async function changeAlwaysOnTop(event: Event) {
     alwaysOnTop.value = checked
   } catch (error) {
     (event.target as HTMLInputElement).checked = alwaysOnTop.value
-    logMessage(`Failed to set always on top: ${error}`, 'error')
+    logMessage('Could not change always on top', 'error', { Error: errorText(error) })
   }
 }
 
@@ -90,7 +90,7 @@ async function openIssues() {
   try {
     await platform.openUrl('https://github.com/bruhnn/BD2ModManager/issues')
   } catch (error) {
-    logMessage(`Failed to open GitHub issues: ${error}`, 'error')
+    logMessage('Could not open GitHub issues', 'error', { Error: errorText(error) })
   }
 }
 
@@ -109,13 +109,13 @@ async function copyMachineId() {
     machineIdCopied.value = true
     setTimeout(() => { machineIdCopied.value = false }, 1500)
   } catch (error) {
-    logMessage(`Failed to copy machine ID: ${error}`, 'error')
+    logMessage('Could not copy the machine ID', 'error', { Error: errorText(error) })
   }
 }
 
 watch(() => props.show, async (show) => {
   if (show) {
-    uiStore.loadMachineId().catch((error) => logMessage(`Failed to load machine ID: ${error}`, 'error'))
+    uiStore.loadMachineId().catch((error) => logMessage('Could not load the machine ID', 'error', { Error: errorText(error) }))
     gameBackgrounds.refreshCacheSize()
     alwaysOnTop.value = await platform.isAlwaysOnTop()
   }

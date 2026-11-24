@@ -12,10 +12,10 @@ export function downloadAudio(kind: "dating" | "cutscene", hash: string) {
 		const label = kind === "dating" ? "Dating" : "Cutscene";
 		request = load(hash).then((result) => {
 			for (const failure of result.failures) {
-				useLogger().logMessage(
-					`${label} audio ${hash}.ogg: ${failure}. Loaded from GitHub fallback.`,
-					"warning",
-				);
+				useLogger().logMessage(`${label} audio loaded from GitHub instead`, "warning", {
+					File: `${hash}.ogg`,
+					Error: failure,
+				});
 			}
 			return result.data;
 		});

@@ -9,7 +9,7 @@ import { useI18n } from "vue-i18n";
 import { platform } from "../backends";
 import { usePreviewerStore, type PreviewControl } from "../stores/previewer";
 import { useHistory } from "./useHistory";
-import { useLogger } from "./useLogger";
+import { errorText, useLogger, type LogDetails } from "./useLogger";
 import { useGameCutscene } from "./useGameCutscene";
 import { useGameBackgroundStore } from "../stores/gameBackgrounds";
 import { useDownloadStore } from "../stores/downloads";
@@ -71,11 +71,8 @@ export function usePreview(
 			highlightedLayer.value = "";
 			hiddenAttachments.clear();
 		},
-		(message) =>
-			logMessage(
-				JSON.stringify({ source: source.value, error: message }),
-				"error",
-			),
+		(message, details) =>
+			logMessage(message, "error", { Preview: title.value, ...details }),
 		id,
 	);
 
@@ -264,10 +261,11 @@ export function usePreview(
 			gameImage.value = { hash, uri };
 			settings.value.background = { type: "image", path: uri };
 		} catch (error) {
-			logMessage(
-				`Game background image ${hash.slice(0, 8)} failed: ${error}`,
-				"warning",
-			);
+			logMessage("Could not load the game background", "warning", {
+				Preview: title.value,
+				Image: hash,
+				Error: errorText(error),
+			});
 		} finally {
 			loadingGameImage.value = "";
 		}
@@ -800,6 +798,15 @@ export function usePreview(
 		}
 	}
 
+	function sourceDetails(): LogDetails {
+		const value = source.value;
+		return {
+			Preview: title.value,
+			Folder: value?.type === "folder" ? value.path : null,
+			Skeleton: value?.type === "url" ? value.skeletonUrl : null,
+		};
+	}
+
 	function showError(reason: unknown, request: number, recorded = false) {
 		if (request !== loadId) return;
 
@@ -808,10 +815,15 @@ export function usePreview(
 		if (!recorded) loadResults.push(...describeLoadError(reason, origin));
 		errorInfo.value = loadIssue(origin, loadResults);
 
-		logMessage(
-			JSON.stringify({ ...errorInfo.value, source: source.value }),
-			"error",
-		);
+		logMessage("Preview failed to load", "error", {
+			...sourceDetails(),
+			Cause: errorInfo.value.cause,
+			File: errorInfo.value.file,
+			Tried: loadResults.map(
+				(result) => `${result.source} ${result.cause}${result.code ? ` (${result.code})` : ""}`,
+			),
+			Error: errorText(reason),
+		});
 
 		const detail = reason as { type?: string; message?: unknown };
 
@@ -824,11 +836,6 @@ export function usePreview(
 						? reason
 						: t("preview.loadFailed");
 		if (preview.value) preview.value.isLoading = false;
-
-		logMessage(
-			JSON.stringify(reason instanceof Error ? reason.message : reason),
-			"error",
-		);
 	}
 
 	async function loadSpineFromFolder(path: string, request: number) {
@@ -867,17 +874,18 @@ export function usePreview(
 
 		config.error = (_player: SpinePlayer, message: string) => {
 			if (request !== loadId) return;
-			loadResults.push(...describeLoadError(message, "online", skeletonUrl));
+			const results = describeLoadError(message, "online", skeletonUrl);
+			loadResults.push(...results);
+			const failure = results[results.length - 1];
 
-			logMessage(
-				JSON.stringify({
-					results: loadResults,
-					skeletonUrl,
-					atlasUrl,
-					message,
-				}),
-				"error",
-			);
+			if (fallbackSkeleton && fallbackAtlas)
+				logMessage(`Could not load from ${failure?.source ?? "the CDN"}, trying GitHub`, "warning", {
+					Preview: title.value,
+					Cause: failure?.cause,
+					File: failure?.file,
+					Code: failure?.code,
+					Error: message,
+				});
 
 			if (fallbackSkeleton && fallbackAtlas) {
 				try {
@@ -1003,29 +1011,19 @@ export function usePreview(
 		const version = runtimeForVersion(skeletonVersion);
 		spine = spineRuntime(version);
 
-		logMessage(
-			JSON.stringify({
-				skeleton: skeletonPath,
-				skeletonVersion,
-				runtime: version,
-			}),
-			"info",
-		);
-
 		const onError = config.error;
 
 		config.success = (player: SpinePlayer) => {
 			if (request !== loadId) return;
 
-			logMessage(
-				JSON.stringify({
-					source: source.value,
-					result: "Loaded",
-					skeleton: config.skelUrl ?? config.jsonUrl,
-					atlas: config.atlasUrl,
-				}),
-				"info",
-			);
+			logMessage("Preview loaded", "success", {
+				...sourceDetails(),
+				Skeleton: config.skelUrl ?? config.jsonUrl,
+				"Spine version": skeletonVersion,
+				Runtime: version,
+				Animations: player.skeleton.data.animations.length,
+				Skins: player.skeleton.data.skins.length,
+			});
 
 			onPlayerSuccess(player);
 			if (preview.value) preview.value.isLoading = false;
@@ -1214,7 +1212,10 @@ export function usePreview(
 		cutscene
 			.load(player, player.config.skelUrl ?? player.config.jsonUrl ?? "")
 			.catch((error) =>
-				logMessage(`Cutscene could not be loaded: ${error}`, "error"),
+				logMessage("Could not load the cutscene", "error", {
+					Preview: title.value,
+					Error: errorText(error),
+				}),
 			);
 
 		if (paused.value) player.pause();
@@ -1412,6 +1413,8 @@ export function usePreview(
 			}
 
 			if (!source || !container) return;
+
+			logMessage("Opening preview", "info", sourceDetails());
 
 			try {
 				if (source.type === "folder") {
@@ -1665,7 +1668,10 @@ export function usePreview(
 
 			return await toPng(result);
 		} catch (error) {
-			logMessage("Screenshot background skipped: " + String(error), "warning");
+			logMessage("Screenshot saved without its background", "warning", {
+				Preview: title.value,
+				Error: errorText(error),
+			});
 
 			return toPng(frame);
 		}

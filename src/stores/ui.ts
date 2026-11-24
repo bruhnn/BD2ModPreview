@@ -42,7 +42,7 @@ export const useUIStore = defineStore('ui', () => {
       headers: { 'X-Machine-ID': id },
       cache: 'no-store',
     })
-    if (!response.ok) throw new Error(`Failed to check supporter access: ${response.status}`)
+    if (!response.ok) throw new Error(`Server returned ${response.status}`)
     const data = await response.json()
     supporterCache.value = {
       machineId: id,

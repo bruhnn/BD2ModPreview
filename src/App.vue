@@ -4,6 +4,7 @@ import { Ellipsis, EllipsisVertical, Plus } from "@lucide/vue";
 import { platform } from "./backends";
 
 import { updateCutscenes } from "./utils/cutsceneData";
+import { appHost, operatingSystem } from "./utils/appSummary";
 
 import { usePreviewDrag } from "./composables/usePreviewDrag";
 
@@ -13,7 +14,7 @@ import { usePreviewerStore } from "./stores/previewer.ts";
 import { useCharactersStore } from "./stores/characters";
 import { useModManagerStore } from "./stores/modManager";
 import { useUIStore } from "./stores/ui";
-import { useLogger } from "./composables/useLogger";
+import { errorText, useLogger } from "./composables/useLogger";
 import Toolbar from "./components/Toolbar.vue";
 import Settings from "./components/modals/Settings.vue";
 import WhatsNew from "./components/modals/WhatsNew.vue";
@@ -98,9 +99,8 @@ async function initializeDragAndDrop(): Promise<void> {
         );
       }
     });
-    logMessage("Drag and drop listener initialized");
   } catch (error) {
-    logMessage(`Failed to initialize drag and drop: ${error}`, "error");
+    logMessage("Could not set up folder drag and drop", "error", { Error: errorText(error) });
   }
 }
 
@@ -132,7 +132,7 @@ async function loadFromCli(): Promise<void> {
       );
     }
   } catch (error) {
-    logMessage(`Error processing CLI arguments: ${error}`, "error");
+    logMessage("Could not read the launch arguments", "error", { Error: errorText(error) });
   }
 }
 
@@ -224,10 +224,14 @@ function moveResize(event: PointerEvent) {
 onMounted(async () => {
   clearLogs();
 
-  logMessage("Application starting...");
-
   await loadFromCli();
   await uiStore.loadLanguage();
+
+  logMessage("App started", "info", {
+    Version: await platform.getVersion().catch(() => "Unknown"),
+    System: `${operatingSystem()} (${appHost()})`,
+    Language: uiStore.language,
+  });
 
   // these functions we dont need to wait because they are not critical for the app to start, but we want to run them in parallel to save time
   void Promise.allSettled([
@@ -235,9 +239,20 @@ onMounted(async () => {
     modManager.initialize(),
     charactersStore.loadCharacters(),
     updateCutscenes(),
-    uiStore.checkSupporter().catch((error) => {
-      logMessage(`Failed to check supporter access: ${error}`, "error");
-    }),
+    uiStore.checkSupporter().then(
+      () => {
+        const unlockEnd = uiStore.unlockEndsAt;
+        logMessage(uiStore.isSupporter ? "Supporter access active" : "Not a supporter", "info", {
+          "Free unlock for everyone until": unlockEnd && unlockEnd > Date.now() ? new Date(unlockEnd) : null,
+        });
+      },
+      (error) => {
+        logMessage("Could not check supporter access", "error", {
+          Error: errorText(error),
+          "Using saved status": uiStore.isSupporter ? "Supporter" : "Not a supporter",
+        });
+      },
+    ),
   ]);
 
   await uiStore.shouldShowWhatsNew();
@@ -250,14 +265,13 @@ onMounted(async () => {
 
   await platform.showWindow();
 
-  logMessage("Application initialized successfully.", "success");
+  logMessage("App ready", "success");
 });
 
 onUnmounted(() => {
   modManager.dispose();
   unlistenDragDrop?.();
   cancelFolderDrag();
-  logMessage("Application cleaned up");
 });
 </script>
 

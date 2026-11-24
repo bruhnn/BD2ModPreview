@@ -16,7 +16,7 @@ import { useModManagerStore } from "../stores/modManager"
 import { usePreviewerStore } from "../stores/previewer"
 import { useUIStore } from "../stores/ui"
 import { useHistory } from "../composables/useHistory"
-import { useLogger } from "../composables/useLogger"
+import { errorText, useLogger } from "../composables/useLogger"
 
 import SequenceEditor from "./modals/SequenceEditor.vue"
 import ScreenshotDialog from "./modals/ScreenshotDialog.vue"
@@ -253,7 +253,7 @@ function openScreenshotDialog() {
   if (savingScreenshot.value || !source.value) return
 
   screenshotDialog.value = screenshotInfo()
-  if (!screenshotDialog.value) logMessage("Failed to save screenshot: No preview loaded", "error")
+  if (!screenshotDialog.value) logMessage("Could not take a screenshot, nothing is loaded", "error")
 }
 
 async function saveScreenshot(options: ScreenshotOptions) {
@@ -276,9 +276,9 @@ async function saveScreenshot(options: ScreenshotOptions) {
 
     if (!path) return
 
-    logMessage("Screenshot saved: " + path, "success")
+    logMessage("Screenshot saved", "success", { File: path })
   } catch (error) {
-    logMessage("Failed to save screenshot: " + String(error), "error")
+    logMessage("Could not save the screenshot", "error", { Error: errorText(error) })
   } finally {
     savingScreenshot.value = false
   }
@@ -296,7 +296,7 @@ async function copyScreenshot(options: ScreenshotOptions) {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
     logMessage(t("screenshotDialog.copied"), "success")
   } catch (error) {
-    logMessage("Failed to copy screenshot: " + String(error), "error")
+    logMessage("Could not copy the screenshot", "error", { Error: errorText(error) })
   } finally {
     savingScreenshot.value = false
   }
@@ -426,7 +426,7 @@ async function selectFolder() {
     preview.title = path.split(/[\\/]/).filter(Boolean).pop() || path
     preview.source = { type: "folder", path }
   } catch (error) {
-    logMessage(`Failed to open preview: ${error}`, "error")
+    logMessage("Could not open the folder", "error", { Error: errorText(error) })
   } finally {
     isOpening.value = false
   }
@@ -457,7 +457,7 @@ watch([source, contextOpen, submenu], async ([value, open, menu], _previous, onC
     if (!cancelled) modBackgrounds.value = images
   } catch (error) {
     if (!cancelled) backgroundsError.value = true
-    logMessage("Failed to load mod backgrounds: " + JSON.stringify(error), "error")
+    logMessage("Could not load the mod backgrounds", "error", { Error: errorText(error) })
   } finally {
     if (!cancelled) backgroundsLoading.value = false
   }
