@@ -67,6 +67,7 @@
   },
   "minigameAudio": "Enable sounds for minigames",
   "datingAudio": "Enable sounds and voices for dating interactions",
+  "cutsceneAudio": "Enable voices and sounds for game cutscenes",
   "gameBackgroundPrompt": {
     "title": "Show the cutscene background?",
     "message": "This cutscene has its animated background from the game ({count} images, {size}, downloaded once). You can also play the cutscene without it.",
@@ -114,6 +115,8 @@
         "spine42": "Previews now support Spine 4.2 game assets and Spine 4.1 mods. The runtime is selected automatically for each skeleton.",
         "venaka": "Added Venaka (Cheers to Victory) to the Characters List.",
         "freeDatings": "Some dating interactions can now be free for everyone, sometimes for a limited time. Their voices play only when included.",
+        "cutsceneAudio": "Game cutscenes now play their voices and sounds. You can turn them on or off in Settings.",
+        "endingFades": "Game cutscenes now play their ending fade, like in the game, instead of stopping just before it.",
         "cutsceneUpdates": "Game cutscene data now updates without an app update and stays available offline once downloaded.",
         "newCutscenes": "Added game cutscenes for Valze - Night of Betrayal and Liatris - Sweet Temptation.",
         "audioRetry": "Improved dating audio loading and added a Retry button when some sounds fail to download.",

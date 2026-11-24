@@ -62,7 +62,9 @@ const versions = [
         changelog: [
             "whatsNew.spine42",
             "whatsNew.venaka",
-            "whatsNew.freeDatings"
+            "whatsNew.freeDatings",
+            "whatsNew.cutsceneAudio",
+            "whatsNew.endingFades"
         ]
     },
     {

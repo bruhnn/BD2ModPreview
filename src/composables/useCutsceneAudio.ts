@@ -1,4 +1,6 @@
+import { watch } from "vue";
 import { useDownloadStore } from "../stores/downloads";
+import { useUIStore } from "../stores/ui";
 import { decodeAudio, downloadAudio } from "../utils/audioAssets";
 
 export type CutsceneAudioCue = { start: number; file: string };
@@ -8,6 +10,8 @@ export function useCutsceneAudio(
 	warn: (message: string) => void,
 ) {
 	const downloadStore = useDownloadStore();
+	const ui = useUIStore();
+	let cues: CutsceneAudioCue[] | undefined;
 	let context: AudioContext | undefined;
 	let generation = 0;
 	const buffers = new Map<string, AudioBuffer>();
@@ -15,8 +19,18 @@ export function useCutsceneAudio(
 	const sources = new Set<AudioBufferSourceNode>();
 	let anchor: { time: number; clock: number } | undefined;
 
-	async function load(cues: CutsceneAudioCue[] | undefined) {
-		if (!Array.isArray(cues) || !cues.length) return;
+	function useBuffers(valid: CutsceneAudioCue[]) {
+		const loaded = valid.flatMap((cue) => {
+			const buffer = buffers.get(cue.file);
+			return buffer ? [{ ...cue, buffer }] : [];
+		});
+		if (loaded.length !== clips.length) stop();
+		clips = loaded;
+	}
+
+	async function load(value: CutsceneAudioCue[] | undefined) {
+		cues = value;
+		if (!ui.cutsceneAudio || !Array.isArray(cues) || !cues.length) return;
 		const current = ++generation;
 		const valid = cues.filter(
 			(cue) =>
@@ -29,7 +43,7 @@ export function useCutsceneAudio(
 		const missing = [...new Set(valid.map((cue) => cue.file))].filter(
 			(file) => !buffers.has(file),
 		);
-		if (!missing.length) return;
+		if (!missing.length) return useBuffers(valid);
 		try {
 			context ??= new AudioContext();
 			const audio = context;
@@ -57,12 +71,7 @@ export function useCutsceneAudio(
 				}),
 			);
 			if (generation !== current) return;
-			const loaded = valid.flatMap((cue) => {
-				const buffer = buffers.get(cue.file);
-				return buffer ? [{ ...cue, buffer }] : [];
-			});
-			if (loaded.length !== clips.length) stop();
-			clips = loaded;
+			useBuffers(valid);
 		} catch (error) {
 			if (generation === current)
 				warn(`Could not load cutscene audio: ${error}`);
@@ -116,12 +125,22 @@ export function useCutsceneAudio(
 		sources.clear();
 	}
 
-	function dispose() {
+	function mute() {
 		stop();
 		generation++;
 		downloadStore.clear(owner, "cutsceneAudio");
-		buffers.clear();
 		clips = [];
+	}
+
+	watch(
+		() => ui.cutsceneAudio,
+		(enabled) => (enabled ? void load(cues) : mute()),
+	);
+
+	function dispose() {
+		mute();
+		cues = undefined;
+		buffers.clear();
 		void context?.close();
 		context = undefined;
 	}

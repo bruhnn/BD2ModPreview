@@ -176,6 +176,10 @@ watch(() => props.show, async (show) => {
                     <input v-model="uiStore.minigameAudio" type="checkbox" />
                     <span>{{ t('minigameAudio') }}</span>
                   </label>
+                  <label class="settings-check">
+                    <input v-model="uiStore.cutsceneAudio" type="checkbox" />
+                    <span>{{ t('cutsceneAudio') }}</span>
+                  </label>
 
                   <label class="settings-check">
                     <input v-model="previewerStore.premultipliedAlpha"
