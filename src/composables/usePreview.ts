@@ -49,7 +49,7 @@ export function usePreview(
 
 	const gameBackgrounds = useGameBackgroundStore();
 	const downloadStore = useDownloadStore();
-	const minigame = useMinigameInteractions();
+	const minigame = useMinigameInteractions(id);
 
 	const datingInteraction = useDatingInteractions(
 		(animation) => {
@@ -162,16 +162,18 @@ export function usePreview(
 				if (!allAnimations.value.includes(animation)) return;
 				stopGameCutscene();
 				stopSequence();
+				const same = settings.value.currentAnimation === animation;
 				settings.value.followGlobalAnimation = control.value === "";
 				settings.value.currentAnimation = animation;
-				restart();
+				if (same) restartWithSound();
+				else restart();
 				break;
 			}
 			case "seek":
 				seekTo(control.time);
 				break;
 			case "restart":
-				restart();
+				restartWithSound();
 				break;
 			case "fit":
 				fitCharacter();
@@ -233,6 +235,7 @@ export function usePreview(
 		if (!spinePlayer || !settings.value || !cutscene.available.value) return;
 		stopSequence();
 		datingInteraction.enabled.value = false;
+		datingInteraction.playAnimationSound(null);
 		minigame.enabled.value = false;
 		if (!cutscene.active.value) previousCamera = camera ? { ...camera } : null;
 		camera = { x: 0, y: 0, zoom: gameCutsceneZoom(spinePlayer) };
@@ -315,6 +318,7 @@ export function usePreview(
 	function playSequence(sequence: AnimationSequence) {
 		if (!spinePlayer || !settings.value) return;
 		datingInteraction.enabled.value = false;
+		datingInteraction.playAnimationSound(null);
 		minigame.enabled.value = false;
 		stopGameCutscene();
 		activeSequence.value = sequence;
@@ -330,14 +334,7 @@ export function usePreview(
 		if (!activeSequence.value) return;
 		activeSequence.value = null;
 
-		if (spinePlayer && currentAnimation.value) {
-			spinePlayer.setAnimation(
-				currentAnimation.value,
-				settings.value?.loopAnimation ?? true,
-			);
-
-			applyPose();
-		}
+		if (currentAnimation.value) setPreviewAnimation(currentAnimation.value);
 	}
 
 	function applySequence(time: number) {
@@ -669,6 +666,21 @@ export function usePreview(
 		spinePlayer.skeleton.setToSetupPose();
 		spinePlayer.animationState.apply(spinePlayer.skeleton);
 		updateWorldTransform(spine, spinePlayer.skeleton);
+	}
+
+	function setPreviewAnimation(name: string) {
+		if (!spinePlayer) return;
+		spinePlayer.setAnimation(name, settings.value?.loopAnimation ?? true);
+		applyPose();
+		datingInteraction.playAnimationSound(name);
+	}
+
+	function restartWithSound() {
+		restart();
+		if (spinePlayer && !cutscene.active.value && !activeSequence.value)
+			datingInteraction.playAnimationSound(
+				spinePlayer.animationState.getCurrent(0)?.animation.name,
+			);
 	}
 
 	function restart() {
@@ -1324,7 +1336,7 @@ export function usePreview(
 		else applyPose();
 	});
 
-	watch(() => previewerStore.restartCount, restart);
+	watch(() => previewerStore.restartCount, restartWithSound);
 
 	watch(currentAnimation, (animation) => {
 		stopGameCutscene();
@@ -1344,18 +1356,14 @@ export function usePreview(
 			// switch immediately, without keeping the previous animation's pose
 			spinePlayer.animationState.clearTrack(0);
 
-			spinePlayer.setAnimation(
-				animation,
-				settings.value?.loopAnimation ?? true,
-			);
-
-			applyPose();
+			setPreviewAnimation(animation);
 		}
 	});
 
 	watch(paused, (paused) => {
 		if (paused) {
 			cutscene.pauseAudio();
+			if (!datingInteraction.enabled.value) datingInteraction.stopSound();
 			spinePlayer?.pause();
 		} else spinePlayer?.play();
 	});

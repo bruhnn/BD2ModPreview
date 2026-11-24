@@ -55,16 +55,41 @@ const otherUpdates = [
     "datingFixes"
 ]
 
-const versions = [
+interface Highlight {
+    title: string
+    description: string
+    video?: string
+    image?: string
+    supporter: boolean
+    supporterMessage?: string
+}
+
+const versions: { version: string; highlights: Highlight[]; changelog: string[] }[] = [
     {
-        version: "1.0.6-beta.1",
-        highlights: [],
+        version: "1.0.6",
+        highlights: [
+            {
+                title: "whatsNew.freeDatingsTitle",
+                description: "whatsNew.freeDatingsDescription",
+                video: "/docs/freeDatings.mp4",
+                supporter: true,
+                supporterMessage: "whatsNew.freeDatingsSupport"
+            },
+            {
+                title: "whatsNew.cutsceneAudioTitle",
+                description: "whatsNew.cutsceneAudioDescription",
+                supporter: false
+            },
+            {
+                title: "whatsNew.soundControlsTitle",
+                description: "whatsNew.soundControlsDescription",
+                supporter: false
+            }
+        ],
         changelog: [
             "whatsNew.spine42",
-            "whatsNew.venaka",
-            "whatsNew.freeDatings",
-            "whatsNew.cutsceneAudio",
-            "whatsNew.endingFades"
+            "whatsNew.endingFades",
+            "whatsNew.datingBadges"
         ]
     },
     {
@@ -199,7 +224,7 @@ const versions = [
                                         <p class="feature-description">
                                             {{ t(highlight.description) }}
                                             <template v-if="highlight.supporter">
-                                                {{ t("whatsNew.supporterMessage") }}
+                                                {{ t(highlight.supporterMessage ?? "whatsNew.supporterMessage") }}
                                                 <template v-for="(link, linkIndex) in supportLinks" :key="link.name">
                                                     <span v-if="linkIndex > 0">{{ t("whatsNew.supportOr") }}</span>
                                                     <button type="button" class="supporter-link" @click="platform.openUrl(link.url)">
@@ -210,7 +235,7 @@ const versions = [
                                             </template>
                                         </p>
                                         <img v-if="highlight.image" :src="highlight.image" class="update-video" alt="" />
-                                        <video v-else :src="highlight.video" class="update-video" autoplay muted loop
+                                        <video v-else-if="highlight.video" :src="highlight.video" class="update-video" autoplay muted loop
                                             playsinline preload="metadata" disablepictureinpicture />
                                     </section>
 

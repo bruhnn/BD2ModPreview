@@ -22,6 +22,7 @@ import SequenceEditor from "./modals/SequenceEditor.vue"
 import ScreenshotDialog from "./modals/ScreenshotDialog.vue"
 import RecentFolderItem from "./RecentFolderItem.vue"
 import PreviewDownloads from "./PreviewDownloads.vue"
+import SoundMixer from "./SoundMixer.vue"
 
 import type { HistoryItem } from "../types/history"
 import type { AnimationSequence, ScreenshotInfo, ScreenshotOptions } from "../types/spine"
@@ -814,6 +815,7 @@ const poseErrorMessage = computed(() => {
         @click="loopAnimation = !loopAnimation">
         <Repeat :size="16" aria-hidden="true" />
       </button>
+      <SoundMixer v-if="isDating || cutsceneAvailable || minigameAvailable" :preview-id="props.previewId" :dating="isDating" />
       <input v-if="!datingEnabled && !minigameEnabled" type="range" min="0" :max="duration" step="0.01"
         :value="playbackTime" :disabled="!duration" :aria-label="t('preview.progress')"
         :title="`${playbackTime.toFixed(2)} / ${duration.toFixed(2)} s`" @input="seek" />

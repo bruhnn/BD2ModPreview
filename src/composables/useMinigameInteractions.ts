@@ -7,8 +7,8 @@ import {
 import { useMinigameAudio } from "./useMinigameAudio";
 import type { SpinePlayer } from "../types/spine";
 
-export function useMinigameInteractions() {
-	const audio = useMinigameAudio();
+export function useMinigameInteractions(owner: string) {
+	const audio = useMinigameAudio(owner);
 	const definition = shallowRef<MinigameDefinition | null>(null);
 	const enabled = ref(false);
 	const character = ref("");

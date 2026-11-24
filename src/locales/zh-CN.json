@@ -106,7 +106,6 @@
         "done": "已完成",
         "background": "背景",
         "voice": "语音",
-        "cutsceneAudio": "过场音频",
         "backgroundItem": "背景 {n}",
         "voiceItem": "语音 {n}",
         "cutsceneAudioItem": "过场音频 {n}",
@@ -117,9 +116,6 @@
         "failedCount": "下载失败：{count}",
         "finished": "下载完成"
     },
-    "minigameAudio": "启用小游戏音效",
-    "datingAudio": "启用约会互动的音效和语音",
-    "cutsceneAudio": "启用游戏过场动画的语音和音效",
     "datingPointSettings": {
         "click": "点击互动点",
         "drag": "拖动互动点",
@@ -163,10 +159,16 @@
         "multiIdFix": "修复了部分角色无法在过场动画或立绘预览中加载的问题。",
         "thumbnailFallback": "角色和背景图片加载失败时会改用 GitHub 重试，仍然失败则显示占位图。",
         "spine42": "预览现已支持 Spine 4.2 游戏资源和 Spine 4.1 模组，并会为每个骨骼自动选择对应的运行时。",
-        "venaka": "角色列表新增贝那卡（折桂之姿）。",
-        "freeDatings": "部分约会互动现在可以免费给所有人使用，有时仅限一段时间。只有包含语音时才会播放语音。",
+        "freeDatingsTitle": "免费约会互动",
+        "freeDatingsDescription": "现在所有人都可以免费游玩3个约会互动：Teresse - Medical Club、Elise - Code Name O、Morpeah - Daydream Bunny。点击和拖动即可游玩。",
+        "freeDatingsSupport": "赞助者可解锁所有约会互动，并带有语音。如想支持开发，可以通过以下平台赞助：",
+        "cutsceneAudioTitle": "过场动画语音和音效",
+        "cutsceneAudioDescription": "游戏过场动画现在会播放语音和音效。",
+        "soundControlsTitle": "声音控制",
+        "soundControlsDescription": "现在可以在每个预览中调整语音、音效和过场动画的音量。",
         "cutsceneAudio": "游戏过场动画现在会播放语音和音效。你可以在设置中开启或关闭。",
         "endingFades": "游戏过场动画现在会像游戏中一样播放结尾的淡出效果，而不是在淡出前停止。",
+        "datingBadges": "角色列表现在会标出拥有约会场景的角色以及可以游玩的角色。",
         "cutsceneUpdates": "游戏过场动画数据现可独立更新，无需更新应用；下载后可离线使用。",
         "newCutscenes": "新增瓦尔泽「背叛之夜」和莉亚特里斯「甜蜜诱惑」的游戏过场动画。",
         "audioRetry": "改进约会音频加载，并在部分声音下载失败时提供重试按钮。",
@@ -229,6 +231,19 @@
         "themes": "添加主题和角色名称翻译。"
     },
     "preview": {
+        "sound": {
+            "title": "声音",
+            "mutePreview": "静音此预览",
+            "main": "音量",
+            "voices": "语音 (仅约会)",
+            "effects": "音效 (仅约会和小游戏)",
+            "cutscenes": "过场动画",
+            "muteVoices": "静音语音",
+            "muteEffects": "静音音效",
+            "muteCutscenes": "静音过场动画",
+            "muteEverything": "全部静音",
+            "muteDating": "静音约会"
+        },
         "loadSteps": {
             "textures": "纹理",
             "textureCount": "纹理 {loaded}/{total}"

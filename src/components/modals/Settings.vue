@@ -8,7 +8,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { platform } from '../../backends'
 
-import { useUIStore } from '../../stores/ui'
+import { THEMES, useUIStore } from '../../stores/ui'
 import { useGameBackgroundStore } from '../../stores/gameBackgrounds'
 import { usePreviewerStore } from '../../stores/previewer'
 import { useDatingScenesStore } from '../../stores/datingScenes'
@@ -149,7 +149,7 @@ watch(() => props.show, async (show) => {
                   <label class="settings-field">
                     <span>{{ t('preview.theme') }}</span>
                     <select v-model="uiStore.theme">
-                      <option v-for="theme in ['dark-1', 'dark-2', 'dark-3', 'dark-4', 'light-1', 'light-2']"
+                      <option v-for="theme in THEMES"
                         :key="theme" :value="theme">
                         {{ t(theme.startsWith('dark') ? 'preview.darkTheme' : 'preview.lightTheme', {
                           number:
@@ -173,15 +173,6 @@ watch(() => props.show, async (show) => {
                 <section>
                   <h3>{{ t('preview.rendering') }}</h3>
                   <label class="settings-check">
-                    <input v-model="uiStore.minigameAudio" type="checkbox" />
-                    <span>{{ t('minigameAudio') }}</span>
-                  </label>
-                  <label class="settings-check">
-                    <input v-model="uiStore.cutsceneAudio" type="checkbox" />
-                    <span>{{ t('cutsceneAudio') }}</span>
-                  </label>
-
-                  <label class="settings-check">
                     <input v-model="previewerStore.premultipliedAlpha"
                       @update:model-value="previewerStore.setPremultipliedAlpha" type="checkbox" />
                     <span>{{ t('controls.render.premultipliedAlpha') }}<small>{{ t('preview.alphaHelp')
@@ -191,10 +182,6 @@ watch(() => props.show, async (show) => {
               </div>
               <section class="dating-point-settings">
                 <h3>{{ t('preview.datingInteractions') }}</h3>
-                <label class="settings-check">
-                  <input v-model="uiStore.datingAudio" type="checkbox" />
-                  <span>{{ t('datingAudio') }}</span>
-                </label>
                 <label class="point-setting">
                   <span>{{ t('datingPointSettings.click') }}<small>{{ t('datingPointSettings.colorHelp')
                   }}</small></span>

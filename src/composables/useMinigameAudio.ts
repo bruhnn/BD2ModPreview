@@ -1,8 +1,8 @@
 import { onScopeDispose, watch } from "vue";
-import { useUIStore } from "../stores/ui";
+import { useSoundOutput } from "./useSoundOutput";
 
-export function useMinigameAudio() {
-	const ui = useUIStore();
+export function useMinigameAudio(owner: string) {
+	const { output, audible } = useSoundOutput(owner);
 	const buffers = new Map<string, AudioBuffer>();
 	const playing = new Set<AudioBufferSourceNode>();
 	let context: AudioContext | null = null;
@@ -19,7 +19,7 @@ export function useMinigameAudio() {
 		stop();
 		urls = [...new Set(sounds)];
 		buffers.clear();
-		if (!ui.minigameAudio || !urls.length) return;
+		if (!audible("effects") || !urls.length) return;
 		const current = generation;
 		context ??= new AudioContext();
 		const audioContext = context;
@@ -41,12 +41,12 @@ export function useMinigameAudio() {
 
 	async function play(url: string | undefined) {
 		const buffer = url ? buffers.get(url) : undefined;
-		if (!ui.minigameAudio || !context || !buffer) return;
+		if (!audible("effects") || !context || !buffer) return;
 		const current = generation;
 		const audioContext = context;
 		try {
 			if (audioContext.state !== "running") await audioContext.resume();
-			if (current !== generation || !ui.minigameAudio) return;
+			if (current !== generation || !audible("effects")) return;
 			if (playing.size >= 10) {
 				const oldest = playing.values().next().value!;
 				oldest.stop();
@@ -54,7 +54,7 @@ export function useMinigameAudio() {
 			}
 			const source = audioContext.createBufferSource();
 			source.buffer = buffer;
-			source.connect(audioContext.destination);
+			source.connect(output(audioContext, "effects"));
 			source.onended = () => {
 				playing.delete(source);
 				source.disconnect();
@@ -67,7 +67,7 @@ export function useMinigameAudio() {
 	}
 
 	watch(
-		() => ui.minigameAudio,
+		() => audible("effects"),
 		() => {
 			void load(urls);
 		},

@@ -1,13 +1,15 @@
-import { onScopeDispose, watch } from "vue";
+import { computed, onScopeDispose, watch } from "vue";
 import { useLogger } from "./useLogger";
-import { useUIStore } from "../stores/ui";
 import { useDownloadStore } from "../stores/downloads";
 import type { DatingPoint, DatingAudio } from "../types/dating";
 import { decodeAudio, downloadAudio } from "../utils/audioAssets";
+import { useSoundOutput } from "./useSoundOutput";
+import type { SoundChannel } from "./useSoundSettings";
 
 export function useDatingAudio(owner: string) {
-	const ui = useUIStore();
 	const downloadStore = useDownloadStore();
+	const { output, audible } = useSoundOutput(owner, "dating");
+	const on = computed(() => audible("voices") || audible("effects"));
 	let scene: DatingAudio | undefined;
 	let context: AudioContext | null = null;
 	let generation = 0;
@@ -16,6 +18,10 @@ export function useDatingAudio(owner: string) {
 	let preloadId = 0;
 	const buffers = new Map<string, AudioBuffer>();
 	const playing = new Set<AudioBufferSourceNode>();
+
+	function channelOf(event: string): SoundChannel {
+		return event.startsWith("event:/Voices/") ? "voices" : "effects";
+	}
 
 	function stop() {
 		request++;
@@ -31,14 +37,16 @@ export function useDatingAudio(owner: string) {
 		scene = data;
 		buffers.clear();
 		warned = false;
-		if (scene && ui.datingAudio) void preload();
+		if (scene && on.value) void preload();
 	}
 
 	async function preload() {
 		const current = ++preloadId;
 		const hashes = [
 			...new Set(
-				Object.values(scene?.events ?? {}).map((clip) => clip.file),
+				Object.entries(scene?.events ?? {})
+					.filter(([event]) => audible(channelOf(event)))
+					.map(([, clip]) => clip.file),
 			),
 		];
 		if (!hashes.length) return;
@@ -54,7 +62,7 @@ export function useDatingAudio(owner: string) {
 
 		async function worker() {
 			while (next < hashes.length) {
-				if (current !== preloadId || !ui.datingAudio) return;
+				if (current !== preloadId || !on.value) return;
 				const hash = hashes[next++];
 
 				try {
@@ -64,16 +72,16 @@ export function useDatingAudio(owner: string) {
 							hash,
 							downloadAudio("dating", hash),
 						);
-						if (current !== preloadId || !ui.datingAudio) return;
+						if (current !== preloadId || !on.value) return;
 
 						context ??= new AudioContext();
 						const buffer = await decodeAudio(context, encoded);
-						if (current !== preloadId || !ui.datingAudio) return;
+						if (current !== preloadId || !on.value) return;
 
 						buffers.set(hash, buffer);
 					}
 				} catch (error) {
-					if (current !== preloadId || !ui.datingAudio) return;
+					if (current !== preloadId || !on.value) return;
 					useLogger().logMessage(
 						`Could not load dating audio ${hash}.ogg: ${String(error)}`,
 						"error",
@@ -91,11 +99,19 @@ export function useDatingAudio(owner: string) {
 		events: (string | undefined)[],
 		loops: boolean[] = [],
 	) {
-		if (!ui.datingAudio || !scene || !context) return;
+		if (!on.value || !scene || !context) return;
 		const clips = events.flatMap((event, index) => {
 			const clip = event ? scene?.events[event] : undefined;
 			const buffer = clip ? buffers.get(clip.file) : undefined;
-			return buffer ? [{ buffer, loop: loops[index] ?? false }] : [];
+			return buffer
+				? [
+						{
+							buffer,
+							loop: loops[index] ?? false,
+							channel: channelOf(event!),
+						},
+					]
+				: [];
 		});
 		if (!clips.length) return;
 		stop();
@@ -104,14 +120,14 @@ export function useDatingAudio(owner: string) {
 		const loaded = generation;
 		try {
 			if (audioContext.state !== "running") await audioContext.resume();
-			if (current !== request || loaded !== generation || !ui.datingAudio)
+			if (current !== request || loaded !== generation || !on.value)
 				return;
 			const startTime = audioContext.currentTime;
-			for (const { buffer, loop } of clips) {
+			for (const { buffer, loop, channel } of clips) {
 				const source = audioContext.createBufferSource();
 				source.buffer = buffer;
 				source.loop = loop;
-				source.connect(audioContext.destination);
+				source.connect(output(audioContext, channel));
 				source.onended = () => {
 					playing.delete(source);
 					source.disconnect();
@@ -168,9 +184,9 @@ export function useDatingAudio(owner: string) {
 	}
 
 	watch(
-		() => ui.datingAudio,
-		(value) => {
-			if (value) void preload();
+		() => `${audible("voices")} ${audible("effects")}`,
+		() => {
+			if (on.value) void preload();
 			else {
 				stop();
 				preloadId++;

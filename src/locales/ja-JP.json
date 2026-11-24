@@ -106,7 +106,6 @@
         "done": "完了",
         "background": "背景",
         "voice": "ボイス",
-        "cutsceneAudio": "カットシーン音声",
         "backgroundItem": "背景 {n}",
         "voiceItem": "ボイス {n}",
         "cutsceneAudioItem": "カットシーン音声 {n}",
@@ -117,9 +116,6 @@
         "failedCount": "失敗したダウンロード: {count}",
         "finished": "ダウンロード完了"
     },
-    "minigameAudio": "ミニゲームの効果音を有効にする",
-    "datingAudio": "デートインタラクションの効果音とボイスを有効にする",
-    "cutsceneAudio": "ゲームカットシーンのボイスと効果音を有効にする",
     "datingPointSettings": {
         "click": "クリックポイント",
         "drag": "ドラッグポイント",
@@ -163,10 +159,16 @@
         "multiIdFix": "一部のキャラクターがカットシーンや立ち絵プレビューで読み込めない問題を修正しました。",
         "thumbnailFallback": "読み込みに失敗したキャラクターと背景の画像はGitHubから再取得され、それでも失敗した場合はプレースホルダーが表示されます。",
         "spine42": "プレビューがSpine 4.2のゲームアセットとSpine 4.1のModに対応しました。スケルトンごとに適切なランタイムが自動で選択されます。",
-        "venaka": "キャラクター一覧にベナカ（勝利の主役）を追加しました。",
-        "freeDatings": "一部のデートのインタラクションが誰でも無料で使えるようになりました。期間限定の場合もあります。音声は含まれている場合のみ再生されます。",
+        "freeDatingsTitle": "無料のデートのインタラクション",
+        "freeDatingsDescription": "3つのデートのインタラクションが誰でも無料で遊べるようになりました：Teresse - Medical Club、Elise - Code Name O、Morpeah - Daydream Bunny。クリックやドラッグで遊べます。",
+        "freeDatingsSupport": "支援者はすべてのデートのインタラクションを音声付きで利用できます。開発を支援するには、こちらからご支援ください：",
+        "cutsceneAudioTitle": "カットシーンの音声と効果音",
+        "cutsceneAudioDescription": "ゲームカットシーンで音声と効果音が再生されるようになりました。",
+        "soundControlsTitle": "サウンド設定",
+        "soundControlsDescription": "各プレビューで、ボイス、効果音、カットシーンの音量を調整できるようになりました。",
         "cutsceneAudio": "ゲームカットシーンでボイスと効果音が再生されるようになりました。設定でオン・オフを切り替えられます。",
         "endingFades": "ゲームカットシーンが直前で止まらず、ゲームと同じように最後のフェードまで再生されるようになりました。",
+        "datingBadges": "キャラクター一覧で、デートシーンがあるキャラクターと遊べるキャラクターが分かるようになりました。",
         "cutsceneUpdates": "アプリを更新せずにゲームのカットシーンデータを更新できるようになりました。ダウンロード後はオフラインでも使用できます。",
         "newCutscenes": "Valze - Night of BetrayalとLiatris - Sweet Temptationのゲームカットシーンを追加しました。",
         "audioRetry": "デートの音声読み込みを改善し、一部の音声をダウンロードできなかった場合の再試行ボタンを追加しました。",
@@ -229,6 +231,19 @@
         "themes": "テーマとキャラクター名の翻訳を追加しました。"
     },
     "preview": {
+        "sound": {
+            "title": "サウンド",
+            "mutePreview": "このプレビューをミュート",
+            "main": "音量",
+            "voices": "ボイス (デートのみ)",
+            "effects": "効果音 (デートとミニゲームのみ)",
+            "cutscenes": "カットシーン",
+            "muteVoices": "ボイスをミュート",
+            "muteEffects": "効果音をミュート",
+            "muteCutscenes": "カットシーンをミュート",
+            "muteEverything": "すべてミュート",
+            "muteDating": "デートをミュート"
+        },
         "loadSteps": {
             "textures": "テクスチャ",
             "textureCount": "テクスチャ {loaded}/{total}"

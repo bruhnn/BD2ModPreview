@@ -1,7 +1,7 @@
 import { watch } from "vue";
 import { useDownloadStore } from "../stores/downloads";
-import { useUIStore } from "../stores/ui";
 import { decodeAudio, downloadAudio } from "../utils/audioAssets";
+import { useSoundOutput } from "./useSoundOutput";
 
 export type CutsceneAudioCue = { start: number; file: string };
 
@@ -10,7 +10,7 @@ export function useCutsceneAudio(
 	warn: (message: string) => void,
 ) {
 	const downloadStore = useDownloadStore();
-	const ui = useUIStore();
+	const { output, audible } = useSoundOutput(owner);
 	let cues: CutsceneAudioCue[] | undefined;
 	let context: AudioContext | undefined;
 	let generation = 0;
@@ -30,7 +30,7 @@ export function useCutsceneAudio(
 
 	async function load(value: CutsceneAudioCue[] | undefined) {
 		cues = value;
-		if (!ui.cutsceneAudio || !Array.isArray(cues) || !cues.length) return;
+		if (!audible("cutscenes") || !Array.isArray(cues) || !cues.length) return;
 		const current = ++generation;
 		const valid = cues.filter(
 			(cue) =>
@@ -99,7 +99,7 @@ export function useCutsceneAudio(
 			if (start >= visualEnd || offset >= buffer.duration) continue;
 			const source = context.createBufferSource();
 			source.buffer = buffer;
-			source.connect(context.destination);
+			source.connect(output(context, "cutscenes"));
 			source.onended = () => {
 				sources.delete(source);
 				source.disconnect();
@@ -133,8 +133,8 @@ export function useCutsceneAudio(
 	}
 
 	watch(
-		() => ui.cutsceneAudio,
-		(enabled) => (enabled ? void load(cues) : mute()),
+		() => audible("cutscenes"),
+		(enabled) => enabled && void load(cues),
 	);
 
 	function dispose() {

@@ -23,6 +23,10 @@ html {
 }
 body {
 	line-height: inherit;
+	background: var(--surface-app);
+	color: var(--text-primary);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
 h1,
 h2,
@@ -123,8 +127,8 @@ textarea {
 }
 
 ::-webkit-scrollbar {
-	width: 8px;
-	height: 8px;
+	width: 6px;
+	height: 6px;
 	background: transparent;
 }
 
@@ -134,15 +138,44 @@ textarea {
 
 ::-webkit-scrollbar-thumb {
 	background: var(--border-default);
-	border-radius: 24px;
+	border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
 	background: var(--border-strong);
-	background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-corner {
 	background: transparent;
 	display: none;
+}
+
+.switch-track {
+	position: relative;
+	flex-shrink: 0;
+	width: 28px;
+	height: 16px;
+	border-radius: 8px;
+	background: var(--border-strong);
+	transition: background 0.15s;
+}
+
+.switch-track::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--text-primary);
+	transition: transform 0.15s;
+}
+
+[aria-checked="true"] > .switch-track {
+	background: var(--accent);
+}
+
+[aria-checked="true"] > .switch-track::after {
+	transform: translateX(12px);
 }

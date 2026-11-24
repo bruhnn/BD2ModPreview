@@ -12,7 +12,7 @@ import {
 	spineRuntime,
 	updateWorldTransform,
 } from "../utils/spineRuntime";
-import { DatingPoint, DatingScene, DatingGroup } from "../types/dating";
+import { DatingPoint, DatingScene, DatingGroup, DatingScoreMotion } from "../types/dating";
 import { useDatingScenesStore } from "../stores/datingScenes";
 import { useUIStore } from "../stores/ui";
 import { errorText, useLogger, type LogDetails } from "./useLogger";
@@ -131,6 +131,9 @@ export function useDatingInteractions(
 	let previousPoint = "";
 	const clicks = new Map<string, number>();
 	let datingName = "";
+	let animationSounds: Map<string, () => void> | null = null;
+	let soundAnimation = "";
+	const soundListeners = new WeakSet<object>();
 
 	function poseNumber(value: DatingGroup | null = group.value) {
 		return value ? (currentDating?.groups.indexOf(value) ?? -1) + 1 : 0;
@@ -208,6 +211,7 @@ export function useDatingInteractions(
 		enabled,
 		(value) => {
 			reset();
+			soundAnimation = "";
 			if (player && datingName)
 				logMessage(value ? "Dating interactions turned on" : "Dating interactions turned off", "info", {
 					Dating: datingName,
@@ -243,6 +247,21 @@ export function useDatingInteractions(
 		}
 		player = value;
 		spine = runtimeOf(value);
+		if (value && !soundListeners.has(value.animationState)) {
+			soundListeners.add(value.animationState);
+			value.animationState.addListener({
+				complete: (entry: any) => {
+					if (
+						player === value &&
+						!enabled.value &&
+						entry.trackIndex === 0 &&
+						entry.loop &&
+						entry.animation.name === soundAnimation
+					)
+						soundFor(soundAnimation)?.();
+				},
+			});
+		}
 		if (player && !skeletons.size)
 			skeletons.set(
 				filename
@@ -267,6 +286,8 @@ export function useDatingInteractions(
 		const scene = name ? (datingScenesStore.scenes[name] ?? null) : null;
 
 		currentDating = scene;
+		animationSounds = null;
+		soundAnimation = "";
 
 		audio.load(scene?.audio);
 		isDating.value = !!player && !!name;
@@ -428,13 +449,55 @@ export function useDatingInteractions(
 
 		if (motion?.MixAnimationName) {
 			playReaction(motion.MixAnimationName);
-			void audio.playEvents([
-				motion.VoiceSoundEventName
-					? `event:/Voices/${motion.VoiceSoundEventName}_KR`
-					: undefined,
-				motion.SFXSoundEventName,
-			]);
+			playScoreMotion(motion);
 		}
+	}
+
+	function playScoreMotion(motion: DatingScoreMotion) {
+		void audio.playEvents([
+			motion.VoiceSoundEventName
+				? `event:/Voices/${motion.VoiceSoundEventName}_KR`
+				: undefined,
+			motion.SFXSoundEventName,
+		]);
+	}
+
+	function soundFor(name: string) {
+		if (!animationSounds) {
+			const sounds = new Map<string, () => void>();
+			animationSounds = sounds;
+			const add = (animation: string | undefined, play: () => void) => {
+				if (animation && !sounds.has(animation)) sounds.set(animation, play);
+			};
+			for (const point of currentDating?.points ?? []) {
+				point.animations.forEach((animation, index) =>
+					add(animation, () => audio.play(point, "click", index)),
+				);
+				add(endAnimation(point), () =>
+					audio.play(point, "click", point.animations.length),
+				);
+				point.motions.forEach((animation, index) =>
+					add(animation, () => audio.play(point, "motion", index)),
+				);
+				for (const action of ["loop", "success", "fail"] as const)
+					point.hold[action].forEach((animation, index) =>
+						add(animation, () => audio.play(point, action, index)),
+					);
+			}
+			for (const entry of currentDating?.groups ?? [])
+				for (const motion of entry.gauge.MotionNameByScoreList)
+					add(motion.MixAnimationName, () => playScoreMotion(motion));
+		}
+		return animationSounds.get(name);
+	}
+
+	function playAnimationSound(name?: string | null) {
+		audio.stop();
+		soundAnimation = "";
+		const play = !enabled.value && name ? soundFor(name) : undefined;
+		if (!play) return;
+		soundAnimation = name!;
+		play();
 	}
 
 	function reveal(point: DatingPoint) {
@@ -1380,6 +1443,8 @@ export function useDatingInteractions(
 		load,
 		reset,
 		restart,
+		playAnimationSound,
+		stopSound: audio.stop,
 		pointerDown,
 		pointerMove,
 		pointerLeave,

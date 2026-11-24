@@ -4,13 +4,21 @@ import { computed, ref, readonly, watch } from 'vue'
 
 import { useI18n } from 'vue-i18n';
 import { platform } from '../backends';
+import type { PreviewSound } from '../composables/useSoundSettings';
+
+export const THEMES = ['dark-1', 'dark-2', 'dark-3', 'dark-4', 'light-1', 'light-2'] as const
 
 export const useUIStore = defineStore('ui', () => {
   const { locale } = useI18n()
 
-  const minigameAudio = useLocalStorage('MINIGAME_AUDIO', true)
-  const datingAudio = useLocalStorage('DATING_AUDIO', true)
-  const cutsceneAudio = useLocalStorage('CUTSCENE_AUDIO', true)
+  const soundVolume = useLocalStorage('SOUND_VOLUME', { main: 1, muted: false, mutedDating: false, mutedCutscenes: false }, { mergeDefaults: true })
+  const previewSound = ref(new Map<string, PreviewSound>())
+  try {
+    const off = (key: string) => localStorage.getItem(key) === 'false'
+    if (off('DATING_AUDIO')) soundVolume.value.mutedDating = true
+    if (off('CUTSCENE_AUDIO')) soundVolume.value.mutedCutscenes = true
+    for (const key of ['DATING_AUDIO', 'CUTSCENE_AUDIO', 'MINIGAME_AUDIO']) localStorage.removeItem(key)
+  } catch { }
   const datingPointStyle = useLocalStorage('DATING_POINT_STYLE', { clickColor: '#ffffff', dragColor: '#ffffff', size: 100 }, { mergeDefaults: true })
 
   const theme = useLocalStorage('APP_THEME', 'dark-3')
@@ -126,9 +134,8 @@ export const useUIStore = defineStore('ui', () => {
 
   return {
     datingPointStyle,
-    datingAudio,
-    minigameAudio,
-    cutsceneAudio,
+    soundVolume,
+    previewSound,
     machineId,
     loadMachineId,
     isSupporter,

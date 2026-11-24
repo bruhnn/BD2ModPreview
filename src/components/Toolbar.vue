@@ -2,7 +2,7 @@
   setup
   lang="ts"
 >
-import { History, Sparkles, Image, Clapperboard, ChevronRight, RefreshCw, Pause, Repeat, SkipBack, X, Settings, Users, ImageOff } from "@lucide/vue"
+import { History, Sparkles, Image, Clapperboard, ChevronRight, RefreshCw, Pause, Repeat, SkipBack, X, Settings, Users, ImageOff, Volume1, Volume2, VolumeX } from "@lucide/vue"
 import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { onClickOutside } from "@vueuse/core"
@@ -93,6 +93,27 @@ const { floatingStyles } = useFloating(backgroundButton, popover, {
 
 onClickOutside(toolbar, () => backgroundOpen.value = false)
 
+const soundOpen = ref(false)
+const soundButton = ref<HTMLElement | null>(null)
+const soundMenu = ref<HTMLElement | null>(null)
+const { floatingStyles: soundStyles } = useFloating(soundButton, soundMenu, {
+  placement: "bottom-start",
+  whileElementsMounted: autoUpdate,
+  middleware: [offset(6), flip(), shift({ padding: 8 })],
+})
+onClickOutside(soundMenu, () => soundOpen.value = false, { ignore: [soundButton] })
+
+const soundMutes = computed(() => [
+  { key: "muteEverything", on: uiStore.soundVolume.muted, toggle: () => uiStore.soundVolume.muted = !uiStore.soundVolume.muted },
+  { key: "muteDating", on: uiStore.soundVolume.mutedDating, toggle: () => uiStore.soundVolume.mutedDating = !uiStore.soundVolume.mutedDating },
+  {
+    key: "muteCutscenes",
+    on: uiStore.soundVolume.mutedCutscenes,
+    toggle: () => uiStore.soundVolume.mutedCutscenes = !uiStore.soundVolume.mutedCutscenes,
+  },
+])
+const soundIcon = computed(() => uiStore.soundVolume.muted ? VolumeX : soundMutes.value.some(item => item.on) ? Volume1 : Volume2)
+
 const animations = computed(() => [...new Set(previewerStore.previewers.flatMap(p => p.allAnimations))])
 const animation = computed({
   get: () => previewerStore.globalAnimation || previewerStore.previewers.find(p => p.allAnimations.length)?.settings.currentAnimation || "",
@@ -168,6 +189,11 @@ function selectBackground(event: Event) {
         :aria-pressed="loop" :disabled="!animations.length" @click="loop = !loop">
         <Repeat :size="16" />
       </button>
+      <button ref="soundButton" class="text-button icon-button sound-menu-button" :aria-label="t('preview.sound.title')"
+        :title="t('preview.sound.title')" aria-haspopup="menu" :aria-expanded="soundOpen"
+        :class="{ muted: soundMutes.some(item => item.on) }" @click="soundOpen = !soundOpen">
+        <component :is="soundIcon" :size="16" />
+      </button>
       <select v-model="animation" class="animation-select" :aria-label="t('preview.animation')"
         :disabled="!animations.length">
         <option v-if="!animations.length" value="">{{ t('preview.noAnimations') }}</option>
@@ -204,6 +230,21 @@ function selectBackground(event: Event) {
       </div>
     </div>
 
+    <div v-if="soundOpen" ref="soundMenu" :style="soundStyles" class="sound-menu" role="menu"
+      :aria-label="t('preview.sound.title')" @keydown.esc="soundOpen = false; soundButton?.focus()">
+      <label class="sound-volume" :class="{ off: uiStore.soundVolume.muted }">
+        <span>{{ t('preview.sound.main') }}</span>
+        <span class="sound-level">{{ Math.round(uiStore.soundVolume.main * 100) }}%</span>
+        <input type="range" min="0" max="100" :value="Math.round(uiStore.soundVolume.main * 100)"
+          @input="uiStore.soundVolume.main = Number(($event.target as HTMLInputElement).value) / 100; uiStore.soundVolume.muted = false" />
+      </label>
+      <div class="sound-separator" />
+      <button v-for="item in soundMutes" :key="item.key" type="button" role="menuitemcheckbox" :aria-checked="item.on"
+        @click="item.toggle()">
+        <span>{{ t(`preview.sound.${item.key}`) }}</span>
+        <span class="switch-track" aria-hidden="true" />
+      </button>
+    </div>
     <div v-if="backgroundOpen" ref="popover" :style="floatingStyles" class="background-popover" role="dialog">
       <div class="background-popover-header">
         {{ t('preview.background') }}
@@ -376,6 +417,74 @@ input[type="color"] {
   border-radius: 4px;
   background: var(--surface-input);
   cursor: pointer;
+}
+
+.sound-menu-button.muted {
+  color: var(--accent);
+}
+
+.sound-menu {
+  position: absolute;
+  z-index: 50;
+  width: 250px;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background: var(--surface-popover);
+  font-size: 12px;
+}
+
+.sound-volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  padding: 6px 8px 4px;
+}
+
+.sound-volume input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sound-volume.off input,
+.sound-volume.off .sound-level {
+  opacity: .45;
+}
+
+.sound-level {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sound-separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border-default);
+}
+
+.sound-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 30px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font-weight: 400;
+}
+
+.sound-menu button:hover {
+  background: var(--state-hover);
+  border-color: transparent;
+}
+
+.sound-menu button[aria-checked="true"] {
+  color: var(--text-primary);
 }
 
 .background-popover {
