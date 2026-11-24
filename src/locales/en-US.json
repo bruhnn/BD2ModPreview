@@ -342,6 +342,9 @@
         "offline": "Couldn't load the game backgrounds."
     },
     "characterList": {
+        "hasDating": "Has a dating scene",
+        "interactive": "Interactive",
+        "interactiveHint": "You can play the interactions of this dating.",
         "searchPlaceholder": "Search characters...",
         "noCharactersFound": "No characters found.",
         "loadingCharacters": "Loading characters...",

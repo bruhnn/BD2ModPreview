@@ -382,6 +382,9 @@
         "openFolderButton": "フォルダーを参照"
     },
     "characterList": {
+        "hasDating": "デートシーンあり",
+        "interactive": "インタラクティブ",
+        "interactiveHint": "このデートのインタラクションを遊べます。",
         "searchPlaceholder": "キャラクターを検索...",
         "noCharactersFound": "キャラクターが見つかりません。",
         "loadingCharacters": "キャラクターを読み込み中...",

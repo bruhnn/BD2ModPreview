@@ -382,6 +382,9 @@
         "openFolderButton": "浏览文件夹"
     },
     "characterList": {
+        "hasDating": "有约会场景",
+        "interactive": "可互动",
+        "interactiveHint": "可以游玩此约会的互动。",
         "searchPlaceholder": "搜索角色...",
         "noCharactersFound": "未找到角色。",
         "loadingCharacters": "正在加载角色...",

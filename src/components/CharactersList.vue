@@ -3,7 +3,7 @@
 	lang="ts"
 >
 import { computed, onMounted, ref, watch } from 'vue'
-import { Plus, Search, ChevronDown, Info, ImageOff } from '@lucide/vue'
+import { Plus, Search, ChevronDown, Info, ImageOff, Heart } from '@lucide/vue'
 
 import { usePreviewDrag, type PreviewDropTarget } from '../composables/usePreviewDrag'
 
@@ -12,6 +12,7 @@ import { RadioGroup, RadioGroupOption } from '@headlessui/vue'
 import { useLogger } from '../composables/useLogger'
 import { usePreviewerStore } from '../stores/previewer'
 import { useCharactersStore } from '../stores/characters'
+import { useDatingScenesStore } from '../stores/datingScenes'
 import NoInternetState from './NoInternetState.vue'
 import { useNetworkStatus } from '../composables/useNetworkStatus'
 import { Character } from '../types/character'
@@ -41,6 +42,7 @@ const alreadyOpened = ref(false)
 const { logMessage } = useLogger()
 const previewerStore = usePreviewerStore()
 const charactersStore = useCharactersStore()
+const datingScenesStore = useDatingScenesStore()
 
 const draggedCharacter = ref<Character | null>(null)
 type MinigameCard = MinigameEntry & { character: Character; title: string; thumbnailPath: string }
@@ -312,6 +314,14 @@ function startMinigameDrag(event: PointerEvent, game: MinigameCard) {
 
 watch(typeSelected, cancelDrag)
 
+watch(() => props.visible && typeSelected.value === 'dating', open => {
+	if (open) datingScenesStore.load().catch(error => logMessage(`Could not load dating interactions: ${error}`, 'warning'))
+}, { immediate: true })
+
+const isPlayable = (character: Character) => !!datingScenesStore.scenes[`illust_dating${character.dating_id}`]
+
+const showInteractive = (character: Character) => typeSelected.value === 'dating' && isPlayable(character)
+
 onMounted(async () => {
 	await checkConnection()
 })
@@ -455,9 +465,18 @@ onMounted(async () => {
 								<div v-else class="character-image thumbnail-fallback"><ImageOff :size="24" /></div>
 							</template>
 
+							<span v-if="(typeSelected === 'standing' || typeSelected === 'cutscene') && character.dating_id"
+								class="dating-heart" :title="t('characterList.hasDating')" :aria-label="t('characterList.hasDating')">
+								<Heart :size="12" fill="currentColor" aria-hidden="true" />
+							</span>
+
 							<div class="character-caption">
 								<h3 class="character-name">{{ charactersStore.getLocalizedName(character.character_name) }}</h3>
 								<p class="character-costume">{{ charactersStore.getLocalizedName(character.costume_name) }}</p>
+								<span v-if="showInteractive(character)" class="dating-badge dating-chip"
+									:title="t('characterList.interactiveHint')">
+									<Heart :size="11" fill="currentColor" aria-hidden="true" />{{ t('characterList.interactive') }}
+								</span>
 							</div>
 						</div>
 					</div>
@@ -768,6 +787,58 @@ onMounted(async () => {
 	border-radius: 4px;
 	background: var(--surface-popover);
 	color: var(--accent);
+}
+
+.dating-heart {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 1;
+	display: flex;
+	color: #f472b6;
+	filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6));
+}
+
+.dating-badge {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	overflow: hidden;
+	background: linear-gradient(90deg, #f472b6, #db2777);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.dating-badge::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%);
+	translate: -110% 0;
+	pointer-events: none;
+}
+
+.character-card:hover .dating-badge::after {
+	animation: dating-shine .9s ease-in-out;
+}
+
+@keyframes dating-shine {
+	0% { translate: -110% 0; }
+	100% { translate: 110% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dating-badge::after { animation: none; }
+}
+
+.dating-chip {
+	margin-top: 6px;
+	height: 20px;
+	padding: 0 12px 0 8px;
+	clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
 }
 
 .character-drag-indicator {
