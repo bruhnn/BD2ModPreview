@@ -54,6 +54,7 @@ export interface DatingPoint {
   radius: number
   clickMax: number
   clickReset: number
+  end?: string
   random: boolean
   animations: string[]
   nextGroup: number

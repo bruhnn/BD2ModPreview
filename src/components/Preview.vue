@@ -1426,6 +1426,7 @@ const poseErrorMessage = computed(() => {
   min-height: 0;
   width: 100%;
   overflow: hidden;
+  outline: none;
 }
 
 .layers-empty {

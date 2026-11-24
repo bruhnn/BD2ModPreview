@@ -18,6 +18,7 @@ import { useUIStore } from "../stores/ui";
 import { errorText, useLogger, type LogDetails } from "./useLogger";
 
 import { useDatingAudio } from "./useDatingAudio";
+import { inDatingView, loadDatingViews, type DatingViews } from "../utils/datingView";
 
 export function useDatingInteractions(
 	onAnimation: (animation: string) => void = () => {},
@@ -70,7 +71,7 @@ export function useDatingInteractions(
 		destination: number;
 	} | null = null;
 	const hidden = new Map<string, number>();
-	const lastClick = new Map<string, number>();
+	const comboReset = new Map<string, { point: DatingPoint; at: number }>();
 	const dragPositions = new Map<string, { x: number; y: number }>();
 	const available = ref(false);
 	const isDating = ref(false);
@@ -124,6 +125,7 @@ export function useDatingInteractions(
 	let generation = 0;
 	let switching = false;
 	const skeletons = new Map<string, { skeleton: any; state: any }>();
+	let views: DatingViews | null = null;
 	const assetManagers: any[] = [];
 	let pointer: PointerEvent | null = null;
 	let previousPoint = "";
@@ -160,7 +162,7 @@ export function useDatingInteractions(
 		switching = false;
 		cancelHold();
 		hidden.clear();
-		lastClick.clear();
+		comboReset.clear();
 		cancelDrag();
 		if (transition && player) {
 			transition.listener = null;
@@ -276,6 +278,18 @@ export function useDatingInteractions(
 		available.value = !!player && !!scene;
 
 		datingName = player && name ? name : "";
+		if (datingName && !views) {
+			loadDatingViews()
+				.then((value) => {
+					views = value;
+				})
+				.catch((error) =>
+					logMessage("Could not load where the game puts dating points", "warning", {
+						Dating: datingName,
+						Error: errorText(error),
+					}),
+				);
+		}
 		if (datingName)
 			logMessage(scene ? "Dating opened" : "Dating opened but locked", scene ? "info" : "warning", {
 				Dating: datingName,
@@ -314,7 +328,19 @@ export function useDatingInteractions(
 						point.gauge.InteractableMinMaxRange.x &&
 						Math.round(gauge.value) <=
 							point.gauge.InteractableMinMaxRange.y)) &&
-				player!.skeleton.findBone(point.bone)?.active,
+				onCharacter(point),
+		);
+	}
+
+	function viewFor(skeleton: any) {
+		for (const [name, entry] of skeletons) if (entry.skeleton === skeleton) return views?.[name] ?? null;
+		return null;
+	}
+
+	function onCharacter(point: DatingPoint) {
+		return (
+			!!player &&
+			inDatingView(player.skeleton, player.skeleton.findBone(point.bone), viewFor(player.skeleton), point.corners)
 		);
 	}
 
@@ -337,6 +363,7 @@ export function useDatingInteractions(
 
 		hidden.clear();
 		clicks.clear();
+		comboReset.clear();
 
 		group.value = next;
 		gauge.value = next.gauge.StartScore;
@@ -357,12 +384,17 @@ export function useDatingInteractions(
 	}
 
 	function selectTool(value: number) {
-		if (!tools.value.some((t) => t.id === value)) return;
+		const next = tools.value.find((t) => t.id === value);
+		if (!next) return;
 
-		reset();
+		if (next.skin) reset();
+		else {
+			cancelHold();
+			cancelDrag();
+		}
 		tool.value = value;
 		applyTool();
-		logMessage("Tool selected", "info", { ...where(), Skin: tools.value.find((t) => t.id === value)?.skin });
+		logMessage("Tool selected", "info", { ...where(), Skin: next.skin });
 	}
 
 	function addScore(value: number) {
@@ -521,6 +553,37 @@ export function useDatingInteractions(
 		return !(positive && negative);
 	}
 
+	function endAnimation(point: DatingPoint) {
+		if (point.clickMax <= 1) return "";
+		const name = point.end ?? `mix${point.group}_${point.id}_end`;
+		return player?.skeleton.data.findAnimation(name) ? name : "";
+	}
+
+	function scheduleComboReset(point: DatingPoint, count: number) {
+		comboReset.delete(point.key);
+		const gauge = point.gauge.IsOn;
+		if (
+			point.clickMax > 1 &&
+			(point.clickMax > count || gauge) &&
+			!point.random &&
+			(endAnimation(point) || gauge)
+		)
+			comboReset.set(point.key, {
+				point,
+				at: elapsed + point.clickReset,
+			});
+	}
+
+	function comboFull(point: DatingPoint) {
+		return (
+			point.clickMax > 1 &&
+			(clicks.get(point.key) ?? 0) >= point.clickMax &&
+			!point.gauge.IsOn &&
+			!point.random &&
+			!!endAnimation(point)
+		);
+	}
+
 	function playReaction(animation: string) {
 		if (!player?.skeleton.data.findAnimation(animation)) return;
 
@@ -564,6 +627,15 @@ export function useDatingInteractions(
 			)
 				continue;
 
+			if (!point.drag && comboFull(point)) {
+				logMessage("Click ignored, point needs a pause first", "info", {
+					...where(point),
+					Clicks: `${clicks.get(point.key) ?? 0} of ${point.clickMax}`,
+				});
+				event.preventDefault();
+				return true;
+			}
+
 			pointer = event;
 			const marker = markers.value.find(
 				(entry) => entry.key === point.key,
@@ -591,6 +663,7 @@ export function useDatingInteractions(
 
 			if (previousPoint !== key) {
 				clicks.delete(previousPoint);
+				comboReset.delete(previousPoint);
 			}
 
 			previousPoint = key;
@@ -609,22 +682,14 @@ export function useDatingInteractions(
 
 				player.canvas.setPointerCapture(event.pointerId);
 			} else {
-				if (
-					point.clickMax > 1 &&
-					elapsed - (lastClick.get(key) ?? 0) > point.clickReset
-				) {
-					clicks.delete(key);
-				}
-
 				const count = clicks.get(key) ?? 0;
-
-				lastClick.set(key, elapsed);
 
 				const index = point.random
 					? Math.floor(Math.random() * point.animations.length)
 					: Math.min(count, point.animations.length - 1);
 
 				clicks.set(key, count + 1);
+				scheduleComboReset(point, count + 1);
 
 				const changesPose =
 					!!point.nextGroup &&
@@ -823,10 +888,21 @@ export function useDatingInteractions(
 		if (!player || !enabled.value) return;
 		elapsed += delta;
 		refreshGroup();
+		for (const [key, { point, at }] of comboReset) {
+			if (at > elapsed) continue;
+			comboReset.delete(key);
+			clicks.delete(key);
+			const end = endAnimation(point);
+			if (end && point.group === group.value?.id) {
+				playReaction(end);
+				audio.play(point, "click", point.animations.length);
+			}
+		}
 		for (const [key, until] of hidden)
 			if (until <= elapsed) {
 				hidden.delete(key);
 				clicks.delete(key);
+				comboReset.delete(key);
 				const parent = currentDating?.points.find((p) =>
 					p.hidden.points.includes(key),
 				);
@@ -837,6 +913,7 @@ export function useDatingInteractions(
 					updateWorldTransform(spine, player.skeleton);
 					cancelDrag();
 					clicks.clear();
+					comboReset.clear();
 				}
 				if (hold?.point.key === key) cancelHold();
 				if (drag?.point.key === key) cancelDrag();
@@ -1085,6 +1162,7 @@ export function useDatingInteractions(
 			cancelDrag();
 			cancelHold();
 			clicks.clear();
+			comboReset.clear();
 			hidden.clear();
 			player.animationState.clearTrack(1);
 			reaction = null;
