@@ -86,6 +86,8 @@ export default {
   missingAssets: (kind, hashes) => invoke("missing_assets", { kind, hashes }),
   onAssetDownload: handler => listen<AssetDownloadEvent>("asset-download", ({ payload }) => handler(payload)),
 
+  onLaunch: async () => () => {},
+
   connectToManager: () => invoke("connect_to_bd2mm"),
   setModEnabledOnManager: (modName, enabled) => invoke("enable_mod_on_bd2mm", { modName, enabled }),
 

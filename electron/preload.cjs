@@ -8,4 +8,9 @@ contextBridge.exposeInMainWorld("electron", {
     ipcRenderer.on("asset-download", listener)
     return () => ipcRenderer.removeListener("asset-download", listener)
   },
+  onLaunch: handler => {
+    const listener = (_event, payload) => handler(payload)
+    ipcRenderer.on("launch", listener)
+    return () => ipcRenderer.removeListener("launch", listener)
+  },
 })

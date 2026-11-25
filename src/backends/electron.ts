@@ -1,9 +1,10 @@
-import type { AssetDownloadEvent, DragDropEvent, Platform } from "."
+import type { AssetDownloadEvent, DragDropEvent, LaunchArgs, Platform } from "."
 
 interface ElectronBridge {
   invoke(command: string, args?: Record<string, unknown>): Promise<{ ok: true; value: unknown } | { ok: false; error: unknown }>
   getPathForFile(file: File): string
   onAssetDownload(handler: (event: AssetDownloadEvent) => void): () => void
+  onLaunch(handler: (args: LaunchArgs) => void): () => void
 }
 
 declare global {
@@ -24,6 +25,12 @@ export default {
   getUserLocale: () => call("get_user_locale"),
   getMachineId: () => call("get_machine_id"),
   getLaunchArgs: () => call("get_launch_args"),
+  async onLaunch(handler) {
+    const stop = window.electron!.onLaunch(handler)
+    const pending = await call<LaunchArgs[]>("listen_launches")
+    pending.forEach(handler)
+    return stop
+  },
   openUrl: url => call("open_url", { url }),
 
   showWindow: () => call("show_window"),

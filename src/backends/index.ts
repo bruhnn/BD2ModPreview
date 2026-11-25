@@ -45,6 +45,7 @@ export interface Platform {
   getUserLocale(): Promise<string>
   getMachineId(): Promise<string>
   getLaunchArgs(): Promise<LaunchArgs>
+  onLaunch(handler: (args: LaunchArgs) => void): Promise<() => void>
   openUrl(url: string): Promise<void>
 
   showWindow(): Promise<void>

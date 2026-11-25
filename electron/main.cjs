@@ -56,8 +56,12 @@ function handle(command, fn) {
 }
 
 // [paths] [--theme ] [--language ]
-function launchArgs() {
-  const args = process.argv.slice(app.isPackaged ? 1 : 2);
+function launchArgs(argv = process.argv, cwd = process.cwd()) {
+  const args = argv.slice(1);
+  if (!app.isPackaged) {
+    const appIndex = args.findIndex((arg) => !arg.startsWith("-"));
+    if (appIndex !== -1) args.splice(appIndex, 1);
+  }
   const result = { paths: [], theme: null, language: null };
 
   for (let i = 0; i < args.length; i++) {
@@ -66,7 +70,7 @@ function launchArgs() {
     if (flag === "--theme" || flag === "--language") {
       result[flag.slice(2)] = inline ?? args[++i] ?? null;
     } else if (!arg.startsWith("-")) {
-      result.paths.push(path.resolve(arg));
+      result.paths.push(path.resolve(cwd, arg));
     }
   }
 
@@ -350,6 +354,16 @@ handle("clear_game_background_cache", async () => {
 handle("get_version", async () => app.getVersion());
 handle("get_user_locale", async () => app.getSystemLocale() || "en-US");
 handle("get_launch_args", async () => launchArgs());
+
+let pendingLaunches = [];
+let rendererListening = false;
+
+handle("listen_launches", async () => {
+  rendererListening = true;
+  const launches = pendingLaunches;
+  pendingLaunches = [];
+  return launches;
+});
 handle("open_url", async ({ url }) => {
   if (!/^https?:\/\//.test(url)) throw "Only http(s) links can be opened";
   await shell.openExternal(url);
@@ -449,12 +463,32 @@ function createWindow() {
 
   win.on("close", saveWindowState);
   win.on("closed", () => (win = null));
+  win.webContents.on("did-start-loading", () => (rendererListening = false));
 
   if (DEV_URL) win.loadURL(DEV_URL);
   else win.loadURL("app://bundle/index.html");
 }
 
+const isPrimaryInstance = app.requestSingleInstanceLock();
+if (!isPrimaryInstance) {
+  app.quit();
+} else {
+  app.on("second-instance", (_event, argv, workingDirectory) => {
+    const args = launchArgs(argv, workingDirectory);
+    if (win && rendererListening) win.webContents.send("launch", args);
+    else pendingLaunches.push(args);
+
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+  });
+}
+
 app.whenReady().then(() => {
+  if (!isPrimaryInstance) return;
+
   protocol.handle("app", (request) => {
     const { pathname } = new URL(request.url);
     const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
