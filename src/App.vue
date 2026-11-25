@@ -14,6 +14,7 @@ import { usePreviewerStore } from "./stores/previewer.ts";
 import { useCharactersStore } from "./stores/characters";
 import { useModManagerStore } from "./stores/modManager";
 import { useUIStore } from "./stores/ui";
+import { useDatingScenesStore } from "./stores/datingScenes";
 import { errorText, useLogger } from "./composables/useLogger";
 import Toolbar from "./components/Toolbar.vue";
 import Settings from "./components/modals/Settings.vue";
@@ -31,6 +32,7 @@ platform.saveWindowState();
 let unlistenDragDrop: (() => void) | undefined;
 const { logMessage, clearLogs } = useLogger();
 const uiStore = useUIStore();
+const datingScenesStore = useDatingScenesStore();
 const modManager = useModManagerStore();
 const charactersStore = useCharactersStore();
 const previewerStore = usePreviewerStore();
@@ -239,6 +241,9 @@ onMounted(async () => {
     modManager.initialize(),
     charactersStore.loadCharacters(),
     updateCutscenes(),
+    datingScenesStore.load().catch((error) => {
+      logMessage("Could not load dating interactions", "warning", { Error: errorText(error) });
+    }),
     uiStore.checkSupporter().then(
       () => {
         const unlockEnd = uiStore.unlockEndsAt;

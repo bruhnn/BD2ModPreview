@@ -223,14 +223,13 @@ export function useDatingInteractions(
 		{ flush: "sync" },
 	);
 
-	watch(isDating, (dating) => {
-		if (!dating) return;
+	function loadScenes() {
 		datingScenesStore.load().catch((error) => {
 			const details = { Dating: datingName, Supporter: uiStore.isSupporter, Error: errorText(error) };
 			if (uiStore.isSupporter) onError("Could not load dating interactions", details);
 			else logMessage("Could not load free dating interactions", "warning", details);
 		});
-	});
+	}
 	watch(
 		() => datingScenesStore.scenes,
 		() => load(player, skeletonFilename),
@@ -299,6 +298,7 @@ export function useDatingInteractions(
 		available.value = !!player && !!scene;
 
 		datingName = player && name ? name : "";
+		if (datingName) loadScenes();
 		if (datingName && !views) {
 			loadDatingViews()
 				.then((value) => {
