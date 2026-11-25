@@ -191,7 +191,8 @@
             "muteEffects": "Mute effects",
             "muteCutscenes": "Mute cutscenes",
             "muteEverything": "Mute everything",
-            "muteDating": "Mute dating"
+            "muteDating": "Mute dating",
+            "supportersOnly": "Available to supporters"
         },
         "minigameInteractions": "Minigame interactions",
         "minigameFever": "Fever",

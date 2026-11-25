@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n"
 import { Clapperboard, Mic, Sparkles, VolumeX } from "@lucide/vue"
 import { useSoundSettings } from "../composables/useSoundSettings"
 
-const props = defineProps<{ previewId: string; dating?: boolean }>()
+const props = defineProps<{ previewId: string; dating?: boolean; audioLocked?: boolean }>()
 
 const { t } = useI18n()
 const sound = useSoundSettings()
@@ -14,6 +14,8 @@ const channels = [
   { id: "cutscenes", icon: Clapperboard, mute: "muteCutscenes" },
 ] as const
 
+const locked = (id: string) => props.audioLocked && id !== "cutscenes"
+
 function percent(value: number) {
   return Math.round(value * 100)
 }
@@ -22,7 +24,7 @@ function percent(value: number) {
 <template>
   <div class="sound-types">
     <div v-for="channel in channels" :key="channel.id" class="sound-line"
-      :class="{ off: sound.volume(channel.id, props.previewId, props.dating) === 0 }">
+      :class="{ off: sound.volume(channel.id, props.previewId, props.dating) === 0, locked: locked(channel.id) }">
       <button type="button" :aria-pressed="sound.channelMuted(channel.id, props.previewId)"
         :title="t(`preview.sound.${channel.mute}`)" :aria-label="t(`preview.sound.${channel.mute}`)"
         @click="sound.toggleChannel(channel.id, props.previewId)">
@@ -30,10 +32,13 @@ function percent(value: number) {
         <component :is="channel.icon" v-else :size="16" aria-hidden="true" />
       </button>
       <label :for="`sound-${props.previewId}-${channel.id}`">{{ t(`preview.sound.${channel.id}`) }}</label>
-      <input :id="`sound-${props.previewId}-${channel.id}`" type="range" min="0" max="100"
-        :value="percent(sound.level(channel.id, props.previewId))"
-        @input="sound.setLevel(channel.id, Number(($event.target as HTMLInputElement).value) / 100, props.previewId)" />
-      <span class="sound-level">{{ percent(sound.level(channel.id, props.previewId)) }}%</span>
+      <span v-if="locked(channel.id)" class="sound-locked">{{ t('preview.sound.supportersOnly') }}</span>
+      <template v-else>
+        <input :id="`sound-${props.previewId}-${channel.id}`" type="range" min="0" max="100"
+          :value="percent(sound.level(channel.id, props.previewId))"
+          @input="sound.setLevel(channel.id, Number(($event.target as HTMLInputElement).value) / 100, props.previewId)" />
+        <span class="sound-level">{{ percent(sound.level(channel.id, props.previewId)) }}%</span>
+      </template>
     </div>
   </div>
 </template>
@@ -88,6 +93,16 @@ function percent(value: number) {
 .sound-line.off input,
 .sound-line.off .sound-level {
   opacity: .45;
+}
+
+.sound-line.locked button {
+  color: var(--text-muted);
+}
+
+.sound-locked {
+  grid-column: 2 / 4;
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 .sound-level {

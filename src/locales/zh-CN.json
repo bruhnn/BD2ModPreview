@@ -242,7 +242,8 @@
             "muteEffects": "静音音效",
             "muteCutscenes": "静音过场动画",
             "muteEverything": "全部静音",
-            "muteDating": "静音约会"
+            "muteDating": "静音约会",
+            "supportersOnly": "仅限支持者"
         },
         "loadSteps": {
             "textures": "纹理",

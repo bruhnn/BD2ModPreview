@@ -1775,6 +1775,7 @@ export function usePreview(
 		datingGaugeRange: datingInteraction.gaugeRange,
 		isDating: datingInteraction.isDating,
 		datingAvailable: datingInteraction.available,
+		datingAudioLocked: datingInteraction.audioLocked,
 		datingEnabled: datingInteraction.enabled,
 		showDatingPoints: datingInteraction.showPoints,
 		showDatingAreas: datingInteraction.showAreas,

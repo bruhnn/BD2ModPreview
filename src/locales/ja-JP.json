@@ -242,7 +242,8 @@
             "muteEffects": "効果音をミュート",
             "muteCutscenes": "カットシーンをミュート",
             "muteEverything": "すべてミュート",
-            "muteDating": "デートをミュート"
+            "muteDating": "デートをミュート",
+            "supportersOnly": "サポーター限定"
         },
         "loadSteps": {
             "textures": "テクスチャ",

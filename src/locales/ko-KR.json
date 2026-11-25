@@ -242,7 +242,8 @@
             "muteEffects": "효과음 음소거",
             "muteCutscenes": "컷신 음소거",
             "muteEverything": "모두 음소거",
-            "muteDating": "데이트 음소거"
+            "muteDating": "데이트 음소거",
+            "supportersOnly": "후원자 전용"
         },
         "loadSteps": {
             "textures": "텍스처",

@@ -8,7 +8,7 @@ import { useUIStore } from "../stores/ui"
 import { useSoundSettings } from "../composables/useSoundSettings"
 import SoundTypes from "./SoundTypes.vue"
 
-const props = defineProps<{ previewId: string; dating?: boolean }>()
+const props = defineProps<{ previewId: string; dating?: boolean; audioLocked?: boolean }>()
 
 const { t } = useI18n()
 const ui = useUIStore()
@@ -38,7 +38,7 @@ const icon = computed(() => silent.value ? VolumeX : ui.soundVolume.main < 0.5 ?
   <Teleport to="body">
     <div v-if="open" ref="popover" :style="floatingStyles" class="sound-mixer" role="dialog"
       :aria-label="t('preview.sound.title')" @keydown.esc="open = false; button?.focus()">
-      <SoundTypes :preview-id="previewId" :dating="dating" />
+      <SoundTypes :preview-id="previewId" :dating="dating" :audio-locked="audioLocked" />
       <div class="sound-separator" />
       <button type="button" role="switch" class="sound-switch" :aria-checked="sound.previewMuted(previewId)"
         @click="sound.togglePreviewMute(previewId)">

@@ -74,6 +74,8 @@ export function useDatingInteractions(
 	const comboReset = new Map<string, { point: DatingPoint; at: number }>();
 	const dragPositions = new Map<string, { x: number; y: number }>();
 	const available = ref(false);
+	const hasAudio = ref(false);
+	const audioLocked = computed(() => isDating.value && !hasAudio.value && !uiStore.isSupporter);
 	const isDating = ref(false);
 	let skeletonFilename = "";
 	const enabled = ref(false);
@@ -296,6 +298,7 @@ export function useDatingInteractions(
 		elapsed = 0;
 
 		available.value = !!player && !!scene;
+		hasAudio.value = !!scene?.audio;
 
 		datingName = player && name ? name : "";
 		if (datingName) loadScenes();
@@ -1431,6 +1434,7 @@ export function useDatingInteractions(
 		selectGroup,
 		isDating,
 		available,
+		audioLocked,
 		enabled,
 		showPoints,
 		showAreas,

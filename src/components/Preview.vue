@@ -91,6 +91,7 @@ const {
   datingGaugeRange,
   isDating,
   datingAvailable,
+  datingAudioLocked,
   datingEnabled,
   showDatingPoints,
   showDatingAreas,
@@ -817,7 +818,8 @@ const poseErrorMessage = computed(() => {
         @click="loopAnimation = !loopAnimation">
         <Repeat :size="16" aria-hidden="true" />
       </button>
-      <SoundMixer v-if="isDating || cutsceneAvailable || minigameAvailable" :preview-id="props.previewId" :dating="isDating" />
+      <SoundMixer v-if="isDating || cutsceneAvailable || minigameAvailable" :preview-id="props.previewId" :dating="isDating"
+        :audio-locked="datingAudioLocked" />
       <input v-if="!datingEnabled && !minigameEnabled" type="range" min="0" :max="duration" step="0.01"
         :value="playbackTime" :disabled="!duration" :aria-label="t('preview.progress')"
         :title="`${playbackTime.toFixed(2)} / ${duration.toFixed(2)} s`" @input="seek" />
