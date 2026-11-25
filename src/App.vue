@@ -1,232 +1,69 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch, nextTick } from "vue";
 import { Ellipsis, EllipsisVertical, Plus } from "@lucide/vue";
-import { platform } from "./backends";
-
-import { updateCutscenes } from "./utils/cutsceneData";
-import { appHost, operatingSystem } from "./utils/appSummary";
-
-import { usePreviewDrag } from "./composables/usePreviewDrag";
-
+import { onMounted, onUnmounted, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { usePreviewerStore } from "./stores/previewer.ts";
 import { useCharactersStore } from "./stores/characters";
 import { useModManagerStore } from "./stores/modManager";
+import { usePreviewerStore } from "./stores/previewer.ts";
 import { useUIStore } from "./stores/ui";
 import { useDatingScenesStore } from "./stores/datingScenes";
+
+import { useFolderDrop } from "./composables/useFolderDrop";
+import { useLaunchArgs } from "./composables/useLaunchArgs";
 import { errorText, useLogger } from "./composables/useLogger";
+
 import Toolbar from "./components/Toolbar.vue";
 import Settings from "./components/modals/Settings.vue";
 import WhatsNew from "./components/modals/WhatsNew.vue";
-import GameBackgroundPrompt from "./components/modals/GameBackgroundPrompt.vue";
 import Preview from "./components/Preview.vue";
 import Logging from "./components/modals/Logging.vue";
 import History from "./components/modals/History.vue";
+import GameBackgroundPrompt from "./components/modals/GameBackgroundPrompt.vue";
 import CharactersList from "./components/CharactersList.vue";
 import Backgrounds from "./components/modals/Backgrounds.vue";
 
-// [TODO] move to rust
-platform.saveWindowState();
+import { updateCutscenes } from "./utils/cutsceneData";
+import { appHost, operatingSystem } from "./utils/appSummary";
+import { platform } from "./backends";
+import { useCharactersList } from "./composables/useCharactersList.ts";
+import { usePreviewGrid } from "./composables/usePreviewGrid.ts";
 
-let unlistenDragDrop: (() => void) | undefined;
+platform.saveWindowState()
+
 const { logMessage, clearLogs } = useLogger();
+const { t } = useI18n();
+
 const uiStore = useUIStore();
 const datingScenesStore = useDatingScenesStore();
 const modManager = useModManagerStore();
 const charactersStore = useCharactersStore();
 const previewerStore = usePreviewerStore();
-const { t } = useI18n();
-
-const isCharacterListVisible = ref(false);
-const charactersWidth = ref(40);
-const charactersResize = ref<{ start: number; width: number } | null>(null);
-
-function startCharactersResize(event: PointerEvent) {
-  if (event.button !== 0) return;
-  charactersResize.value = {
-    start: event.clientX,
-    width: charactersWidth.value,
-  };
-  const handle = event.currentTarget as HTMLElement;
-  handle.setPointerCapture(event.pointerId);
-  event.preventDefault();
-}
-
-function moveCharactersResize(event: PointerEvent) {
-  if (!charactersResize.value) return;
-  charactersWidth.value = Math.max(
-    20,
-    Math.min(
-      80,
-      charactersResize.value.width +
-        ((charactersResize.value.start - event.clientX) / window.innerWidth) *
-          100,
-    ),
-  );
-}
 
 const {
-  dropTarget: folderDropTarget,
-  moveDrag: moveFolderDrag,
-  cancelDrag: cancelFolderDrag,
-} = usePreviewDrag(() => {}, true);
+  isCharacterListVisible,
+  charactersWidth,
+  onStartCharactersResize,
+  onMoveCharactersResize,
+  onStopCharactersResize,
+} = useCharactersList();
 
-async function initializeDragAndDrop(): Promise<void> {
-  try {
-    unlistenDragDrop = await platform.onDragDrop((payload) => {
-      if (payload.type === "leave") {
-        cancelFolderDrag();
-        return;
-      }
+const {
+  rowSizes,
+  columnSizes,
+  previews,
+  onStartResize,
+  onMoveResize,
+  onStopResize
+} = usePreviewGrid()
 
-      moveFolderDrag({ clientX: payload.x, clientY: payload.y }, true);
-
-      if (payload.type !== "drop") return;
-
-      const target = folderDropTarget.value;
-
-      cancelFolderDrag();
-
-      if (!target) return;
-
-      for (const [index, path] of payload.paths.entries()) {
-        // [TODO] check if we need this opendroppedrpeview or only openpreview
-        previewerStore.openDroppedPreview(
-          path.split(/[\\/]/).filter(Boolean).pop() || path,
-          { type: "folder", path },
-          index === 0
-            ? target
-            : { row: target.row, column: target.column + index, newRow: false },
-        );
-      }
-    });
-  } catch (error) {
-    logMessage("Could not set up folder drag and drop", "error", { Error: errorText(error) });
-  }
-}
-
-async function loadFromCli(): Promise<void> {
-  try {
-    const {
-      paths,
-      theme: themeArg,
-      language: langArg,
-    } = await platform.getLaunchArgs();
-
-    if (
-      themeArg &&
-      ["dark-1", "dark-2", "dark-3", "dark-4", "light-1", "light-2"].includes(
-        themeArg,
-      )
-    ) {
-      uiStore.theme = themeArg;
-    }
-
-    if (langArg) {
-      uiStore.language = langArg;
-    }
-
-    for (const path of paths) {
-      previewerStore.openPreview(
-        path.split(/[\\/]/).filter(Boolean).pop() || path,
-        { type: "folder", path },
-      );
-    }
-  } catch (error) {
-    logMessage("Could not read the launch arguments", "error", { Error: errorText(error) });
-  }
-}
-
-const previewRows = computed(() => {
-  const rows = [
-    ...new Set(previewerStore.previewers.map((p) => p.pos.row)),
-  ].sort((a, b) => a - b);
-  return rows.map((row) => ({
-    row,
-    previews: previewerStore.previewers
-      .filter((p) => p.pos.row === row)
-      .sort((a, b) => a.pos.column - b.pos.column),
-  }));
-});
-
-const rowSizes = ref<number[]>([]);
-const columnSizes = ref<Record<number, number[]>>({});
-
-let resize: {
-  axis: "row" | "column";
-  row: number;
-  index: number;
-  start: number;
-  length: number;
-  sizes: number[];
-} | null = null;
-
-watch(
-  () =>
-    previewRows.value
-      .map((row) => row.previews.map((p) => p.id).join(","))
-      .join(";"),
-  () => {
-    rowSizes.value = previewRows.value.map(() => 1);
-    columnSizes.value = Object.fromEntries(
-      previewRows.value.map((row) => [row.row, row.previews.map(() => 1)]),
-    );
-    resize = null;
-  },
-  { immediate: true },
-);
-
-function startResize(
-  event: PointerEvent,
-  axis: "row" | "column",
-  index: number,
-  row = 0,
-) {
-  if (event.button !== 0) return;
-  const handle = event.currentTarget as HTMLElement;
-  const container = handle.closest(
-    axis === "row" ? "#preview-grid" : ".preview-row",
-  )!;
-  const panels = container.querySelectorAll(
-    axis === "row" ? ":scope > .preview-row" : ":scope > .preview-cell",
-  );
-  const length = Array.from(panels).reduce((total, panel) => {
-    const bounds = panel.getBoundingClientRect();
-    return total + (axis === "row" ? bounds.height : bounds.width);
-  }, 0);
-  resize = {
-    axis,
-    row,
-    index,
-    start: axis === "row" ? event.clientY : event.clientX,
-    length,
-    sizes: [...(axis === "row" ? rowSizes.value : columnSizes.value[row])],
-  };
-  handle.setPointerCapture(event.pointerId);
-  event.preventDefault();
-}
-
-function moveResize(event: PointerEvent) {
-  if (!resize) return;
-  const { axis, row, index, start, length, sizes } = resize;
-  const delta =
-    (((axis === "row" ? event.clientY : event.clientX) - start) / length) *
-    sizes.reduce((a, b) => a + b, 0);
-  const pair = sizes[index] + sizes[index + 1];
-  const first = Math.max(
-    pair * 0.1,
-    Math.min(pair * 0.9, sizes[index] + delta),
-  );
-  const target = axis === "row" ? rowSizes.value : columnSizes.value[row];
-  target[index] = first;
-  target[index + 1] = pair - first;
-}
+const { folderDropTarget, initializeFolderDrop } = useFolderDrop();
+const { initializeLaunchArgs } = useLaunchArgs();
 
 onMounted(async () => {
   clearLogs();
 
-  await loadFromCli();
+  await initializeLaunchArgs();
   await uiStore.loadLanguage();
 
   logMessage("App started", "info", {
@@ -237,7 +74,7 @@ onMounted(async () => {
 
   // these functions we dont need to wait because they are not critical for the app to start, but we want to run them in parallel to save time
   void Promise.allSettled([
-    initializeDragAndDrop(),
+    initializeFolderDrop(),
     modManager.initialize(),
     charactersStore.loadCharacters(),
     updateCutscenes(),
@@ -275,8 +112,6 @@ onMounted(async () => {
 
 onUnmounted(() => {
   modManager.dispose();
-  unlistenDragDrop?.();
-  cancelFolderDrag();
 });
 </script>
 
@@ -328,7 +163,7 @@ onUnmounted(() => {
             }"
           >
             <div
-              v-for="(row, rowIndex) in previewRows"
+              v-for="(row, rowIndex) in previews"
               :key="row.row"
               class="preview-row"
               :style="{
@@ -347,7 +182,7 @@ onUnmounted(() => {
                 <Preview
                   :preview-id="preview.id"
                   :can-add-right="columnIndex === row.previews.length - 1"
-                  :can-add-bottom="rowIndex === previewRows.length - 1"
+                  :can-add-bottom="rowIndex === previews.length - 1"
                 />
                 <div
                   v-if="columnIndex < row.previews.length - 1"
@@ -356,12 +191,12 @@ onUnmounted(() => {
                   role="separator"
                   aria-orientation="vertical"
                   @pointerdown="
-                    startResize($event, 'column', columnIndex, row.row)
+                    onStartResize($event, 'column', columnIndex, row.row)
                   "
-                  @pointermove="moveResize"
-                  @pointerup="resize = null"
-                  @pointercancel="resize = null"
-                  @lostpointercapture="resize = null"
+                  @pointermove="onMoveResize"
+                  @pointerup="onStopResize"
+                  @pointercancel="onStopResize"
+                  @lostpointercapture="onStopResize"
                   @dblclick="
                     columnSizes[row.row][columnIndex] = columnSizes[row.row][
                       columnIndex + 1
@@ -373,16 +208,16 @@ onUnmounted(() => {
                 </div>
               </div>
               <div
-                v-if="rowIndex < previewRows.length - 1"
+                v-if="rowIndex < previews.length - 1"
                 class="resize-divider resize-row"
                 :title="t('preview.resize')"
                 role="separator"
                 aria-orientation="horizontal"
-                @pointerdown="startResize($event, 'row', rowIndex)"
-                @pointermove="moveResize"
-                @pointerup="resize = null"
-                @pointercancel="resize = null"
-                @lostpointercapture="resize = null"
+                @pointerdown="onStartResize($event, 'row', rowIndex)"
+                @pointermove="onMoveResize"
+                @pointerup="onStopResize"
+                @pointercancel="onStopResize"
+                @lostpointercapture="onStopResize"
                 @dblclick="rowSizes[rowIndex] = rowSizes[rowIndex + 1] = 1"
               >
                 <Ellipsis :size="12" />
@@ -406,11 +241,11 @@ onUnmounted(() => {
           role="separator"
           :aria-label="t('preview.resizeCharacters')"
           aria-orientation="vertical"
-          @pointerdown="startCharactersResize"
-          @pointermove="moveCharactersResize"
-          @pointerup="charactersResize = null"
-          @pointercancel="charactersResize = null"
-          @lostpointercapture="charactersResize = null"
+          @pointerdown="onStartCharactersResize"
+          @pointermove="onMoveCharactersResize"
+          @pointerup="onStopCharactersResize"
+          @pointercancel="onStopCharactersResize"
+          @lostpointercapture="onStopCharactersResize"
         >
           <EllipsisVertical :size="12" aria-hidden="true" />
         </div>
