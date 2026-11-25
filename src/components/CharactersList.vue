@@ -9,7 +9,7 @@ import { usePreviewDrag, type PreviewDropTarget } from '../composables/usePrevie
 
 import { RadioGroup, RadioGroupOption } from '@headlessui/vue'
 
-import { useLogger } from '../composables/useLogger'
+import { errorText, useLogger } from '../composables/useLogger'
 import { usePreviewerStore } from '../stores/previewer'
 import { useCharactersStore } from '../stores/characters'
 import { useDatingScenesStore } from '../stores/datingScenes'
@@ -315,7 +315,7 @@ function startMinigameDrag(event: PointerEvent, game: MinigameCard) {
 watch(typeSelected, cancelDrag)
 
 watch(() => props.visible && typeSelected.value === 'dating', open => {
-	if (open) datingScenesStore.load().catch(error => logMessage(`Could not load dating interactions: ${error}`, 'warning'))
+	if (open) datingScenesStore.load().catch(error => logMessage('Could not load dating interactions', 'warning', { Error: errorText(error) }))
 }, { immediate: true })
 
 const isPlayable = (character: Character) => !!datingScenesStore.scenes[`illust_dating${character.dating_id}`]
@@ -821,9 +821,9 @@ onMounted(async () => {
 	pointer-events: none;
 }
 
-.character-card:hover .dating-badge::after {
-	animation: dating-shine .9s ease-in-out;
-}
+/* .character-card:hover .dating-badge::after {
+	animation: dating-shine .9s ease-in-out;	
+} */
 
 @keyframes dating-shine {
 	0% { translate: -110% 0; }
