@@ -36,6 +36,7 @@ export default {
   showWindow: () => call("show_window"),
   isAlwaysOnTop: () => call("is_always_on_top"),
   setAlwaysOnTop: value => call("set_always_on_top", { value }),
+  setWindowFullscreen: async () => {},
 
   saveWindowState: async () => {},
 

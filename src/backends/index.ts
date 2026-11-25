@@ -51,6 +51,7 @@ export interface Platform {
   showWindow(): Promise<void>
   isAlwaysOnTop(): Promise<boolean>
   setAlwaysOnTop(value: boolean): Promise<void>
+  setWindowFullscreen(value: boolean): Promise<void>
   saveWindowState(): Promise<void>
   onDragDrop(handler: (event: DragDropEvent) => void): Promise<() => void>
 

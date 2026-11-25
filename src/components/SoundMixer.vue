@@ -7,11 +7,13 @@ import { Volume1, Volume2, VolumeX } from "@lucide/vue"
 import { useUIStore } from "../stores/ui"
 import { useSoundSettings } from "../composables/useSoundSettings"
 import SoundTypes from "./SoundTypes.vue"
+import { useTeleportTarget } from "../composables/useTeleportTarget"
 
 const props = defineProps<{ previewId: string; dating?: boolean; audioLocked?: boolean }>()
 
 const { t } = useI18n()
 const ui = useUIStore()
+const teleportTarget = useTeleportTarget()
 
 const open = ref(false)
 const button = ref<HTMLElement | null>(null)
@@ -35,7 +37,7 @@ const icon = computed(() => silent.value ? VolumeX : ui.soundVolume.main < 0.5 ?
     :title="t('preview.sound.title')" aria-haspopup="dialog" :aria-expanded="open" @click="open = !open">
     <component :is="icon" :size="16" aria-hidden="true" />
   </button>
-  <Teleport to="body">
+  <Teleport :to="teleportTarget">
     <div v-if="open" ref="popover" :style="floatingStyles" class="sound-mixer" role="dialog"
       :aria-label="t('preview.sound.title')" @keydown.esc="open = false; button?.focus()">
       <SoundTypes :preview-id="previewId" :dating="dating" :audio-locked="audioLocked" />

@@ -39,15 +39,18 @@ import {
   SkipBack,
   Trash2,
   X,
+  Expand,
+  Shrink,
 } from "@lucide/vue";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { onClickOutside, useTimeoutFn } from "@vueuse/core";
+import { onClickOutside, useEventListener, useTimeoutFn } from "@vueuse/core";
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue";
 
 import { platform } from "../backends";
 
 import { usePreviewDrag } from "../composables/usePreviewDrag";
+import { useTeleportTarget } from "../composables/useTeleportTarget";
 import { usePreview } from "../composables/usePreview";
 import { useModManagerStore } from "../stores/modManager";
 import { usePreviewerStore } from "../stores/previewer";
@@ -129,6 +132,94 @@ function toggleGameBackground() {
 }
 
 const playerContainer = useTemplateRef("player-container");
+const panel = useTemplateRef("panel");
+const teleportTarget = useTeleportTarget()
+
+const fullscreen = ref(false)
+
+async function toggleFullscreen() {
+  try {
+    if (fullscreen.value) await document.exitFullscreen()
+    else await panel.value?.requestFullscreen()
+  } catch (error) {
+    logMessage("Could not change fullscreen", "warning", {
+      Preview: title.value,
+      Error: errorText(error),
+    })
+  }
+}
+
+useEventListener(document, "fullscreenchange", () => {
+  const value = document.fullscreenElement === panel.value
+
+  if (value === fullscreen.value) return
+
+  fullscreen.value = value
+  platform.setWindowFullscreen(value).catch(() => {})
+
+  if (value) {
+    showFullscreenHint()
+  } else {
+    hideFullscreenHint()
+    hideControlsNow()
+  }
+})
+
+const CONTROLS_HOVER_HEIGHT = 120
+const controlsVisible = ref(false)
+
+const { start: hideControlsLater, stop: stopHidingControls } = useTimeoutFn(
+  () => {
+    controlsVisible.value = false
+  },
+  400,
+  { immediate: false },
+)
+
+function showControls() {
+  stopHidingControls()
+  controlsVisible.value = true
+}
+
+function hideControlsNow() {
+  stopHidingControls()
+  controlsVisible.value = false
+}
+
+useEventListener(panel, "pointermove", (event: PointerEvent) => {
+  if (!fullscreen.value || !panel.value || fullscreenHint.value) return
+
+  const bottom = panel.value.getBoundingClientRect().bottom
+
+  if (event.clientY >= bottom - CONTROLS_HOVER_HEIGHT) showControls()
+  else if (controlsVisible.value) hideControlsLater()
+})
+
+useEventListener(panel, "pointerleave", () => {
+  if (fullscreen.value && !fullscreenHint.value) hideControlsLater()
+})
+
+const fullscreenHint = ref(false)
+
+const { start: hideFullscreenHintLater, stop: stopFullscreenHintTimer } = useTimeoutFn(
+  () => {
+    fullscreenHint.value = false
+    hideControlsLater()
+  },
+  3000,
+  { immediate: false },
+)
+
+function showFullscreenHint() {
+  fullscreenHint.value = true
+  showControls()
+  hideFullscreenHintLater()
+}
+
+function hideFullscreenHint() {
+  stopFullscreenHintTimer()
+  fullscreenHint.value = false
+}
 
 const {
   cutsceneAvailable,
@@ -456,6 +547,12 @@ function closeContext() {
 }
 
 function onPreviewKeydown(event: KeyboardEvent) {
+  if (event.key === "F11" && !event.repeat) {
+    event.preventDefault()
+    toggleFullscreen()
+    return
+  }
+
   if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
   if (
     (event.target as HTMLElement).closest(
@@ -668,25 +765,31 @@ const poseErrorMessage = computed(() => {
 });
 </script>
 <template>
-  <ScreenshotDialog
-    v-if="screenshotDialog"
-    :info="screenshotDialog"
-    @close="screenshotDialog = null"
-    @save="saveScreenshot"
-    @copy="copyScreenshot"
-  />
-  <SequenceEditor
-    v-if="sequenceEditorOpen"
-    :animations="allAnimations"
-    :sequence="editingSequence === null ? null : sequences[editingSequence]"
-    @close="sequenceEditorOpen = false"
-    @save="saveSequence"
-  />
+  <Teleport :to="teleportTarget" :disabled="!fullscreen">
+    <ScreenshotDialog
+      v-if="screenshotDialog"
+      :info="screenshotDialog"
+      @close="screenshotDialog = null"
+      @save="saveScreenshot"
+      @copy="copyScreenshot"
+    />
+    <SequenceEditor
+      v-if="sequenceEditorOpen"
+      :animations="allAnimations"
+      :sequence="editingSequence === null ? null : sequences[editingSequence]"
+      @close="sequenceEditorOpen = false"
+      @save="saveSequence"
+    />
+  </Teleport>
+
   <div
     :data-preview-id="props.previewId"
+    ref="panel"
     class="preview-panel"
     :class="{
       dragging: isDragging,
+      fullscreen,
+      'controls-visible': controlsVisible,
     }"
     :style="
       settings?.background.type === 'image'
@@ -718,6 +821,13 @@ const poseErrorMessage = computed(() => {
         <Plus :size="16" />
       </div>
     </Teleport>
+
+    <Transition name="fullscreen-hint">
+      <div v-if="fullscreenHint" class="fullscreen-hint" role="status">
+        {{ t("preview.fullscreenHint") }}
+      </div>
+    </Transition>
+
     <div class="preview-titlebar">
       <label v-if="managerMod" class="mod-toggle" :title="managerHint">
         <input
@@ -1086,7 +1196,7 @@ const poseErrorMessage = computed(() => {
       hidden
       @change="selectBackground"
     />
-    <Teleport to="body">
+    <Teleport :to="teleportTarget">
       <div
         v-if="contextOpen && settings"
         ref="contextPopover"
@@ -1654,7 +1764,7 @@ const poseErrorMessage = computed(() => {
       >
         <Ellipsis :size="16" aria-hidden="true" />
       </button>
-      <Teleport to="body">
+      <Teleport :to="teleportTarget">
         <div
           v-if="datingEnabled && datingToolsOpen"
           ref="datingToolsPopover"
@@ -1720,7 +1830,7 @@ const poseErrorMessage = computed(() => {
         </span>
       </button>
 
-      <Teleport to="body">
+      <Teleport :to="teleportTarget">
         <div
           v-if="isDating && datingTooltipOpen && !datingAvailable"
           ref="datingTooltip"
@@ -1754,7 +1864,7 @@ const poseErrorMessage = computed(() => {
         </div>
       </Teleport>
 
-      <Teleport to="body">
+      <Teleport :to="teleportTarget">
         <div
           v-if="animationsOpen"
           ref="animationPopover"
@@ -1874,7 +1984,7 @@ const poseErrorMessage = computed(() => {
       >
         <Layers :size="16" aria-hidden="true" />
       </button>
-      <Teleport to="body">
+      <Teleport :to="teleportTarget">
         <div
           v-if="layersOpen"
           ref="layersPopover"
@@ -1969,6 +2079,14 @@ const poseErrorMessage = computed(() => {
           </div>
         </div>
       </Teleport>
+      <button
+        type="button"
+        :title="`${fullscreen ? t('preview.exitFullscreen') : t('preview.fullscreen')} (F11)`"
+        :aria-label="fullscreen ? t('preview.exitFullscreen') : t('preview.fullscreen')"
+        @click="toggleFullscreen"
+      >
+        <component :is="fullscreen ? Shrink : Expand" :size="16" aria-hidden="true" />
+      </button>
     </div>
   </div>
 </template>
@@ -2027,6 +2145,71 @@ const poseErrorMessage = computed(() => {
 
 .preview-panel.dragging {
   opacity: 0.6;
+}
+
+.preview-panel.fullscreen .preview-titlebar {
+  display: none;
+}
+
+.preview-panel.fullscreen .preview-playback {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 20;
+  width: min(720px, calc(100% - 32px));
+  padding: 6px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--surface-popover);
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 12px;
+  transition: opacity 200ms ease, translate 200ms ease;
+}
+
+.preview-panel.fullscreen.controls-visible .preview-playback,
+.preview-panel.fullscreen .preview-playback:focus-within,
+.preview-panel.fullscreen .preview-playback:has([aria-expanded="true"]) {
+  opacity: 1;
+  pointer-events: auto;
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-panel.fullscreen .preview-playback {
+    transition: none;
+  }
+}
+
+.fullscreen-hint {
+  white-space: pre-line;
+  text-align: center;
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  z-index: 20;
+  translate: -50% 0;
+  padding: 10px 16px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--surface-popover);
+  color: var(--text-primary);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.fullscreen-hint-leave-active {
+  transition: opacity 300ms ease;
+}
+
+.fullscreen-hint-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullscreen-hint-leave-active {
+    transition: none;
+  }
 }
 
 .preview-titlebar {

@@ -34,6 +34,7 @@ export default {
   showWindow: () => getCurrentWindow().show(),
   isAlwaysOnTop: () => getCurrentWindow().isAlwaysOnTop(),
   setAlwaysOnTop: value => getCurrentWindow().setAlwaysOnTop(value),
+  setWindowFullscreen: value => getCurrentWindow().setFullscreen(value),
   saveWindowState: () => saveWindowState(StateFlags.ALL),
 
   onDragDrop: handler =>
