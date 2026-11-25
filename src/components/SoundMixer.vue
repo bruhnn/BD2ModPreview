@@ -55,12 +55,12 @@ const icon = computed(() => silent.value ? VolumeX : ui.soundVolume.main < 0.5 ?
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  padding: 5px;
+  padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 5px;
   background: transparent;
   color: inherit;
   cursor: pointer;

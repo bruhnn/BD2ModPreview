@@ -176,11 +176,11 @@ function selectBackground(event: Event) {
 <template>
   <div ref="toolbar" id="toolbar" @keydown.esc="backgroundOpen = false">
     <div class="toolbar-row">
-      <button class="icon-button" :aria-label="t('preview.restartAll')" :title="t('preview.restartAll')"
+      <button class="text-button icon-button" :aria-label="t('preview.restartAll')" :title="t('preview.restartAll')"
         :disabled="!animations.length" @click="previewerStore.restartCount++">
         <SkipBack :size="16" />
       </button>
-      <button class="icon-button" :aria-label="previewerStore.paused ? t('preview.playAll') : t('preview.pauseAll')"
+      <button class="text-button icon-button" :aria-label="previewerStore.paused ? t('preview.playAll') : t('preview.pauseAll')"
         :title="previewerStore.paused ? t('preview.play') : t('preview.pause')" :disabled="!animations.length"
         @click="previewerStore.paused = !previewerStore.paused">
         <Pause :size="16" />
@@ -188,11 +188,6 @@ function selectBackground(event: Event) {
       <button class="text-button icon-button" :aria-label="t('preview.loopAll')" :title="t('preview.loopAll')"
         :aria-pressed="loop" :disabled="!animations.length" @click="loop = !loop">
         <Repeat :size="16" />
-      </button>
-      <button ref="soundButton" class="text-button icon-button sound-menu-button" :aria-label="t('preview.sound.title')"
-        :title="t('preview.sound.title')" aria-haspopup="menu" :aria-expanded="soundOpen"
-        :class="{ muted: soundMutes.some(item => item.on) }" @click="soundOpen = !soundOpen">
-        <component :is="soundIcon" :size="16" />
       </button>
       <select v-model="animation" class="animation-select" :aria-label="t('preview.animation')"
         :disabled="!animations.length">
@@ -202,6 +197,11 @@ function selectBackground(event: Event) {
       <button ref="backgroundButton" class="text-button icon-button" :aria-label="t('preview.background')"
         :title="t('preview.background')" :aria-expanded="backgroundOpen" @click="backgroundOpen = !backgroundOpen">
         <Image :size="16" />
+      </button>
+      <button ref="soundButton" class="text-button icon-button sound-menu-button" :aria-label="t('preview.sound.title')"
+        :title="t('preview.sound.title')" aria-haspopup="menu" :aria-expanded="soundOpen"
+        :class="{ muted: soundMutes.some(item => item.on) }" @click="soundOpen = !soundOpen">
+        <component :is="soundIcon" :size="16" />
       </button>
       <div class="toolbar-actions">
         <button class="text-button icon-button" :aria-label="t('whatsNew.title')" :title="t('whatsNew.title')"
@@ -321,7 +321,7 @@ function selectBackground(event: Event) {
 .toolbar-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   flex-wrap: nowrap;
   padding: 10px 12px;
   border-bottom: 1px solid var(--border-default);
@@ -329,8 +329,9 @@ function selectBackground(event: Event) {
 
 .toolbar-actions {
   display: flex;
+  align-items: center;
   flex-shrink: 0;
-  gap: 8px;
+  gap: 4px;
   margin-left: auto;
 }
 
@@ -386,7 +387,7 @@ svg {
 
 select {
   padding: 0 10px;
-  border-radius: 2px;
+  border-radius: 6px;
   min-width: 0;
 }
 
@@ -394,6 +395,7 @@ select {
   width: 210px;
   flex: 0 1 210px;
   max-width: 210px;
+  margin: 0 4px 0 6px;
 }
 
 .text-button {
@@ -725,6 +727,7 @@ input[type="color"] {
 .characters-button {
   position: relative;
   flex-shrink: 0;
+  margin-left: 6px;
   width: 130px;
   overflow: hidden;
   isolation: isolate;
@@ -848,7 +851,7 @@ input[type="color"] {
 
 button[aria-pressed="true"] {
   color: var(--accent);
-  background: var(--state-hover);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .close-button {

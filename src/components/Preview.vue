@@ -312,6 +312,14 @@ const syncGroup = computed({
   },
 });
 
+const progressPercent = computed(() => {
+  if (!duration.value) return "0%"
+
+  const ratio = Math.min(playbackTime.value / duration.value, 1)
+
+  return `${ratio * 100}%`
+})
+
 const layersOpen = ref(false);
 const layerSearch = ref("");
 const layersButton = ref<HTMLElement | null>(null);
@@ -1578,6 +1586,25 @@ const poseErrorMessage = computed(() => {
       </div>
     </Teleport>
     <div v-if="source && settings" class="preview-playback">
+      <div
+        v-if="!datingEnabled && !minigameEnabled"
+        class="preview-progress"
+        :style="{ '--progress': progressPercent }"
+      >
+        <span class="preview-progress-fill" />
+        <span class="preview-progress-thumb" />
+        <input
+          type="range"
+          min="0"
+          :max="duration"
+          step="0.01"
+          :value="playbackTime"
+          :disabled="!duration"
+          :aria-label="t('preview.progress')"
+          :title="`${playbackTime.toFixed(2)} / ${duration.toFixed(2)} s`"
+          @input="seek"
+        />
+      </div>
       <button
         type="button"
         :aria-label="
@@ -1613,24 +1640,34 @@ const poseErrorMessage = computed(() => {
       >
         <Repeat :size="16" aria-hidden="true" />
       </button>
-      <SoundMixer
-        v-if="isDating || cutsceneAvailable || minigameAvailable"
-        :preview-id="props.previewId"
-        :dating="isDating"
-        :audio-locked="datingAudioLocked"
-      />
-      <input
+      <button
         v-if="!datingEnabled && !minigameEnabled"
-        type="range"
-        min="0"
-        :max="duration"
-        step="0.01"
-        :value="playbackTime"
-        :disabled="!duration"
-        :aria-label="t('preview.progress')"
-        :title="`${playbackTime.toFixed(2)} / ${duration.toFixed(2)} s`"
-        @input="seek"
-      />
+        ref="animationButton"
+        type="button"
+        class="preview-animation-select"
+        :aria-label="t('preview.previewAnimation')"
+        aria-haspopup="dialog"
+        :aria-expanded="animationsOpen"
+        :disabled="!allAnimations.length"
+        @click="
+          animationsOpen = !animationsOpen;
+          layersOpen = false;
+        "
+        @keydown.esc="animationsOpen = false"
+      >
+        <span
+          >{{
+            (cutsceneActive
+              ? t("preview.gameCutscene")
+              : activeSequence?.name) ||
+            animationSelection ||
+            t("preview.global", {
+              animation: currentAnimation || t("preview.noAnimation"),
+            })
+          }}
+        </span>
+        <ChevronDown :size="16" aria-hidden="true" />
+      </button>
 
       <template v-if="datingEnabled">
         <select
@@ -1696,6 +1733,7 @@ const poseErrorMessage = computed(() => {
       <span v-else-if="minigameEnabled" class="minigame-hint">{{
         t("preview.minigameHint")
       }}</span>
+      <span v-else class="playback-spacer" />
       <button
         v-if="isDating"
         type="button"
@@ -1738,6 +1776,12 @@ const poseErrorMessage = computed(() => {
           t("preview.minigameInteractions")
         }}</span>
       </button>
+      <SoundMixer
+        v-if="isDating || cutsceneAvailable || minigameAvailable"
+        :preview-id="props.previewId"
+        :dating="isDating"
+        :audio-locked="datingAudioLocked"
+      />
       <button
         v-if="cutsceneActive && gameBackground"
         type="button"
@@ -1801,35 +1845,6 @@ const poseErrorMessage = computed(() => {
           </button>
         </div>
       </Teleport>
-      <button
-        v-if="!datingEnabled && !minigameEnabled"
-        ref="animationButton"
-        type="button"
-        class="preview-animation-select"
-        :aria-label="t('preview.previewAnimation')"
-        aria-haspopup="dialog"
-        :aria-expanded="animationsOpen"
-        :disabled="!allAnimations.length || datingEnabled || minigameEnabled"
-        @click="
-          animationsOpen = !animationsOpen;
-          layersOpen = false;
-        "
-        @keydown.esc="animationsOpen = false"
-      >
-        <ChevronDown :size="16" aria-hidden="true" />
-        <span
-          >{{
-            (cutsceneActive
-              ? t("preview.gameCutscene")
-              : activeSequence?.name) ||
-            animationSelection ||
-            t("preview.global", {
-              animation: currentAnimation || t("preview.noAnimation"),
-            })
-          }}
-        </span>
-      </button>
-
       <Teleport :to="teleportTarget">
         <div
           v-if="isDating && datingTooltipOpen && !datingAvailable"
@@ -2157,7 +2172,7 @@ const poseErrorMessage = computed(() => {
   left: 50%;
   z-index: 20;
   width: min(720px, calc(100% - 32px));
-  padding: 6px 10px;
+  padding: 18px 10px 6px;
   border: 1px solid var(--border-default);
   border-radius: 8px;
   background: var(--surface-popover);
@@ -2165,6 +2180,17 @@ const poseErrorMessage = computed(() => {
   pointer-events: none;
   translate: -50% 12px;
   transition: opacity 200ms ease, translate 200ms ease;
+}
+
+.preview-panel.fullscreen .preview-progress {
+  top: 6px;
+  left: 12px;
+  right: 12px;
+  border-radius: 3px;
+}
+
+.preview-panel.fullscreen .preview-progress-fill {
+  border-radius: inherit;
 }
 
 .preview-panel.fullscreen.controls-visible .preview-playback,
@@ -2637,8 +2663,9 @@ const poseErrorMessage = computed(() => {
 .preview-sync-groups {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
+  margin-right: 4px;
 }
 
 .preview-sync-groups .preview-titlebar-action {
@@ -2653,11 +2680,12 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-playback {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   flex-shrink: 0;
-  padding: 5px 8px;
+  padding: 10px 12px 6px;
   background: var(--surface-panel);
   color: var(--text-primary);
 }
@@ -2666,19 +2694,93 @@ const poseErrorMessage = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  padding: 5px;
+  padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 5px;
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 
-.dating-playback-space {
+.dating-playback-space,
+.playback-spacer {
   flex: 1;
+}
+
+.preview-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--surface-input);
+  transition: height 120ms ease;
+}
+
+.preview-progress:hover,
+.preview-progress:focus-within {
+  height: 6px;
+}
+
+.preview-progress-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--progress);
+  background: var(--accent);
+}
+
+.preview-progress-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--progress);
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.preview-progress:hover .preview-progress-thumb,
+.preview-progress:has(input:focus-visible) .preview-progress-thumb {
+  opacity: 1;
+}
+
+.preview-playback .preview-progress input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.preview-playback .preview-progress input:disabled {
+  cursor: default;
+}
+
+.preview-progress:has(input:disabled) {
+  pointer-events: none;
+}
+
+.preview-progress:has(input:disabled) .preview-progress-fill {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-progress,
+  .preview-progress-thumb {
+    transition: none;
+  }
 }
 
 .preview-playback .dating-areas,
@@ -2724,21 +2826,14 @@ const poseErrorMessage = computed(() => {
   height: 16px;
 }
 
-.preview-playback input {
-  flex: 1;
-  min-width: 35px;
-  width: 0;
-  accent-color: var(--accent);
-}
-
 .preview-playback select {
   flex: 0 1 125px;
   width: 125px;
   min-width: 0;
-  height: 30px;
+  height: 32px;
   padding: 0 8px;
   border: 1px solid var(--border-default);
-  border-radius: 3px;
+  border-radius: 5px;
   background: var(--surface-input);
   color: inherit;
   font-size: 12px;
@@ -2777,13 +2872,14 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-playback .preview-animation-select {
-  flex: 0 1 125px;
-  width: 125px;
+  flex: 0 1 170px;
+  width: 170px;
   min-width: 0;
-  padding: 0 8px;
+  margin-left: 6px;
+  padding: 0 8px 0 10px;
   border: 1px solid var(--border-default);
   background: var(--surface-input);
-  gap: 6px;
+  gap: 8px;
   font-size: 12px;
 }
 
@@ -2798,6 +2894,7 @@ const poseErrorMessage = computed(() => {
 
 .preview-animation-select svg {
   flex-shrink: 0;
+  color: var(--text-secondary);
 }
 
 .preview-animation-options {
@@ -3107,8 +3204,8 @@ const poseErrorMessage = computed(() => {
 
 @container (max-width: 760px) {
   .preview-playback {
-    gap: 4px;
-    padding: 5px 6px;
+    gap: 2px;
+    padding: 10px 6px 6px;
   }
 
   .preview-playback .playback-label,
