@@ -3,18 +3,18 @@ import {
 	loadIssue,
 	type LoadFailure,
 	type LoadIssue,
-} from "./previewErrors";
-import { computed, onUnmounted, ref, Ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
-import { platform } from "../backends";
-import { usePreviewerStore, type PreviewControl } from "../stores/previewer";
-import { useHistory } from "./useHistory";
-import { errorText, useLogger, type LogDetails } from "./useLogger";
-import { useGameCutscene } from "./useGameCutscene";
-import { useGameBackgroundStore } from "../stores/gameBackgrounds";
-import { useDownloadStore } from "../stores/downloads";
-import { useMinigameInteractions } from "./useMinigameInteractions";
-import { useDatingInteractions } from "./useDatingInteractions";
+} from "./previewErrors"
+import { computed, onUnmounted, ref, Ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
+import { platform } from "../backends"
+import { usePreviewerStore, type PreviewControl } from "../stores/previewer"
+import { useHistory } from "./useHistory"
+import { errorText, useLogger, type LogDetails } from "./useLogger"
+import { useGameCutscene } from "./useGameCutscene"
+import { useGameBackgroundStore } from "../stores/gameBackgrounds"
+import { useDownloadStore } from "../stores/downloads"
+import { useMinigameInteractions } from "./useMinigameInteractions"
+import { useDatingInteractions } from "./useDatingInteractions"
 import type {
 	SpineAssetsData,
 	SpinePlayer,
@@ -23,7 +23,7 @@ import type {
 	LoadStepState,
 	ScreenshotInfo,
 	ScreenshotOptions,
-} from "../types/spine";
+} from "../types/spine"
 import {
 	createSpinePlayer,
 	detectSpineVersion,
@@ -31,106 +31,111 @@ import {
 	runtimeForVersion,
 	spineRuntime,
 	updateWorldTransform,
-} from "../utils/spineRuntime";
+} from "../utils/spineRuntime"
+
+type Camera = { x: number, y: number, zoom: number }
 
 export function usePreview(
 	id: string,
 	playerContainer: Ref<HTMLElement | null>,
 ) {
-	const previewerStore = usePreviewerStore();
+	const { t, te } = useI18n()
+	const { logMessage } = useLogger()
+	const { addToHistory } = useHistory()
 
-	const { logMessage } = useLogger();
-	const { addToHistory } = useHistory();
-	const { t, te } = useI18n();
+	const previewerStore = usePreviewerStore()
+	const gameBackgrounds = useGameBackgroundStore()
+	const downloadStore = useDownloadStore()
 
 	const cutscene = useGameCutscene(
 		id,
 		() => settings.value?.background.type === "game",
-	);
-
-	const gameBackgrounds = useGameBackgroundStore();
-	const downloadStore = useDownloadStore();
-	const minigame = useMinigameInteractions(id);
+	)
+	const minigame = useMinigameInteractions(id)
 
 	const datingInteraction = useDatingInteractions(
 		(animation) => {
-			if (!settings.value) return;
-			settings.value.followGlobalAnimation = false;
-			settings.value.currentAnimation = animation;
+			if (!settings.value) return
+			settings.value.followGlobalAnimation = false
+			settings.value.currentAnimation = animation
 		},
 		(player) => {
-			if (!preview.value) return;
+			if (!preview.value) return
 
 			preview.value.allAnimations = player.skeleton.data.animations.map(
 				(animation: any) => animation.name,
-			);
+			)
 
-			layers.value = player.skeleton.data.slots.map((slot: any) => slot.name);
-			skins.value = player.skeleton.data.skins.map((skin: any) => skin.name);
-			skin.value = player.skeleton.data.defaultSkin?.name ?? "";
-			hiddenLayers.value = [];
-			highlightedLayer.value = "";
-			hiddenAttachments.clear();
+			layers.value = player.skeleton.data.slots.map((slot: any) => slot.name)
+			skins.value = player.skeleton.data.skins.map((skin: any) => skin.name)
+			skin.value = player.skeleton.data.defaultSkin?.name ?? ""
+			hiddenLayers.value = []
+			highlightedLayer.value = ""
+			hiddenAttachments.clear()
 		},
 		(message, details) =>
 			logMessage(message, "error", { Preview: title.value, ...details }),
 		id,
-	);
+	)
 
-	const error = ref("");
-	const errorInfo = ref<LoadIssue | null>(null);
-	let loadResults: LoadFailure[] = [];
-	const retryCount = ref(0);
-	const activeSequence = ref<AnimationSequence | null>(null);
-	const playbackTime = ref(0);
-	const duration = ref(0);
-	const layers = ref<string[]>([]);
-	const highlightedLayer = ref("");
-	const hiddenLayers = ref<string[]>([]);
-	const skins = ref<string[]>([]);
-	const skin = ref("");
-	const hiddenAttachments = new Map<any, any>();
-	let loadId = 0;
-	let spinePlayer: SpinePlayer | null = null;
-	let spine: any = spineRuntime();
-	const loadSteps = ref<LoadStep[]>([]);
-	const defaultAnimation = ref<string | null>(null);
-	let frameRequest: ((frame: HTMLCanvasElement) => void) | null = null;
+	const preview = computed(() => previewerStore.getPreview(id))
+	const title = computed(() => preview.value?.title ?? "")
+	const source = computed(() => preview.value?.source ?? null)
+	const settings = computed(() => preview.value?.settings ?? null)
+	const isLoading = computed(() => preview.value?.isLoading ?? false)
 
-	let captureCamera: { x: number; y: number; zoom: number } | null = null;
-	let previousCamera: typeof camera = null;
-	let camera: { x: number; y: number; zoom: number } | null = null;
-	let initialCamera: { x: number; y: number; zoom: number } | null = null;
-	let defaultZoom = 1;
-	let cameraListeners: AbortController | null = null;
-	const preview = computed(() => previewerStore.getPreview(id));
-	const isLoading = computed(() => preview.value?.isLoading ?? false);
-	const title = computed(() => preview.value?.title ?? "");
-	const source = computed(() => preview.value?.source ?? null);
-	const settings = computed(() => preview.value?.settings ?? null);
+	const loadSteps = ref<LoadStep[]>([])
+	const error = ref("")
+	const errorInfo = ref<LoadIssue | null>(null)
+	const retryCount = ref(0)
+	let loadResults: LoadFailure[] = []
+	let loadId = 0
+
+	let spine: any = spineRuntime()
+	let spinePlayer: SpinePlayer | null = null
+	let frameRequest: ((frame: HTMLCanvasElement) => void) | null = null
+
+	const defaultAnimation = ref<string | null>(null)
+	const activeSequence = ref<AnimationSequence | null>(null)
+	const playbackTime = ref(0)
+	const duration = ref(0)
+
+	const skins = ref<string[]>([])
+	const skin = ref("")
+	const layers = ref<string[]>([])
+	const highlightedLayer = ref("")
+	const hiddenLayers = ref<string[]>([])
+	const hiddenAttachments = new Map<any, any>()
+
+	let camera: Camera | null = null
+	let initialCamera: Camera | null = null
+	let previousCamera: Camera | null = null
+	let captureCamera: Camera | null = null
+	let defaultZoom = 1
+	let cameraListeners: AbortController | null = null
 
 	watch(
 		() => cutscene.backgroundInfo.value,
 		(info) => {
-			if (preview.value) preview.value.gameBackground = info;
+			if (preview.value) preview.value.gameBackground = info
 		},
-	);
+	)
 
 	const currentAnimation = computed(
 		() => preview.value?.settings.currentAnimation ?? null,
-	);
+	)
 
-	const allAnimations = computed(() => preview.value?.allAnimations ?? []);
+	const allAnimations = computed(() => preview.value?.allAnimations ?? [])
 	const globalAnimation = computed(() =>
 		allAnimations.value.includes(previewerStore.globalAnimation)
 			? previewerStore.globalAnimation
 			: (defaultAnimation.value ?? allAnimations.value[0]),
-	);
+	)
 
 	const paused = computed({
 		get: () => settings.value?.paused ?? false,
 		set: (value: boolean) => runControl({ type: "pause", value }),
-	});
+	})
 
 	const animationSelection = computed({
 		get: () =>
@@ -138,62 +143,62 @@ export function usePreview(
 				? ""
 				: (currentAnimation.value ?? ""),
 		set: (value: string) => runControl({ type: "animation", value }),
-	});
+	})
 
 	const loopAnimation = computed({
 		get: () => settings.value?.loopAnimation ?? true,
 		set: (value: boolean) => runControl({ type: "loop", value }),
-	});
+	})
 
 	function runControl(control: PreviewControl) {
-		applyControl(control);
-		previewerStore.broadcastControl(id, control);
+		applyControl(control)
+		previewerStore.broadcastControl(id, control)
 	}
 
 	function applyControl(control: PreviewControl) {
-		if (!spinePlayer || !settings.value) return;
+		if (!spinePlayer || !settings.value) return
 
 		switch (control.type) {
 			case "pause":
-				settings.value.paused = control.value;
-				break;
+				settings.value.paused = control.value
+				break
 			case "loop":
-				settings.value.loopAnimation = control.value;
-				break;
+				settings.value.loopAnimation = control.value
+				break
 			case "animation": {
-				if (datingInteraction.enabled.value || minigame.enabled.value) return;
-				const animation = control.value || globalAnimation.value;
-				if (!allAnimations.value.includes(animation)) return;
-				stopGameCutscene();
-				stopSequence();
-				const same = settings.value.currentAnimation === animation;
-				settings.value.followGlobalAnimation = control.value === "";
-				settings.value.currentAnimation = animation;
-				if (same) restartWithSound();
-				else restart();
-				break;
+				if (datingInteraction.enabled.value || minigame.enabled.value) return
+				const animation = control.value || globalAnimation.value
+				if (!allAnimations.value.includes(animation)) return
+				stopGameCutscene()
+				stopSequence()
+				const same = settings.value.currentAnimation === animation
+				settings.value.followGlobalAnimation = control.value === ""
+				settings.value.currentAnimation = animation
+				if (same) restartWithSound()
+				else restart()
+				break
 			}
 			case "seek":
-				seekTo(control.time);
-				break;
+				seekTo(control.time)
+				break
 			case "restart":
-				restartWithSound();
-				break;
+				restartWithSound()
+				break
 			case "fit":
-				fitCharacter();
-				break;
+				fitCharacter()
+				break
 			case "center":
-				centerCharacter();
-				break;
+				centerCharacter()
+				break
 			case "resetCamera":
-				resetCamera();
-				break;
+				resetCamera()
+				break
 			case "cutscene":
-				playGameCutscene();
-				break;
+				playGameCutscene()
+				break
 			case "stopSequence":
-				stopSequence();
-				break;
+				stopSequence()
+				break
 			case "sequence":
 				if (
 					control.sequence.steps.every((step) =>
@@ -202,96 +207,96 @@ export function usePreview(
 						),
 					)
 				)
-					playSequence(control.sequence);
-				break;
+					playSequence(control.sequence)
+				break
 		}
 	}
 
 	const sequenceKey = computed(() => {
-		const value = source.value;
+		const value = source.value
 
-		if (!value) return "";
+		if (!value) return ""
 
 		return value.type === "folder"
 			? "folder:" +
 					value.path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
-			: "url:" + JSON.stringify([value.skeletonUrl, value.atlasUrl]);
-	});
+			: "url:" + JSON.stringify([value.skeletonUrl, value.atlasUrl])
+	})
 
 	const sequences = computed(
 		() => previewerStore.savedSequences[sequenceKey.value] ?? [],
-	);
+	)
 
 	// World units per pixel. Without the game background the whole 1600-unit square is shown. With it, the
 	// game's own framing is used: its canvas scaler is "Expand" with a 1600x720 landscape reference, so the
 	// canvas is at least 1600 wide and 720 tall, which is why 16:9 backgrounds fill the frame in the game.
 	function gameCutsceneZoom(player: SpinePlayer) {
-		const width = player.canvas.clientWidth;
-		const height = player.canvas.clientHeight;
+		const width = player.canvas.clientWidth
+		const height = player.canvas.clientHeight
 
 		if (settings.value?.background.type === "game")
-			return Math.max(1600 / width, 720 / height);
+			return Math.max(1600 / width, 720 / height)
 
-		return 1600 / Math.min(width, height);
+		return 1600 / Math.min(width, height)
 	}
 
 	function playGameCutscene() {
-		if (!spinePlayer || !settings.value || !cutscene.available.value) return;
-		stopSequence();
-		datingInteraction.enabled.value = false;
-		datingInteraction.playAnimationSound(null);
-		minigame.enabled.value = false;
-		if (!cutscene.active.value) previousCamera = camera ? { ...camera } : null;
-		camera = { x: 0, y: 0, zoom: gameCutsceneZoom(spinePlayer) };
-		settings.value.followGlobalAnimation = false;
-		cutscene.start();
-		playbackTime.value = 0;
-		duration.value = cutscene.duration;
-		settings.value!.paused = false;
-		offerGameBackground();
+		if (!spinePlayer || !settings.value || !cutscene.available.value) return
+		stopSequence()
+		datingInteraction.enabled.value = false
+		datingInteraction.playAnimationSound(null)
+		minigame.enabled.value = false
+		if (!cutscene.active.value) previousCamera = camera ? { ...camera } : null
+		camera = { x: 0, y: 0, zoom: gameCutsceneZoom(spinePlayer) }
+		settings.value.followGlobalAnimation = false
+		cutscene.start()
+		playbackTime.value = 0
+		duration.value = cutscene.duration
+		settings.value!.paused = false
+		offerGameBackground()
 	}
 
-	const gameImage = ref({ hash: "", uri: "" });
-	const loadingGameImage = ref("");
+	const gameImage = ref({ hash: "", uri: "" })
+	const loadingGameImage = ref("")
 
 	async function selectGameBackgroundImage(hash: string) {
-		if (!settings.value || loadingGameImage.value) return;
-		loadingGameImage.value = hash;
+		if (!settings.value || loadingGameImage.value) return
+		loadingGameImage.value = hash
 
 		try {
 			void downloadStore.start(id, "background", [hash], () =>
 				selectGameBackgroundImage(hash),
-			);
-			const uri = await downloadStore.track(id, hash, gameBackgrounds.load(hash));
+			)
+			const uri = await downloadStore.track(id, hash, gameBackgrounds.load(hash))
 
-			if (!settings.value) return;
-			gameImage.value = { hash, uri };
-			settings.value.background = { type: "image", path: uri };
+			if (!settings.value) return
+			gameImage.value = { hash, uri }
+			settings.value.background = { type: "image", path: uri }
 		} catch (error) {
 			logMessage("Could not load the game background", "warning", {
 				Preview: title.value,
 				Image: hash,
 				Error: errorText(error),
-			});
+			})
 		} finally {
-			loadingGameImage.value = "";
+			loadingGameImage.value = ""
 		}
 	}
 
 	function isGameBackgroundImageSelected(hash: string) {
-		const background = settings.value?.background;
+		const background = settings.value?.background
 
 		return (
 			background?.type === "image" &&
 			gameImage.value.hash === hash &&
 			background.path === gameImage.value.uri
-		);
+		)
 	}
 
 	function offerGameBackground() {
-		const info = cutscene.backgroundInfo.value;
+		const info = cutscene.backgroundInfo.value
 
-		if (!info || settings.value?.background.type !== "theme") return;
+		if (!info || settings.value?.background.type !== "theme") return
 
 		gameBackgrounds.offer(
 			`${id}:${cutscene.cutsceneId.value}`,
@@ -299,59 +304,59 @@ export function usePreview(
 			info.bytes,
 			() => {
 				if (settings.value?.background.type === "theme")
-					settings.value.background = { type: "game" };
+					settings.value.background = { type: "game" }
 			},
-		);
+		)
 	}
 
 	watch(
 		() => settings.value?.background.type === "game",
 		() => {
 			if (cutscene.active.value && camera && spinePlayer)
-				camera = { x: 0, y: 0, zoom: gameCutsceneZoom(spinePlayer) };
+				camera = { x: 0, y: 0, zoom: gameCutsceneZoom(spinePlayer) }
 		},
-	);
+	)
 
 	function stopGameCutscene() {
-		if (!cutscene.active.value) return;
-		cutscene.stop();
-		camera = previousCamera;
-		previousCamera = null;
+		if (!cutscene.active.value) return
+		cutscene.stop()
+		camera = previousCamera
+		previousCamera = null
 	}
 
 	function playSequence(sequence: AnimationSequence) {
-		if (!spinePlayer || !settings.value) return;
-		datingInteraction.enabled.value = false;
-		datingInteraction.playAnimationSound(null);
-		minigame.enabled.value = false;
-		stopGameCutscene();
-		activeSequence.value = sequence;
-		settings.value.followGlobalAnimation = false;
-		spinePlayer.animationState.clearTracks();
-		playbackTime.value = 0;
-		applySequence(0);
-		settings.value!.paused = false;
-		spinePlayer.play();
+		if (!spinePlayer || !settings.value) return
+		datingInteraction.enabled.value = false
+		datingInteraction.playAnimationSound(null)
+		minigame.enabled.value = false
+		stopGameCutscene()
+		activeSequence.value = sequence
+		settings.value.followGlobalAnimation = false
+		spinePlayer.animationState.clearTracks()
+		playbackTime.value = 0
+		applySequence(0)
+		settings.value!.paused = false
+		spinePlayer.play()
 	}
 
 	function stopSequence() {
-		if (!activeSequence.value) return;
-		activeSequence.value = null;
+		if (!activeSequence.value) return
+		activeSequence.value = null
 
-		if (currentAnimation.value) setPreviewAnimation(currentAnimation.value);
+		if (currentAnimation.value) setPreviewAnimation(currentAnimation.value)
 	}
 
 	function applySequence(time: number) {
-		if (!spinePlayer || !activeSequence.value) return;
+		if (!spinePlayer || !activeSequence.value) return
 
-		const skeleton = spinePlayer.skeleton;
+		const skeleton = spinePlayer.skeleton
 
 		const steps = activeSequence.value.steps.map((step) =>
 			step.map((entry) => ({
 				...entry,
 				animation: skeleton.data.findAnimation(entry.animation),
 			})),
-		);
+		)
 
 		const lengths = steps.map((step) =>
 			Math.max(
@@ -361,32 +366,32 @@ export function usePreview(
 						entry.delay + (entry.duration ?? entry.animation?.duration ?? 0),
 				),
 			),
-		);
+		)
 
-		duration.value = lengths.reduce((total, length) => total + length, 0);
+		duration.value = lengths.reduce((total, length) => total + length, 0)
 
 		const position =
 			settings.value?.loopAnimation && duration.value > 0
 				? time % duration.value
-				: Math.min(time, duration.value);
-		playbackTime.value = position;
+				: Math.min(time, duration.value)
+		playbackTime.value = position
 
-		let start = 0;
-		let index = 0;
+		let start = 0
+		let index = 0
 
 		while (index < steps.length - 1 && position >= start + lengths[index]) {
-			start += lengths[index++];
+			start += lengths[index++]
 		}
 
-		skeleton.setToSetupPose();
+		skeleton.setToSetupPose()
 
 		for (const entry of steps[index] ?? []) {
-			if (!entry.animation || position - start < entry.delay) continue;
+			if (!entry.animation || position - start < entry.delay) continue
 
 			const elapsed = Math.min(
 				position - start - entry.delay,
 				entry.duration ?? entry.animation.duration,
-			);
+			)
 
 			entry.animation.apply(
 				skeleton,
@@ -397,10 +402,10 @@ export function usePreview(
 				1,
 				spine.MixBlend.replace,
 				spine.MixDirection.mixIn,
-			);
+			)
 		}
 
-		updateWorldTransform(spine, skeleton);
+		updateWorldTransform(spine, skeleton)
 	}
 
 
@@ -410,16 +415,16 @@ export function usePreview(
 		trim = true,
 		hidden: string[] = [],
 	) {
-		const rects: number[][] = [];
+		const rects: number[][] = []
 
 		for (const slot of spinePlayer!.skeleton.drawOrder) {
-			if (hidden.includes(slot.data.name)) continue;
+			if (hidden.includes(slot.data.name)) continue
 
-			const attachment = slot.attachment;
-			const vertices: number[] = [];
+			const attachment = slot.attachment
+			const vertices: number[] = []
 
 			if (attachment instanceof spine.RegionAttachment)
-				attachment.computeWorldVertices(slot, vertices, 0, 2);
+				attachment.computeWorldVertices(slot, vertices, 0, 2)
 			else if (attachment instanceof spine.MeshAttachment)
 				attachment.computeWorldVertices(
 					slot,
@@ -428,49 +433,49 @@ export function usePreview(
 					vertices,
 					0,
 					2,
-				);
-			else continue;
+				)
+			else continue
 
-			const xs = vertices.filter((_, i) => i % 2 === 0);
-			const ys = vertices.filter((_, i) => i % 2 === 1);
+			const xs = vertices.filter((_, i) => i % 2 === 0)
+			const ys = vertices.filter((_, i) => i % 2 === 1)
 
 			rects.push([
 				Math.min(...xs),
 				Math.min(...ys),
 				Math.max(...xs),
 				Math.max(...ys),
-			]);
+			])
 		}
 
-		const extent = ([x0, y0, x1, y1]: number[]) => Math.max(x1 - x0, y1 - y0);
+		const extent = ([x0, y0, x1, y1]: number[]) => Math.max(x1 - x0, y1 - y0)
 
 		const median = rects.map(extent).sort((a, b) => a - b)[
 			Math.floor(rects.length / 2)
-		];
+		]
 
 		const kept = trim
 			? rects.filter((rect) => extent(rect) <= median * 20)
-			: rects;
-		const left = Math.min(...kept.map((r) => r[0]));
-		const bottom = Math.min(...kept.map((r) => r[1]));
+			: rects
+		const left = Math.min(...kept.map((r) => r[0]))
+		const bottom = Math.min(...kept.map((r) => r[1]))
 
-		offset.set(left, bottom);
+		offset.set(left, bottom)
 
 		size.set(
 			Math.max(...kept.map((r) => r[2])) - left,
 			Math.max(...kept.map((r) => r[3])) - bottom,
-		);
+		)
 	}
 
 	function fitCharacter() {
-		if (!spinePlayer) return;
+		if (!spinePlayer) return
 
-		const offset = new spine.Vector2();
-		const size = new spine.Vector2();
+		const offset = new spine.Vector2()
+		const size = new spine.Vector2()
 
-		characterBounds(offset, size);
+		characterBounds(offset, size)
 
-		const canvas = spinePlayer.canvas;
+		const canvas = spinePlayer.canvas
 
 		if (
 			!canvas.clientWidth ||
@@ -479,101 +484,101 @@ export function usePreview(
 			size.x <= 0 ||
 			size.y <= 0
 		)
-			return;
+			return
 		defaultZoom =
-			Math.max(size.x / canvas.clientWidth, size.y / canvas.clientHeight) * 1.2;
+			Math.max(size.x / canvas.clientWidth, size.y / canvas.clientHeight) * 1.2
 
 		camera = {
 			x: offset.x + size.x / 2,
 			y: offset.y + size.y / 2,
 			zoom: defaultZoom,
-		};
+		}
 
-		if (!initialCamera) initialCamera = { ...camera };
+		if (!initialCamera) initialCamera = { ...camera }
 	}
 
 	function centerCharacter() {
-		if (!spinePlayer || !camera) return;
+		if (!spinePlayer || !camera) return
 
-		const offset = new spine.Vector2();
-		const size = new spine.Vector2();
+		const offset = new spine.Vector2()
+		const size = new spine.Vector2()
 
-		characterBounds(offset, size);
-		const x = offset.x + size.x / 2;
-		const y = offset.y + size.y / 2;
-		if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-		camera.x = x;
-		camera.y = y;
+		characterBounds(offset, size)
+		const x = offset.x + size.x / 2
+		const y = offset.y + size.y / 2
+		if (!Number.isFinite(x) || !Number.isFinite(y)) return
+		camera.x = x
+		camera.y = y
 	}
 
 	function resetCamera() {
 		if (initialCamera) {
-			camera = { ...initialCamera };
-			defaultZoom = initialCamera.zoom;
+			camera = { ...initialCamera }
+			defaultZoom = initialCamera.zoom
 		}
 	}
 
 	function setupCamera(player: SpinePlayer) {
-		fitCharacter();
+		fitCharacter()
 
-		const canvas = player.canvas;
+		const canvas = player.canvas
 
-		cameraListeners = new AbortController();
+		cameraListeners = new AbortController()
 
-		const { signal } = cameraListeners;
-		let drag: { id: number; x: number; y: number } | null = null;
+		const { signal } = cameraListeners
+		let drag: { id: number, x: number, y: number } | null = null
 
-		canvas.style.touchAction = "none";
-		window.addEventListener("blur", () => minigame.cancel(), { signal });
+		canvas.style.touchAction = "none"
+		window.addEventListener("blur", () => minigame.cancel(), { signal })
 
 		canvas.addEventListener(
 			"pointerdown",
 			(event) => {
-				if (event.button !== 0 && event.button !== 1) return;
+				if (event.button !== 0 && event.button !== 1) return
 
 				if (
 					!activeSequence.value &&
 					(minigame.pointerDown(event) || datingInteraction.pointerDown(event))
 				) {
-					settings.value!.paused = false;
-					player.play();
+					settings.value!.paused = false
+					player.play()
 
-					return;
+					return
 				}
 
-				event.preventDefault();
-				canvas.setPointerCapture(event.pointerId);
+				event.preventDefault()
+				canvas.setPointerCapture(event.pointerId)
 
 				drag = {
 					id: event.pointerId,
 					x: event.clientX,
 					y: event.clientY,
-				};
+				}
 			},
 			{ signal },
-		);
+		)
 
 		canvas.addEventListener("pointerleave", datingInteraction.pointerLeave, {
 			signal,
-		});
+		})
 
 		canvas.addEventListener(
 			"pointermove",
 			(event) => {
 				if (minigame.pointerMove(event) || datingInteraction.pointerMove(event))
-					return;
-				if (!camera || !drag || drag.id !== event.pointerId) return;
+					return
+				if (!camera || !drag || drag.id !== event.pointerId) return
 
-				const dx = event.clientX - drag.x;
-				const dy = event.clientY - drag.y;
+				const dx = event.clientX - drag.x
+				const dy = event.clientY - drag.y
 
-				camera.x -= dx * camera.zoom;
-				camera.y += dy * camera.zoom;
-				drag.x = event.clientX;
-				drag.y = event.clientY;
+				camera.x -= dx * camera.zoom
+				camera.y += dy * camera.zoom
+				drag.x = event.clientX
+				drag.y = event.clientY
 
-				const width = canvas.clientWidth;
-				const height = canvas.clientHeight;
+				const width = canvas.clientWidth
+				const height = canvas.clientHeight
 
 				if (width && height)
 					previewerStore.broadcastCameraChange(id, {
@@ -582,74 +587,74 @@ export function usePreview(
 						dy: dy / height,
 						anchorX: 0,
 						anchorY: 0,
-					});
+					})
 			},
 			{ signal },
-		);
+		)
 
 		canvas.addEventListener(
 			"pointerup",
 			(event) => {
 				if (minigame.pointerUp(event) || datingInteraction.pointerUp(event))
-					return;
-				if (drag?.id !== event.pointerId) return;
-				canvas.releasePointerCapture(event.pointerId);
-				drag = null;
+					return
+				if (drag?.id !== event.pointerId) return
+				canvas.releasePointerCapture(event.pointerId)
+				drag = null
 			},
 			{ signal },
-		);
+		)
 
 		canvas.addEventListener(
 			"lostpointercapture",
 			(event) => {
-				datingInteraction.releaseMarker(event);
-				minigame.cancel(event.pointerId);
-				drag = null;
-				datingInteraction.cancelHold();
-				datingInteraction.cancelDrag();
+				datingInteraction.releaseMarker(event)
+				minigame.cancel(event.pointerId)
+				drag = null
+				datingInteraction.cancelHold()
+				datingInteraction.cancelDrag()
 			},
 			{ signal },
-		);
+		)
 
 		canvas.addEventListener(
 			"pointercancel",
 			(event) => {
-				datingInteraction.releaseMarker(event);
-				minigame.cancel(event.pointerId);
-				drag = null;
-				datingInteraction.cancelHold();
-				datingInteraction.cancelDrag();
+				datingInteraction.releaseMarker(event)
+				minigame.cancel(event.pointerId)
+				drag = null
+				datingInteraction.cancelHold()
+				datingInteraction.cancelDrag()
 			},
 			{ signal },
-		);
+		)
 
 		canvas.addEventListener(
 			"wheel",
 			(event) => {
-				if (!camera) return;
-				event.preventDefault();
+				if (!camera) return
+				event.preventDefault()
 
-				const rect = canvas.getBoundingClientRect();
-				const x = event.clientX - rect.left - rect.width / 2;
-				const y = rect.height / 2 - (event.clientY - rect.top);
+				const rect = canvas.getBoundingClientRect()
+				const x = event.clientX - rect.left - rect.width / 2
+				const y = rect.height / 2 - (event.clientY - rect.top)
 				const delta =
 					event.deltaY *
 					(event.deltaMode === 1
 						? 16
 						: event.deltaMode === 2
 							? rect.height
-							: 1);
+							: 1)
 
 				const zoom = Math.min(
 					defaultZoom * 100,
 					Math.max(defaultZoom * 0.001, camera.zoom * Math.exp(delta * 0.001)),
-				);
+				)
 
-				const oldZoom = camera.zoom;
+				const oldZoom = camera.zoom
 
-				camera.x += x * (oldZoom - zoom);
-				camera.y += y * (oldZoom - zoom);
-				camera.zoom = zoom;
+				camera.x += x * (oldZoom - zoom)
+				camera.y += y * (oldZoom - zoom)
+				camera.zoom = zoom
 
 				if (rect.width && rect.height && oldZoom > 0 && zoom !== oldZoom) {
 					previewerStore.broadcastCameraChange(id, {
@@ -658,145 +663,145 @@ export function usePreview(
 						dy: 0,
 						anchorX: x / rect.width,
 						anchorY: y / rect.height,
-					});
+					})
 				}
 			},
 			{ signal, passive: false },
-		);
+		)
 
 		canvas.addEventListener(
 			"dblclick",
 			() => {
 				if (!datingInteraction.enabled.value && !minigame.enabled.value)
-					runControl({ type: "fit" });
+					runControl({ type: "fit" })
 			},
 			{ signal },
-		);
+		)
 	}
 
 	function applyPose() {
-		if (!spinePlayer) return;
-		spinePlayer.skeleton.setToSetupPose();
-		spinePlayer.animationState.apply(spinePlayer.skeleton);
-		updateWorldTransform(spine, spinePlayer.skeleton);
+		if (!spinePlayer) return
+		spinePlayer.skeleton.setToSetupPose()
+		spinePlayer.animationState.apply(spinePlayer.skeleton)
+		updateWorldTransform(spine, spinePlayer.skeleton)
 	}
 
 	function setPreviewAnimation(name: string) {
-		if (!spinePlayer) return;
-		const { skeleton, config } = spinePlayer;
+		if (!spinePlayer) return
+		const { skeleton, config } = spinePlayer
 		const bounds = measureAnimationBounds(
 			spine,
 			skeleton,
 			skeleton.data.findAnimation(name),
-		);
-		if (bounds) Object.assign(config.viewport, bounds);
-		spinePlayer.setAnimation(name, settings.value?.loopAnimation ?? true);
-		applyPose();
-		datingInteraction.playAnimationSound(name);
+		)
+		if (bounds) Object.assign(config.viewport, bounds)
+		spinePlayer.setAnimation(name, settings.value?.loopAnimation ?? true)
+		applyPose()
+		datingInteraction.playAnimationSound(name)
 	}
 
 	function restartWithSound() {
-		restart();
+		restart()
 		if (spinePlayer && !cutscene.active.value && !activeSequence.value)
 			datingInteraction.playAnimationSound(
 				spinePlayer.animationState.getCurrent(0)?.animation.name,
-			);
+			)
 	}
 
 	function restart() {
-		if (!spinePlayer) return;
+		if (!spinePlayer) return
 
 		if (datingInteraction.enabled.value) {
-			datingInteraction.restart();
-			playbackTime.value = 0;
+			datingInteraction.restart()
+			playbackTime.value = 0
 
-			return;
+			return
 		}
 
-		datingInteraction.reset();
+		datingInteraction.reset()
 
 		if (minigame.enabled.value) {
-			minigame.reset();
+			minigame.reset()
 
-			return;
+			return
 		}
 
 		if (cutscene.active.value) {
-			cutscene.seek(0);
-			playbackTime.value = 0;
+			cutscene.seek(0)
+			playbackTime.value = 0
 
-			return;
+			return
 		}
 
 		if (activeSequence.value) {
-			applySequence(0);
+			applySequence(0)
 
-			return;
+			return
 		}
 
 		for (const track of spinePlayer.animationState.tracks) {
-			if (!track) continue;
-			track.trackTime = 0;
-			track.trackLast = -1;
-			track.nextTrackLast = -1;
-			track.animationLast = -1;
-			track.nextAnimationLast = -1;
-			track.mixingFrom = null;
+			if (!track) continue
+			track.trackTime = 0
+			track.trackLast = -1
+			track.nextTrackLast = -1
+			track.animationLast = -1
+			track.nextAnimationLast = -1
+			track.mixingFrom = null
 		}
 
-		applyPose();
-		playbackTime.value = 0;
+		applyPose()
+		playbackTime.value = 0
 	}
 
 	function seekTo(value: number) {
-		if (!spinePlayer || !duration.value || minigame.enabled.value) return;
-		datingInteraction.reset();
-		settings.value!.paused = true;
-		spinePlayer.pause();
+		if (!spinePlayer || !duration.value || minigame.enabled.value) return
+		datingInteraction.reset()
+		settings.value!.paused = true
+		spinePlayer.pause()
 
-		const time = Math.max(0, Math.min(value, duration.value));
+		const time = Math.max(0, Math.min(value, duration.value))
 
 		if (cutscene.active.value) {
-			cutscene.seek(time);
-			playbackTime.value = time;
+			cutscene.seek(time)
+			playbackTime.value = time
 
-			return;
+			return
 		}
 
 		if (activeSequence.value) {
-			applySequence(time);
+			applySequence(time)
 
-			return;
+			return
 		}
 
 		for (const track of spinePlayer.animationState.tracks) {
-			if (!track) continue;
-			track.trackTime = time;
-			track.trackLast = time;
-			track.nextTrackLast = time;
-			track.mixingFrom = null;
+			if (!track) continue
+			track.trackTime = time
+			track.trackLast = time
+			track.nextTrackLast = time
+			track.mixingFrom = null
 		}
 
-		applyPose();
-		playbackTime.value = time;
+		applyPose()
+		playbackTime.value = time
 	}
 
 	function onPlayerUpdate(player: SpinePlayer, delta: number) {
-		if (!camera) fitCharacter();
-		if (activeSequence.value) applySequence(playbackTime.value + delta);
+		if (!camera) fitCharacter()
+		if (activeSequence.value) applySequence(playbackTime.value + delta)
 
 		if (captureCamera) {
-			const rendererCamera = player.sceneRenderer.camera;
+			const rendererCamera = player.sceneRenderer.camera
 
-			rendererCamera.position.x = captureCamera.x;
-			rendererCamera.position.y = captureCamera.y;
-			rendererCamera.zoom = captureCamera.zoom;
-			rendererCamera.update();
+			rendererCamera.position.x = captureCamera.x
+			rendererCamera.position.y = captureCamera.y
+			rendererCamera.zoom = captureCamera.zoom
+			rendererCamera.update()
 		} else if (camera) {
-			const rendererCamera = player.sceneRenderer.camera;
+			const rendererCamera = player.sceneRenderer.camera
 
-			rendererCamera.position.x = camera.x;
-			rendererCamera.position.y = camera.y;
+			rendererCamera.position.x = camera.x
+			rendererCamera.position.y = camera.y
 
 			// fit the view
 			rendererCamera.zoom =
@@ -804,14 +809,14 @@ export function usePreview(
 				Math.max(
 					player.canvas.clientWidth / player.canvas.width,
 					player.canvas.clientHeight / player.canvas.height,
-				);
-			rendererCamera.update();
+				)
+			rendererCamera.update()
 		}
 
 		for (const slot of player.skeleton.slots) {
 			if (hiddenLayers.value.includes(slot.data.name)) {
-				hiddenAttachments.set(slot, slot.attachment);
-				slot.attachment = null;
+				hiddenAttachments.set(slot, slot.attachment)
+				slot.attachment = null
 			}
 		}
 
@@ -819,33 +824,33 @@ export function usePreview(
 			playbackTime.value = cutscene.update(
 				delta,
 				settings.value?.loopAnimation ?? true,
-			);
+			)
 
-			duration.value = cutscene.duration;
+			duration.value = cutscene.duration
 		} else if (!activeSequence.value) {
-			const track = player.animationState.getCurrent(0);
+			const track = player.animationState.getCurrent(0)
 
-			duration.value = track?.animation.duration ?? 0;
-			playbackTime.value = track?.getAnimationTime() ?? 0;
+			duration.value = track?.animation.duration ?? 0
+			playbackTime.value = track?.getAnimationTime() ?? 0
 		}
 	}
 
 	function sourceDetails(): LogDetails {
-		const value = source.value;
+		const value = source.value
 		return {
 			Preview: title.value,
 			Folder: value?.type === "folder" ? value.path : null,
 			Skeleton: value?.type === "url" ? value.skeletonUrl : null,
-		};
+		}
 	}
 
 	function showError(reason: unknown, request: number, recorded = false) {
-		if (request !== loadId) return;
+		if (request !== loadId) return
 
-		const origin = source.value?.type === "folder" ? "folder" : "online";
+		const origin = source.value?.type === "folder" ? "folder" : "online"
 
-		if (!recorded) loadResults.push(...describeLoadError(reason, origin));
-		errorInfo.value = loadIssue(origin, loadResults);
+		if (!recorded) loadResults.push(...describeLoadError(reason, origin))
+		errorInfo.value = loadIssue(origin, loadResults)
 
 		logMessage("Preview failed to load", "error", {
 			...sourceDetails(),
@@ -855,9 +860,9 @@ export function usePreview(
 				(result) => `${result.source} ${result.cause}${result.code ? ` (${result.code})` : ""}`,
 			),
 			Error: errorText(reason),
-		});
+		})
 
-		const detail = reason as { type?: string; message?: unknown };
+		const detail = reason as { type?: string, message?: unknown }
 
 		error.value =
 			detail?.type && te("errors." + detail.type + ".message")
@@ -866,30 +871,30 @@ export function usePreview(
 					? reason.message
 					: typeof reason === "string"
 						? reason
-						: t("preview.loadFailed");
-		if (preview.value) preview.value.isLoading = false;
+						: t("preview.loadFailed")
+		if (preview.value) preview.value.isLoading = false
 	}
 
 	async function loadSpineFromFolder(path: string, request: number) {
-		const assets = await platform.getSpineAssets(path);
+		const assets = await platform.getSpineAssets(path)
 
-		if (request !== loadId) return;
+		if (request !== loadId) return
 		if (!assets.skeletonFilename || !assets.atlasFilename)
-			throw new Error(t("preview.missingAssets"));
+			throw new Error(t("preview.missingAssets"))
 
 		const firstPart = Object.keys(assets.rawData ?? {})
 			.sort()
-			.find((name) => /^illust_dating\d+_1\.(skel|json)$/i.test(name));
+			.find((name) => /^illust_dating\d+_1\.(skel|json)$/i.test(name))
 
 		if (
 			firstPart &&
 			assets.rawData?.[firstPart.replace(/\.(skel|json)$/i, ".atlas")]
 		) {
-			assets.skeletonFilename = firstPart;
-			assets.atlasFilename = firstPart.replace(/\.(skel|json)$/i, ".atlas");
+			assets.skeletonFilename = firstPart
+			assets.atlasFilename = firstPart.replace(/\.(skel|json)$/i, ".atlas")
 		}
 
-		await initializePlayer(createPlayerConfig(assets), request);
+		await initializePlayer(createPlayerConfig(assets), request)
 	}
 
 	function loadSpineFromUrl(
@@ -902,13 +907,13 @@ export function usePreview(
 		const config = createPlayerConfig({
 			skeletonFilename: skeletonUrl,
 			atlasFilename: atlasUrl,
-		});
+		})
 
 		config.error = (_player: SpinePlayer, message: string) => {
-			if (request !== loadId) return;
-			const results = describeLoadError(message, "online", skeletonUrl);
-			loadResults.push(...results);
-			const failure = results[results.length - 1];
+			if (request !== loadId) return
+			const results = describeLoadError(message, "online", skeletonUrl)
+			loadResults.push(...results)
+			const failure = results[results.length - 1]
 
 			if (fallbackSkeleton && fallbackAtlas)
 				logMessage(`Could not load from ${failure?.source ?? "the CDN"}, trying GitHub`, "warning", {
@@ -917,20 +922,20 @@ export function usePreview(
 					File: failure?.file,
 					Code: failure?.code,
 					Error: message,
-				});
+				})
 
 			if (fallbackSkeleton && fallbackAtlas) {
 				try {
-					loadSpineFromUrl(fallbackSkeleton, fallbackAtlas, request);
+					loadSpineFromUrl(fallbackSkeleton, fallbackAtlas, request)
 				} catch (error) {
-					showError(error, request);
+					showError(error, request)
 				}
-			} else showError(message, request, true);
-		};
+			} else showError(message, request, true)
+		}
 
 		initializePlayer(config, request).catch((error) =>
 			showError(error, request),
-		);
+		)
 	}
 
 	function createPlayerConfig(assetsData: SpineAssetsData) {
@@ -943,35 +948,35 @@ export function usePreview(
 			premultipliedAlpha: settings.value?.premultipliedAlpha,
 			draw: (player: SpinePlayer) => {
 				for (const [slot, attachment] of hiddenAttachments)
-					slot.attachment = attachment;
-				hiddenAttachments.clear();
+					slot.attachment = attachment
+				hiddenAttachments.clear()
 
-				const cutsceneDrawn = cutscene.draw();
+				const cutsceneDrawn = cutscene.draw()
 
 				if (frameRequest) {
-					const resolve = frameRequest;
+					const resolve = frameRequest
 
-					frameRequest = null;
-					resolve(copyCanvas(player.canvas));
+					frameRequest = null
+					resolve(copyCanvas(player.canvas))
 				}
 
-				if (cutsceneDrawn) return;
+				if (cutsceneDrawn) return
 				if (playerContainer.value)
 					datingInteraction.updateMarkers(
 						playerContainer.value.getBoundingClientRect(),
-					);
+					)
 
-				if (!highlightedLayer.value) return;
+				if (!highlightedLayer.value) return
 
-				const slot = player.skeleton.findSlot(highlightedLayer.value);
+				const slot = player.skeleton.findSlot(highlightedLayer.value)
 
-				if (!slot?.bone.active || !slot.attachment) return;
+				if (!slot?.bone.active || !slot.attachment) return
 
-				const attachment = slot.attachment;
-				const vertices: number[] = [];
+				const attachment = slot.attachment
+				const vertices: number[] = []
 
 				if (attachment instanceof spine.RegionAttachment) {
-					attachment.computeWorldVertices(slot, vertices, 0, 2);
+					attachment.computeWorldVertices(slot, vertices, 0, 2)
 				} else if (attachment instanceof spine.MeshAttachment) {
 					attachment.computeWorldVertices(
 						slot,
@@ -980,74 +985,74 @@ export function usePreview(
 						vertices,
 						0,
 						2,
-					);
+					)
 				}
 
-				if (!vertices.length) return;
+				if (!vertices.length) return
 
 				let left = Infinity,
 					bottom = Infinity,
 					right = -Infinity,
-					top = -Infinity;
+					top = -Infinity
 
 				for (let i = 0; i < vertices.length; i += 2) {
-					left = Math.min(left, vertices[i]);
-					right = Math.max(right, vertices[i]);
-					bottom = Math.min(bottom, vertices[i + 1]);
-					top = Math.max(top, vertices[i + 1]);
+					left = Math.min(left, vertices[i])
+					right = Math.max(right, vertices[i])
+					bottom = Math.min(bottom, vertices[i + 1])
+					top = Math.max(top, vertices[i + 1])
 				}
 
-				const renderer = player.sceneRenderer;
-				const color = new spine.Color(1, 0.8, 0.2, 1);
+				const renderer = player.sceneRenderer
+				const color = new spine.Color(1, 0.8, 0.2, 1)
 
-				renderer.begin();
-				renderer.line(left, bottom, right, bottom, color);
-				renderer.line(right, bottom, right, top, color);
-				renderer.line(right, top, left, top, color);
-				renderer.line(left, top, left, bottom, color);
-				renderer.end();
+				renderer.begin()
+				renderer.line(left, bottom, right, bottom, color)
+				renderer.line(right, bottom, right, top, color)
+				renderer.line(right, top, left, top, color)
+				renderer.line(left, top, left, bottom, color)
+				renderer.end()
 			},
-		};
+		}
 
 		config.backgroundColor =
 			settings.value?.background.type === "color"
 				? settings.value.background.color
-				: "#00000000";
+				: "#00000000"
 
 		if (assetsData.skeletonFilename.endsWith(".json")) {
-			config.jsonUrl = assetsData.skeletonFilename;
+			config.jsonUrl = assetsData.skeletonFilename
 		} else if (assetsData.skeletonFilename.endsWith(".skel")) {
-			config.skelUrl = assetsData.skeletonFilename;
+			config.skelUrl = assetsData.skeletonFilename
 		} else {
-			throw new Error(t("preview.unsupportedSkeleton"));
+			throw new Error(t("preview.unsupportedSkeleton"))
 		}
 
 		if (assetsData.rawData) {
-			config.rawDataURIs = assetsData.rawData;
+			config.rawDataURIs = assetsData.rawData
 		}
 
-		return config;
+		return config
 	}
 
 	async function initializePlayer(config: any, request: number) {
-		if (!playerContainer.value) return;
-		destroyPlayer();
+		if (!playerContainer.value) return
+		destroyPlayer()
 
-		const skeletonPath: string = config.skelUrl ?? config.jsonUrl;
+		const skeletonPath: string = config.skelUrl ?? config.jsonUrl
 		const skeletonVersion = await detectSpineVersion(
 			skeletonPath,
 			config.rawDataURIs,
-		);
+		)
 
-		if (request !== loadId || !playerContainer.value) return;
+		if (request !== loadId || !playerContainer.value) return
 
-		const version = runtimeForVersion(skeletonVersion);
-		spine = spineRuntime(version);
+		const version = runtimeForVersion(skeletonVersion)
+		spine = spineRuntime(version)
 
-		const onError = config.error;
+		const onError = config.error
 
 		config.success = (player: SpinePlayer) => {
-			if (request !== loadId) return;
+			if (request !== loadId) return
 
 			logMessage("Preview loaded", "success", {
 				...sourceDetails(),
@@ -1056,75 +1061,75 @@ export function usePreview(
 				Runtime: version,
 				Animations: player.skeleton.data.animations.length,
 				Skins: player.skeleton.data.skins.length,
-			});
+			})
 
-			onPlayerSuccess(player);
-			if (preview.value) preview.value.isLoading = false;
+			onPlayerSuccess(player)
+			if (preview.value) preview.value.isLoading = false
 			if (source.value)
-				addToHistory({ ...source.value }, undefined, undefined, title.value);
-		};
+				addToHistory({ ...source.value }, undefined, undefined, title.value)
+		}
 
 		config.error = (player: SpinePlayer, message: string) => {
-			if (request !== loadId) return;
-			if (onError) onError(player, message);
-			else showError(message, request);
-		};
+			if (request !== loadId) return
+			if (onError) onError(player, message)
+			else showError(message, request)
+		}
 
 		config.update = (player: SpinePlayer, delta: number) => {
 			if (request === loadId) {
-				datingInteraction.update(delta);
-				if (!paused.value) minigame.update(delta);
-				onPlayerUpdate(player, delta);
+				datingInteraction.update(delta)
+				if (!paused.value) minigame.update(delta)
+				onPlayerUpdate(player, delta)
 			}
-		};
+		}
 
-		playerContainer.value.innerHTML = "";
+		playerContainer.value.innerHTML = ""
 		const player: SpinePlayer = createSpinePlayer(
 			version,
 			playerContainer.value,
 			config,
-		);
+		)
 
-		spinePlayer = player;
-		trackLoadSteps(player, config, request);
+		spinePlayer = player
+		trackLoadSteps(player, config, request)
 	}
 
 	function trackLoadSteps(player: SpinePlayer, config: any, request: number) {
-		const manager = (player as any).assetManager;
-		const skeletonPath: string = config.skelUrl ?? config.jsonUrl;
-		const atlasPath: string = config.atlasUrl;
+		const manager = (player as any).assetManager
+		const skeletonPath: string = config.skelUrl ?? config.jsonUrl
+		const atlasPath: string = config.atlasUrl
 		const baseName = (path: string) =>
-			decodeURIComponent(path.split("?")[0].split(/[\\/]/).pop() ?? path);
-		const texturePaths: string[] = [];
-		const loadTexture = manager.loadTexture.bind(manager);
-		let last = "";
+			decodeURIComponent(path.split("?")[0].split(/[\\/]/).pop() ?? path)
+		const texturePaths: string[] = []
+		const loadTexture = manager.loadTexture.bind(manager)
+		let last = ""
 
 		manager.loadTexture = (path: string, ...rest: unknown[]) => {
-			texturePaths.push(path);
+			texturePaths.push(path)
 
-			return loadTexture(path, ...rest);
-		};
+			return loadTexture(path, ...rest)
+		}
 
 		const stateOf = (path: string): LoadStepState =>
 			path in manager.getErrors()
 				? "error"
 				: manager.get(path) !== undefined
 					? "done"
-					: "loading";
+					: "loading"
 
 		const tick = () => {
-			if (request !== loadId || !preview.value?.isLoading) return;
+			if (request !== loadId || !preview.value?.isLoading) return
 
-			const atlasState = stateOf(atlasPath);
-			const textureStates = texturePaths.map(stateOf);
-			const loaded = textureStates.filter((state) => state === "done").length;
+			const atlasState = stateOf(atlasPath)
+			const textureStates = texturePaths.map(stateOf)
+			const loaded = textureStates.filter((state) => state === "done").length
 			const textureState: LoadStepState = textureStates.includes("error")
 				? "error"
 				: !textureStates.length
 					? "pending"
 					: loaded === textureStates.length
 						? "done"
-						: "loading";
+						: "loading"
 			const steps: LoadStep[] = [
 				{
 					key: skeletonPath,
@@ -1146,71 +1151,71 @@ export function usePreview(
 					loaded,
 					total: texturePaths.length,
 				},
-			];
-			const signature = JSON.stringify(steps);
+			]
+			const signature = JSON.stringify(steps)
 
 			if (signature !== last) {
-				last = signature;
-				loadSteps.value = steps;
+				last = signature
+				loadSteps.value = steps
 			}
 
-			requestAnimationFrame(tick);
-		};
+			requestAnimationFrame(tick)
+		}
 
-		loadSteps.value = [];
-		requestAnimationFrame(tick);
+		loadSteps.value = []
+		requestAnimationFrame(tick)
 	}
 
 	// Some dating skeletons (e.g. illust_dating10) draw nothing with the default skin; their images are in the named skins.
 	function pickVisibleSkin(player: SpinePlayer) {
-		const skeleton = player.skeleton;
+		const skeleton = player.skeleton
 
 		const drawsImages = () => {
-			skeleton.setToSetupPose();
-			player.animationState.apply(skeleton);
-			updateWorldTransform(spine, skeleton);
+			skeleton.setToSetupPose()
+			player.animationState.apply(skeleton)
+			updateWorldTransform(spine, skeleton)
 
 			return skeleton.drawOrder.some(
 				(slot: any) =>
 					slot.color.a > 0 &&
 					(slot.attachment instanceof spine.RegionAttachment ||
 						slot.attachment instanceof spine.MeshAttachment),
-			);
-		};
+			)
+		}
 
-		const original = skeleton.skin;
+		const original = skeleton.skin
 
-		if (drawsImages()) return;
+		if (drawsImages()) return
 
 		const visible = skeleton.data.skins.find((candidate: any) => {
-			skeleton.setSkin(candidate);
+			skeleton.setSkin(candidate)
 
-			return drawsImages();
-		});
+			return drawsImages()
+		})
 
-		if (visible) skin.value = visible.name;
-		else skeleton.setSkin(original);
+		if (visible) skin.value = visible.name
+		else skeleton.setSkin(original)
 	}
 
 	function onPlayerSuccess(player: SpinePlayer) {
-		spinePlayer = player;
+		spinePlayer = player
 
-		const skeleton = player.skeleton;
+		const skeleton = player.skeleton
 		const animations: string[] = skeleton.data.animations.map(
 			(animation: any) => animation.name,
-		);
+		)
 
-		if (!preview.value) return;
-		preview.value.allAnimations = animations;
-		layers.value = player.skeleton.data.slots.map((slot: any) => slot.name);
-		skins.value = player.skeleton.data.skins.map((skin: any) => skin.name);
+		if (!preview.value) return
+		preview.value.allAnimations = animations
+		layers.value = player.skeleton.data.slots.map((slot: any) => slot.name)
+		skins.value = player.skeleton.data.skins.map((skin: any) => skin.name)
 		skin.value =
 			player.skeleton.skin?.name ??
 			player.skeleton.data.defaultSkin?.name ??
-			"";
+			""
 
 		const initialAnimation =
-			source.value?.type === "url" ? source.value.initialAnimation : undefined;
+			source.value?.type === "url" ? source.value.initialAnimation : undefined
 
 		const requestedAnimation = [
 			initialAnimation,
@@ -1218,37 +1223,37 @@ export function usePreview(
 				? previewerStore.globalAnimation
 				: null,
 			preview.value.settings.currentAnimation,
-		].find((name) => name != null && animations.includes(name));
-		let animation = requestedAnimation ?? animations[0] ?? null;
+		].find((name) => name != null && animations.includes(name))
+		let animation = requestedAnimation ?? animations[0] ?? null
 
 		if (animation) {
 			player.animationState.setAnimation(
 				0,
 				animation,
 				preview.value.settings.loopAnimation,
-			);
+			)
 		}
 
-		pickVisibleSkin(player);
+		pickVisibleSkin(player)
 		let bounds = animation
 			? measureAnimationBounds(
 					spine,
 					skeleton,
 					skeleton.data.findAnimation(animation),
 				)
-			: null;
+			: null
 		if (!requestedAnimation && !bounds) {
 			for (const candidate of skeleton.data.animations.slice(1)) {
-				bounds = measureAnimationBounds(spine, skeleton, candidate);
-				if (!bounds) continue;
-				animation = candidate.name;
-				player.animationState.clearTrack(0);
+				bounds = measureAnimationBounds(spine, skeleton, candidate)
+				if (!bounds) continue
+				animation = candidate.name
+				player.animationState.clearTrack(0)
 				player.animationState.setAnimation(
 					0,
 					candidate.name,
 					preview.value.settings.loopAnimation,
-				);
-				break;
+				)
+				break
 			}
 		}
 
@@ -1261,18 +1266,18 @@ export function usePreview(
 					width: 100,
 					height: 100,
 				},
-		);
-		if (!requestedAnimation) defaultAnimation.value = animation;
-		preview.value.settings.currentAnimation = animation;
-		if (animation) player.setViewport(animation);
-		applyPose();
-		setupCamera(player);
-		minigame.load(player);
+		)
+		if (!requestedAnimation) defaultAnimation.value = animation
+		preview.value.settings.currentAnimation = animation
+		if (animation) player.setViewport(animation)
+		applyPose()
+		setupCamera(player)
+		minigame.load(player)
 
 		datingInteraction.load(
 			player,
 			player.config.skelUrl ?? player.config.jsonUrl ?? "",
-		);
+		)
 
 		cutscene
 			.load(player, player.config.skelUrl ?? player.config.jsonUrl ?? "")
@@ -1281,33 +1286,33 @@ export function usePreview(
 					Preview: title.value,
 					Error: errorText(error),
 				}),
-			);
+			)
 
-		if (paused.value) player.pause();
-		else player.play();
+		if (paused.value) player.pause()
+		else player.play()
 	}
 
 	function destroyPlayer() {
-		cutscene.dispose();
-		previousCamera = null;
-		minigame.load(null);
-		datingInteraction.load(null);
-		activeSequence.value = null;
-		cameraListeners?.abort();
-		cameraListeners = null;
-		camera = null;
-		initialCamera = null;
-		defaultAnimation.value = null;
-		skins.value = [];
-		skin.value = "";
-		hiddenAttachments.clear();
-		layers.value = [];
-		highlightedLayer.value = "";
-		hiddenLayers.value = [];
-		spinePlayer?.dispose();
-		spinePlayer = null;
-		playbackTime.value = 0;
-		duration.value = 0;
+		cutscene.dispose()
+		previousCamera = null
+		minigame.load(null)
+		datingInteraction.load(null)
+		activeSequence.value = null
+		cameraListeners?.abort()
+		cameraListeners = null
+		camera = null
+		initialCamera = null
+		defaultAnimation.value = null
+		skins.value = []
+		skin.value = ""
+		hiddenAttachments.clear()
+		layers.value = []
+		highlightedLayer.value = ""
+		hiddenLayers.value = []
+		spinePlayer?.dispose()
+		spinePlayer = null
+		playbackTime.value = 0
+		duration.value = 0
 	}
 
 	watch(
@@ -1318,109 +1323,109 @@ export function usePreview(
 				change.sourceId === id ||
 				preview.value?.syncGroup !== change.groupId
 			)
-				return;
-			applyControl(change.control as PreviewControl);
+				return
+			applyControl(change.control as PreviewControl)
 		},
 		{ flush: "sync" },
-	);
+	)
 
 	watch(
 		() => previewerStore.cameraChange,
 		(change) => {
-			if (!change || !camera || !spinePlayer || change.sourceId === id) return;
+			if (!change || !camera || !spinePlayer || change.sourceId === id) return
 
 			if (
 				!preview.value?.syncGroup ||
 				preview.value.syncGroup !== change.groupId
 			)
-				return;
+				return
 
-			const width = spinePlayer.canvas.clientWidth;
-			const height = spinePlayer.canvas.clientHeight;
+			const width = spinePlayer.canvas.clientWidth
+			const height = spinePlayer.canvas.clientHeight
 
-			if (!width || !height) return;
+			if (!width || !height) return
 
-			const oldZoom = camera.zoom;
+			const oldZoom = camera.zoom
 
 			const zoom = Math.min(
 				defaultZoom * 100,
 				Math.max(defaultZoom * 0.001, oldZoom * change.zoomRatio),
-			);
+			)
 
-			camera.x += width * change.anchorX * (oldZoom - zoom);
-			camera.y += height * change.anchorY * (oldZoom - zoom);
-			camera.zoom = zoom;
-			camera.x -= change.dx * width * zoom;
-			camera.y += change.dy * height * zoom;
+			camera.x += width * change.anchorX * (oldZoom - zoom)
+			camera.y += height * change.anchorY * (oldZoom - zoom)
+			camera.zoom = zoom
+			camera.x -= change.dx * width * zoom
+			camera.y += change.dy * height * zoom
 		},
 		{ flush: "sync" },
-	);
+	)
 
 	watch(
 		sequenceKey,
 		(key) => {
 			if (key && !previewerStore.savedSequences[key])
-				previewerStore.savedSequences[key] = [];
+				previewerStore.savedSequences[key] = []
 		},
 		{ immediate: true, flush: "sync" },
-	);
+	)
 
 	watch(
 		() => sequences.value.slice(),
 		(values) => {
 			if (activeSequence.value && !values.includes(activeSequence.value))
-				stopSequence();
+				stopSequence()
 		},
-	);
+	)
 
 	watch(minigame.enabled, (value) => {
-		if (!value || !settings.value) return;
-		stopSequence();
-		stopGameCutscene();
-		datingInteraction.enabled.value = false;
-		settings.value.followGlobalAnimation = false;
-		settings.value.paused = false;
-		minigame.reset();
-	});
+		if (!value || !settings.value) return
+		stopSequence()
+		stopGameCutscene()
+		datingInteraction.enabled.value = false
+		settings.value.followGlobalAnimation = false
+		settings.value.paused = false
+		minigame.reset()
+	})
 
 	watch(skin, (name) => {
-		if (!spinePlayer || !skins.value.includes(name)) return;
-		spinePlayer.skeleton.setSkinByName(name);
-		if (activeSequence.value) applySequence(playbackTime.value);
-		else applyPose();
-	});
+		if (!spinePlayer || !skins.value.includes(name)) return
+		spinePlayer.skeleton.setSkinByName(name)
+		if (activeSequence.value) applySequence(playbackTime.value)
+		else applyPose()
+	})
 
-	watch(() => previewerStore.restartCount, restartWithSound);
+	watch(() => previewerStore.restartCount, restartWithSound)
 
 	watch(currentAnimation, (animation) => {
-		stopGameCutscene();
+		stopGameCutscene()
 
 		if (
 			datingInteraction.enabled.value ||
 			minigame.enabled.value
 			// && spinePlayer?.animationState.getCurrent(0)?.animation.name === animation
 		) {
-			return;
+			return
 		}
 
-		datingInteraction.reset();
-		stopSequence();
+		datingInteraction.reset()
+		stopSequence()
 
 		if (spinePlayer && animation && allAnimations.value.includes(animation)) {
 			// switch immediately, without keeping the previous animation's pose
-			spinePlayer.animationState.clearTrack(0);
+			spinePlayer.animationState.clearTrack(0)
 
-			setPreviewAnimation(animation);
+			setPreviewAnimation(animation)
 		}
-	});
+	})
 
 	watch(paused, (paused) => {
 		if (paused) {
-			cutscene.pauseAudio();
-			if (!datingInteraction.enabled.value) datingInteraction.stopSound();
-			spinePlayer?.pause();
-		} else spinePlayer?.play();
-	});
+			cutscene.pauseAudio()
+			if (!datingInteraction.enabled.value) datingInteraction.stopSound()
+			spinePlayer?.pause()
+		} else spinePlayer?.play()
+	})
 
 	watch(
 		() => settings.value?.loopAnimation,
@@ -1431,10 +1436,10 @@ export function usePreview(
 					!datingInteraction.enabled.value &&
 					!minigame.enabled.value
 				)
-					track.loop = loop;
-			});
+					track.loop = loop
+			})
 		},
-	);
+	)
 
 	watch(
 		() => settings.value?.background,
@@ -1442,45 +1447,45 @@ export function usePreview(
 			if (background)
 				spinePlayer?.bg.setFromString(
 					background.type === "color" ? background.color : "#00000000",
-				);
+				)
 		},
 		{ deep: true },
-	);
+	)
 
 	watch(
 		() => settings.value?.premultipliedAlpha,
 		(value) => {
-			if (spinePlayer) spinePlayer.config.premultipliedAlpha = value;
+			if (spinePlayer) spinePlayer.config.premultipliedAlpha = value
 		},
-	);
+	)
 
 	watch(
 		[source, playerContainer, retryCount],
 		async ([source, container], _previous, onCleanup) => {
-			const request = ++loadId;
+			const request = ++loadId
 
 			onCleanup(() => {
-				loadId++;
-			});
+				loadId++
+			})
 
-			destroyPlayer();
-			error.value = "";
-			errorInfo.value = null;
-			loadResults = [];
+			destroyPlayer()
+			error.value = ""
+			errorInfo.value = null
+			loadResults = []
 
 			if (preview.value) {
-				preview.value.allAnimations = [];
-				preview.value.settings.currentAnimation = null;
-				preview.value.isLoading = !!source && !!container;
+				preview.value.allAnimations = []
+				preview.value.settings.currentAnimation = null
+				preview.value.isLoading = !!source && !!container
 			}
 
-			if (!source || !container) return;
+			if (!source || !container) return
 
-			logMessage("Opening preview", "info", sourceDetails());
+			logMessage("Opening preview", "info", sourceDetails())
 
 			try {
 				if (source.type === "folder") {
-					await loadSpineFromFolder(source.path, request);
+					await loadSpineFromFolder(source.path, request)
 				} else {
 					loadSpineFromUrl(
 						source.skeletonUrl,
@@ -1488,68 +1493,68 @@ export function usePreview(
 						request,
 						source.skeletonUrlFallback,
 						source.atlasUrlFallback,
-					);
+					)
 				}
 			} catch (error) {
-				showError(error, request);
+				showError(error, request)
 			}
 		},
 		{
 			immediate: true,
 			flush: "post",
 		},
-	);
+	)
 
 	function copyCanvas(source: HTMLCanvasElement) {
-		const copy = document.createElement("canvas");
+		const copy = document.createElement("canvas")
 
-		copy.width = source.width;
-		copy.height = source.height;
-		copy.getContext("2d")?.drawImage(source, 0, 0);
+		copy.width = source.width
+		copy.height = source.height
+		copy.getContext("2d")?.drawImage(source, 0, 0)
 
-		return copy;
+		return copy
 	}
 
-	const MAX_SCREENSHOT_SIZE = 8192;
+	const MAX_SCREENSHOT_SIZE = 8192
 
 	function screenshotInfo(): ScreenshotInfo | null {
-		if (!spinePlayer) return null;
+		if (!spinePlayer) return null
 
-		const canvas = spinePlayer.canvas;
-		const gl: WebGLRenderingContext = spinePlayer.sceneRenderer.context.gl;
-		const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+		const canvas = spinePlayer.canvas
+		const gl: WebGLRenderingContext = spinePlayer.sceneRenderer.context.gl
+		const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS)
 		const maxSize = Math.min(
 			MAX_SCREENSHOT_SIZE,
 			gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
 			viewport[0],
 			viewport[1],
-		);
+		)
 
-		const view = { width: canvas.width, height: canvas.height };
+		const view = { width: canvas.width, height: canvas.height }
 
 		return {
 			...view,
 			maxSize,
 			full: skeletonShot(maxSize)?.size ?? view,
-		};
+		}
 	}
 
 	// Output size and camera for rendering the visible skeleton (hidden layers left out) at 1 world unit =
 	// 1 pixel, scaled down to maxSize. Null in cutscenes, which span several skeletons and keep the current view.
 	function skeletonShot(maxSize: number) {
-		if (!spinePlayer || cutscene.active.value) return null;
+		if (!spinePlayer || cutscene.active.value) return null
 
-		const offset = new spine.Vector2();
-		const bounds = new spine.Vector2();
+		const offset = new spine.Vector2()
+		const bounds = new spine.Vector2()
 
-		characterBounds(offset, bounds, false, hiddenLayers.value);
-		if (!bounds.x || !bounds.y) return null;
+		characterBounds(offset, bounds, false, hiddenLayers.value)
+		if (!bounds.x || !bounds.y) return null
 
 		// Small margin so a playing animation is not clipped by the next frame's pose.
-		const pad = Math.max(bounds.x, bounds.y) * 0.02;
-		const width = bounds.x + pad * 2;
-		const height = bounds.y + pad * 2;
-		const zoom = Math.max(1, width / maxSize, height / maxSize);
+		const pad = Math.max(bounds.x, bounds.y) * 0.02
+		const width = bounds.x + pad * 2
+		const height = bounds.y + pad * 2
+		const zoom = Math.max(1, width / maxSize, height / maxSize)
 
 		return {
 			size: {
@@ -1557,82 +1562,82 @@ export function usePreview(
 				height: Math.max(1, Math.round(height / zoom)),
 			},
 			view: { x: offset.x + bounds.x / 2, y: offset.y + bounds.y / 2, zoom },
-		};
+		}
 	}
 
 	// Captures the next frame. With a size, that one frame is rendered into a drawing buffer of that size
 	// (the canvas keeps its size on screen). With a view, it uses that camera, else the current view fitted inside.
 	function captureFrame(
-		size: { width: number; height: number } | null,
+		size: { width: number, height: number } | null,
 		transparent: boolean,
 		view: typeof captureCamera = null,
 	) {
 		return new Promise<HTMLCanvasElement>((resolve, reject) => {
-			const player = spinePlayer;
+			const player = spinePlayer
 
-			if (!player) return reject(new Error("No preview loaded"));
+			if (!player) return reject(new Error("No preview loaded"))
 
-			const renderer = player.sceneRenderer;
-			const resize = renderer.resize;
-			const background = player.bg;
+			const renderer = player.sceneRenderer
+			const resize = renderer.resize
+			const background = player.bg
 
 			const restore = () => {
-				renderer.resize = resize;
-				player.bg = background;
-				frameRequest = null;
-				captureCamera = null;
-			};
+				renderer.resize = resize
+				player.bg = background
+				frameRequest = null
+				captureCamera = null
+			}
 
-			captureCamera = view;
+			captureCamera = view
 
 			if (size) {
 				renderer.resize = function (this: any, mode: number) {
-					resize.call(this, mode);
+					resize.call(this, mode)
 
-					const canvas = player.canvas;
+					const canvas = player.canvas
 
-					canvas.width = size.width;
-					canvas.height = size.height;
-					this.context.gl.viewport(0, 0, size.width, size.height);
-					this.camera.setViewport(size.width, size.height);
-					this.camera.update();
-				};
+					canvas.width = size.width
+					canvas.height = size.height
+					this.context.gl.viewport(0, 0, size.width, size.height)
+					this.camera.setViewport(size.width, size.height)
+					this.camera.update()
+				}
 			}
 
-			if (transparent) player.bg = new spine.Color(0, 0, 0, 0);
+			if (transparent) player.bg = new spine.Color(0, 0, 0, 0)
 
 			const timeout = setTimeout(() => {
-				restore();
-				reject(new Error("Timed out waiting for a frame"));
-			}, 2000);
+				restore()
+				reject(new Error("Timed out waiting for a frame"))
+			}, 2000)
 
 			frameRequest = (frame) => {
-				clearTimeout(timeout);
+				clearTimeout(timeout)
 
-				const gl: WebGLRenderingContext = renderer.context.gl;
+				const gl: WebGLRenderingContext = renderer.context.gl
 				const complete =
 					gl.drawingBufferWidth === player.canvas.width &&
-					gl.drawingBufferHeight === player.canvas.height;
+					gl.drawingBufferHeight === player.canvas.height
 
-				restore();
+				restore()
 
-				if (complete) resolve(frame);
-				else reject(new Error("Screenshot size is too large for this GPU"));
-			};
-		});
+				if (complete) resolve(frame)
+				else reject(new Error("Screenshot size is too large for this GPU"))
+			}
+		})
 	}
 
 	function loadImage(url: string) {
 		return new Promise<HTMLImageElement>((resolve, reject) => {
-			const image = new Image();
+			const image = new Image()
 
-			if (/^https?:/.test(url)) image.crossOrigin = "anonymous";
+			if (/^https?:/.test(url)) image.crossOrigin = "anonymous"
 
-			image.onload = () => resolve(image);
+			image.onload = () => resolve(image)
 			image.onerror = () =>
-				reject(new Error("Failed to load background image"));
-			image.src = url;
-		});
+				reject(new Error("Failed to load background image"))
+			image.src = url
+		})
 	}
 
 	function toPng(canvas: HTMLCanvasElement) {
@@ -1642,7 +1647,7 @@ export function usePreview(
 					blob ? resolve(blob) : reject(new Error("Failed to encode PNG")),
 				"image/png",
 			),
-		);
+		)
 	}
 
 	// Full renders the skeleton bounds at 1 world unit = 1 pixel, independent of the window and camera.
@@ -1650,118 +1655,163 @@ export function usePreview(
 	async function takeScreenshot(
 		options: ScreenshotOptions = { mode: "full", transparent: false },
 	) {
-		const info = screenshotInfo();
+		const info = screenshotInfo()
 
-		if (!spinePlayer || !info) throw new Error("No preview loaded");
+		if (!spinePlayer || !info) throw new Error("No preview loaded")
 
 		const clamp = (value = 0) =>
-			Math.max(1, Math.min(Math.round(value), info.maxSize));
-		let frame: HTMLCanvasElement;
+			Math.max(1, Math.min(Math.round(value), info.maxSize))
+		let frame: HTMLCanvasElement
 
 		if (options.mode === "custom") {
 			const size = {
 				width: clamp(options.width),
 				height: clamp(options.height),
-			};
+			}
 
-			frame = await captureFrame(size, options.transparent);
+			frame = await captureFrame(size, options.transparent)
 		} else {
-			const shot = skeletonShot(info.maxSize);
+			const shot = skeletonShot(info.maxSize)
 
 			if (!shot && !cutscene.active.value)
-				throw new Error("Nothing visible to capture");
+				throw new Error("Nothing visible to capture")
 
 			frame = shot
 				? await captureFrame(shot.size, options.transparent, shot.view)
-				: await captureFrame(null, options.transparent);
+				: await captureFrame(null, options.transparent)
 		}
 
-		const background = settings.value?.background;
+		const background = settings.value?.background
 
-		if (options.transparent) return toPng(frame);
+		if (options.transparent) return toPng(frame)
 
 		// The theme background is CSS behind a transparent canvas, so paint it in.
 		if (background?.type === "theme") {
-			const result = document.createElement("canvas");
+			const result = document.createElement("canvas")
 
-			result.width = frame.width;
-			result.height = frame.height;
+			result.width = frame.width
+			result.height = frame.height
 
-			const context = result.getContext("2d")!;
+			const context = result.getContext("2d")!
 
 			context.fillStyle =
 				getComputedStyle(playerContainer.value ?? document.documentElement)
 					.getPropertyValue("--surface-app")
-					.trim() || "#000";
-			context.fillRect(0, 0, result.width, result.height);
-			context.drawImage(frame, 0, 0);
+					.trim() || "#000"
+			context.fillRect(0, 0, result.width, result.height)
+			context.drawImage(frame, 0, 0)
 
-			return toPng(result);
+			return toPng(result)
 		}
 
-		if (background?.type !== "image") return toPng(frame);
+		if (background?.type !== "image") return toPng(frame)
 
 		try {
-			const image = await loadImage(background.path);
+			const image = await loadImage(background.path)
 			// Cover the frame, like the preview background covers the panel.
 			const scale = Math.max(
 				frame.width / image.naturalWidth,
 				frame.height / image.naturalHeight,
-			);
+			)
 
-			const width = image.naturalWidth * scale;
-			const height = image.naturalHeight * scale;
-			const result = document.createElement("canvas");
+			const width = image.naturalWidth * scale
+			const height = image.naturalHeight * scale
+			const result = document.createElement("canvas")
 
-			result.width = frame.width;
-			result.height = frame.height;
+			result.width = frame.width
+			result.height = frame.height
 
-			const context = result.getContext("2d")!;
+			const context = result.getContext("2d")!
 
-			context.imageSmoothingQuality = "high";
+			context.imageSmoothingQuality = "high"
 			context.drawImage(
 				image,
 				(frame.width - width) / 2,
 				(frame.height - height) / 2,
 				width,
 				height,
-			);
-			context.drawImage(frame, 0, 0);
+			)
+			context.drawImage(frame, 0, 0)
 
-			return await toPng(result);
+			return await toPng(result)
 		} catch (error) {
 			logMessage("Screenshot saved without its background", "warning", {
 				Preview: title.value,
 				Error: errorText(error),
-			});
+			})
 
-			return toPng(frame);
+			return toPng(frame)
 		}
 	}
 
 	onUnmounted(() => {
-		destroyPlayer();
-		downloadStore.clear(id);
-	});
+		destroyPlayer()
+		downloadStore.clear(id)
+	})
 
 	return {
-		error,
-		errorInfo,
+		title,
+		source,
+		settings,
+
 		isLoading,
 		loadSteps,
+		error,
+		errorInfo,
 		retry: () => retryCount.value++,
+
+		currentAnimation,
+		allAnimations,
+		globalAnimation,
+		animationSelection,
+		paused,
+		loopAnimation,
+		playbackTime,
+		duration,
+		seek: (event: Event) =>
+			runControl({
+				type: "seek",
+				time: Number((event.target as HTMLInputElement).value),
+			}),
+		restart: () => runControl({ type: "restart" }),
+
+		sequences,
+		activeSequence,
+		playSequence: (sequence: AnimationSequence) =>
+			runControl({ type: "sequence", sequence }),
+		stopSequence: () => runControl({ type: "stopSequence" }),
+
+		resetCamera: () => runControl({ type: "resetCamera" }),
+		fitCharacter: () => runControl({ type: "fit" }),
+		centerCharacter: () => runControl({ type: "center" }),
+
+		skins,
+		skin,
+		layers,
+		highlightedLayer,
+		hiddenLayers,
+
+		takeScreenshot,
+		screenshotInfo,
+
 		cutsceneAvailable: cutscene.available,
 		cutsceneActive: cutscene.active,
 		cutsceneIncomplete: cutscene.incomplete,
+		playGameCutscene: () => runControl({ type: "cutscene" }),
 		gameBackgroundImages: cutscene.backgroundImages,
 		loadingGameImage,
 		selectGameBackgroundImage,
 		isGameBackgroundImageSelected,
-		playGameCutscene: () => runControl({ type: "cutscene" }),
+
 		minigameAvailable: minigame.available,
 		minigameEnabled: minigame.enabled,
 		minigameFever: minigame.fever,
 		minigameFeverAvailable: minigame.feverAvailable,
+
+		isDating: datingInteraction.isDating,
+		datingAvailable: datingInteraction.available,
+		datingEnabled: datingInteraction.enabled,
+		datingAudioLocked: datingInteraction.audioLocked,
 		datingPoseLoadFailed: datingInteraction.poseLoadFailed,
 		datingPoseError: datingInteraction.poseError,
 		datingMarkers: datingInteraction.markers,
@@ -1773,43 +1823,7 @@ export function usePreview(
 		selectDatingTool: datingInteraction.selectTool,
 		datingGauge: datingInteraction.gauge,
 		datingGaugeRange: datingInteraction.gaugeRange,
-		isDating: datingInteraction.isDating,
-		datingAvailable: datingInteraction.available,
-		datingAudioLocked: datingInteraction.audioLocked,
-		datingEnabled: datingInteraction.enabled,
 		showDatingPoints: datingInteraction.showPoints,
 		showDatingAreas: datingInteraction.showAreas,
-		sequences,
-		activeSequence,
-		playSequence: (sequence: AnimationSequence) =>
-			runControl({ type: "sequence", sequence }),
-		stopSequence: () => runControl({ type: "stopSequence" }),
-		title,
-		source,
-		settings,
-		currentAnimation,
-		allAnimations,
-		globalAnimation,
-		paused,
-		loopAnimation,
-		animationSelection,
-		playbackTime,
-		duration,
-		seek: (event: Event) =>
-			runControl({
-				type: "seek",
-				time: Number((event.target as HTMLInputElement).value),
-			}),
-		restart: () => runControl({ type: "restart" }),
-		resetCamera: () => runControl({ type: "resetCamera" }),
-		fitCharacter: () => runControl({ type: "fit" }),
-		centerCharacter: () => runControl({ type: "center" }),
-		takeScreenshot,
-		screenshotInfo,
-		skins,
-		skin,
-		layers,
-		highlightedLayer,
-		hiddenLayers,
-	};
+	}
 }

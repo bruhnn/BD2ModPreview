@@ -1,69 +1,134 @@
-<script
-  setup
-  lang="ts"
->
-import { WifiOff, FileQuestion, ImageOff, FileWarning, CircleAlert, Ellipsis, Scan, Camera, ExternalLink, Flame, GripVertical, PanelRightClose, PanelBottomClose, Play, Pause, Repeat, Hand, Eye, EyeOff, Check, Circle, LoaderCircle, Clapperboard, Images, ChevronDown, ChevronRight, FolderOpen, Focus, Image, Layers, Maximize, Palette, Shirt, Pencil, Plus, RotateCcw, SkipBack, Trash2, X } from "@lucide/vue"
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue"
-import { useI18n } from "vue-i18n"
-import { onClickOutside, useTimeoutFn } from "@vueuse/core"
-import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue"
+<script setup lang="ts">
+import {
+  WifiOff,
+  FileQuestion,
+  ImageOff,
+  FileWarning,
+  CircleAlert,
+  Ellipsis,
+  Scan,
+  Camera,
+  ExternalLink,
+  Flame,
+  GripVertical,
+  PanelRightClose,
+  PanelBottomClose,
+  Play,
+  Pause,
+  Repeat,
+  Hand,
+  Eye,
+  EyeOff,
+  Check,
+  Circle,
+  LoaderCircle,
+  Clapperboard,
+  Images,
+  ChevronDown,
+  ChevronRight,
+  FolderOpen,
+  Focus,
+  Image,
+  Layers,
+  Maximize,
+  Palette,
+  Shirt,
+  Pencil,
+  Plus,
+  RotateCcw,
+  SkipBack,
+  Trash2,
+  X,
+} from "@lucide/vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { onClickOutside, useTimeoutFn } from "@vueuse/core";
+import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue";
 
-import { platform } from "../backends"
+import { platform } from "../backends";
 
-import { usePreviewDrag } from "../composables/usePreviewDrag"
-import { usePreview } from "../composables/usePreview"
-import { useModManagerStore } from "../stores/modManager"
-import { usePreviewerStore } from "../stores/previewer"
-import { useUIStore } from "../stores/ui"
-import { useHistory } from "../composables/useHistory"
-import { errorText, useLogger } from "../composables/useLogger"
+import { usePreviewDrag } from "../composables/usePreviewDrag";
+import { usePreview } from "../composables/usePreview";
+import { useModManagerStore } from "../stores/modManager";
+import { usePreviewerStore } from "../stores/previewer";
+import { useUIStore } from "../stores/ui";
+import { useHistory } from "../composables/useHistory";
+import { errorText, useLogger } from "../composables/useLogger";
 
-import SequenceEditor from "./modals/SequenceEditor.vue"
-import ScreenshotDialog from "./modals/ScreenshotDialog.vue"
-import RecentFolderItem from "./RecentFolderItem.vue"
-import PreviewDownloads from "./PreviewDownloads.vue"
-import SoundMixer from "./SoundMixer.vue"
+import SequenceEditor from "./modals/SequenceEditor.vue";
+import ScreenshotDialog from "./modals/ScreenshotDialog.vue";
+import RecentFolderItem from "./RecentFolderItem.vue";
+import PreviewDownloads from "./PreviewDownloads.vue";
+import SoundMixer from "./SoundMixer.vue";
 
-import type { HistoryItem } from "../types/history"
-import type { AnimationSequence, ScreenshotInfo, ScreenshotOptions } from "../types/spine"
+import type { HistoryItem } from "../types/history";
+import type {
+  AnimationSequence,
+  ScreenshotInfo,
+  ScreenshotOptions,
+} from "../types/spine";
 
-import { fileName, type LoadCause } from "../composables/previewErrors"
+import { fileName, type LoadCause } from "../composables/previewErrors";
 
-const errorIcons = { network: WifiOff, skeletonMissing: FileQuestion, atlasMissing: FileQuestion, textureMissing: ImageOff, textureFailed: ImageOff, unreadable: FileWarning, invalid: FileWarning, unknown: CircleAlert }
-function errorIcon(cause: LoadCause) { return errorIcons[cause] }
-
-const { t } = useI18n()
-
-const props = defineProps<{
-  previewId: string
-  canAddRight: boolean
-  canAddBottom: boolean
-}>()
-
-const previewerStore = usePreviewerStore()
-const uiStore = useUIStore()
-const datingButton = ref<HTMLElement | null>(null)
-const datingTooltip = ref<HTMLElement | null>(null)
-const datingTooltipOpen = ref(false)
-
-const { start: closeDatingTooltip, stop: keepDatingTooltip } = useTimeoutFn(() => {
-  datingTooltipOpen.value = false
-}, 150, { immediate: false })
-
-const { floatingStyles: datingTooltipStyles } = useFloating(datingButton, datingTooltip, {
-  placement: "top-end",
-  strategy: "fixed",
-  middleware: [offset(8), flip(), shift({ padding: 8 })],
-  whileElementsMounted: autoUpdate,
-})
-
-const gameBackground = computed(() => previewerStore.getPreview(props.previewId)?.gameBackground ?? null)
-
-function toggleGameBackground() {
-  settings.value!.background = settings.value!.background.type === 'game' ? { type: 'theme' } : { type: 'game' }
+const errorIcons = {
+  network: WifiOff,
+  skeletonMissing: FileQuestion,
+  atlasMissing: FileQuestion,
+  textureMissing: ImageOff,
+  textureFailed: ImageOff,
+  unreadable: FileWarning,
+  invalid: FileWarning,
+  unknown: CircleAlert,
+};
+function errorIcon(cause: LoadCause) {
+  return errorIcons[cause];
 }
 
-const playerContainer = useTemplateRef("player-container")
+const { t } = useI18n();
+
+const props = defineProps<{
+  previewId: string;
+  canAddRight: boolean;
+  canAddBottom: boolean;
+}>();
+
+const previewerStore = usePreviewerStore();
+const uiStore = useUIStore();
+const datingButton = ref<HTMLElement | null>(null);
+const datingTooltip = ref<HTMLElement | null>(null);
+const datingTooltipOpen = ref(false);
+
+const { start: closeDatingTooltip, stop: keepDatingTooltip } = useTimeoutFn(
+  () => {
+    datingTooltipOpen.value = false;
+  },
+  150,
+  { immediate: false },
+);
+
+const { floatingStyles: datingTooltipStyles } = useFloating(
+  datingButton,
+  datingTooltip,
+  {
+    placement: "top-end",
+    strategy: "fixed",
+    middleware: [offset(8), flip(), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  },
+);
+
+const gameBackground = computed(
+  () => previewerStore.getPreview(props.previewId)?.gameBackground ?? null,
+);
+
+function toggleGameBackground() {
+  settings.value!.background =
+    settings.value!.background.type === "game"
+      ? { type: "theme" }
+      : { type: "game" };
+}
+
+const playerContainer = useTemplateRef("player-container");
 
 const {
   cutsceneAvailable,
@@ -127,513 +192,834 @@ const {
   stopSequence,
   takeScreenshot,
   screenshotInfo,
-} = usePreview(props.previewId, playerContainer)
+} = usePreview(props.previewId, playerContainer);
 
-const { isDragging, dropTarget, startDrag, moveDrag, finishDrag, cancelDrag } = usePreviewDrag(({ row, column, newRow }) => {
-  previewerStore.movePreview(props.previewId, row, column, newRow)
-})
+const { isDragging, dropTarget, startDrag, moveDrag, finishDrag, cancelDrag } =
+  usePreviewDrag(({ row, column, newRow }) => {
+    previewerStore.movePreview(props.previewId, row, column, newRow);
+  });
 
-const modManager = useModManagerStore()
-const { history } = useHistory()
-const { logMessage } = useLogger()
+const modManager = useModManagerStore();
+const { history } = useHistory();
+const { logMessage } = useLogger();
 
-const animationsOpen = ref(false)
-const sequenceEditorOpen = ref(false)
-const editingSequence = ref<number | null>(null)
-const animationButton = ref<HTMLElement | null>(null)
-const animationPopover = ref<HTMLElement | null>(null)
-const datingToolsOpen = ref(false)
-const datingToolsButton = ref<HTMLElement | null>(null)
-const datingToolsPopover = ref<HTMLElement | null>(null)
+const animationsOpen = ref(false);
+const sequenceEditorOpen = ref(false);
+const editingSequence = ref<number | null>(null);
+const animationButton = ref<HTMLElement | null>(null);
+const animationPopover = ref<HTMLElement | null>(null);
+const datingToolsOpen = ref(false);
+const datingToolsButton = ref<HTMLElement | null>(null);
+const datingToolsPopover = ref<HTMLElement | null>(null);
 
 const syncGroup = computed({
   get: () => previewerStore.getPreview(props.previewId)?.syncGroup ?? 0,
   set: (value: number) => {
-    const preview = previewerStore.getPreview(props.previewId)
+    const preview = previewerStore.getPreview(props.previewId);
 
-    if (preview) preview.syncGroup = value || null
+    if (preview) preview.syncGroup = value || null;
   },
-})
+});
 
-const layersOpen = ref(false)
-const layerSearch = ref("")
-const layersButton = ref<HTMLElement | null>(null)
-const layersPopover = ref<HTMLElement | null>(null)
-const contextOpen = ref(false)
-const contextPopover = ref<HTMLElement | null>(null)
-const contextPoint = ref({ getBoundingClientRect: () => new DOMRect() })
-const submenu = ref<"background" | "skin" | null>(null)
-const submenuButton = ref<HTMLElement | null>(null)
-const submenuPopover = ref<HTMLElement | null>(null)
-const colorInput = ref<HTMLInputElement | null>(null)
-const backgroundInput = ref<HTMLInputElement | null>(null)
-const modBackgrounds = ref<[string, string][]>([])
-const backgroundsLoading = ref(false)
-const backgroundsError = ref(false)
-const isOpening = ref(false)
-const recentExpanded = ref(true)
+const layersOpen = ref(false);
+const layerSearch = ref("");
+const layersButton = ref<HTMLElement | null>(null);
+const layersPopover = ref<HTMLElement | null>(null);
+const contextOpen = ref(false);
+const contextPopover = ref<HTMLElement | null>(null);
+const contextPoint = ref({ getBoundingClientRect: () => new DOMRect() });
+const submenu = ref<"background" | "skin" | null>(null);
+const submenuButton = ref<HTMLElement | null>(null);
+const submenuPopover = ref<HTMLElement | null>(null);
+const colorInput = ref<HTMLInputElement | null>(null);
+const backgroundInput = ref<HTMLInputElement | null>(null);
+const modBackgrounds = ref<[string, string][]>([]);
+const backgroundsLoading = ref(false);
+const backgroundsError = ref(false);
+const isOpening = ref(false);
+const recentExpanded = ref(true);
 
-const filteredLayers = computed(() => layers.value.filter(layer =>
-  layer.toLowerCase().includes(layerSearch.value.trim().toLowerCase()),
-))
+const filteredLayers = computed(() =>
+  layers.value.filter((layer) =>
+    layer.toLowerCase().includes(layerSearch.value.trim().toLowerCase()),
+  ),
+);
 
 const managerMod = computed(() => {
-  if (source.value?.type !== "folder") return null
+  if (source.value?.type !== "folder") return null;
 
-  const path = source.value.path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
+  const path = source.value.path
+    .replace(/\\/g, "/")
+    .replace(/\/+$/, "")
+    .toLowerCase();
 
-  return modManager.mods.find(mod => mod.path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() === path) ?? null
-})
+  return (
+    modManager.mods.find(
+      (mod) =>
+        mod.path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() === path,
+    ) ?? null
+  );
+});
 
-const managerDisabled = computed(() => !modManager.connected || !managerMod.value || managerMod.value.errors.length > 0 || modManager.pending.includes(managerMod.value.name))
+const managerDisabled = computed(
+  () =>
+    !modManager.connected ||
+    !managerMod.value ||
+    managerMod.value.errors.length > 0 ||
+    modManager.pending.includes(managerMod.value.name),
+);
 
-const managerHint = computed(() => !modManager.connected ? t("preview.managerDisconnected")
-  : !managerMod.value ? t("preview.managerUnknown")
-    : managerMod.value.errors.length ? t("preview.managerModErrors") : t("preview.managerEnable"))
-const recentFolders = computed(() => history.value.filter(item => item.source.type === "folder").slice(0, 5))
+const managerHint = computed(() =>
+  !modManager.connected
+    ? t("preview.managerDisconnected")
+    : !managerMod.value
+      ? t("preview.managerUnknown")
+      : managerMod.value.errors.length
+        ? t("preview.managerModErrors")
+        : t("preview.managerEnable"),
+);
+const recentFolders = computed(() =>
+  history.value.filter((item) => item.source.type === "folder").slice(0, 5),
+);
 
-const { floatingStyles: animationStyles } = useFloating(animationButton, animationPopover, {
-  placement: "top-end",
-  strategy: "fixed",
-  whileElementsMounted: autoUpdate,
-  middleware: [offset(6), flip(), shift({ padding: 8 })],
-})
+const { floatingStyles: animationStyles } = useFloating(
+  animationButton,
+  animationPopover,
+  {
+    placement: "top-end",
+    strategy: "fixed",
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(6), flip(), shift({ padding: 8 })],
+  },
+);
 
-const { floatingStyles: datingToolsStyles } = useFloating(datingToolsButton, datingToolsPopover, {
-  placement: "top-end",
-  strategy: "fixed",
-  whileElementsMounted: autoUpdate,
-  middleware: [offset(6), flip(), shift({ padding: 8 })],
-})
+const { floatingStyles: datingToolsStyles } = useFloating(
+  datingToolsButton,
+  datingToolsPopover,
+  {
+    placement: "top-end",
+    strategy: "fixed",
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(6), flip(), shift({ padding: 8 })],
+  },
+);
 
-const { floatingStyles: layerStyles } = useFloating(layersButton, layersPopover, {
-  placement: "top-end",
-  strategy: "fixed",
-  whileElementsMounted: autoUpdate,
-  middleware: [offset(6), flip(), shift({ padding: 8 })],
-})
+const { floatingStyles: layerStyles } = useFloating(
+  layersButton,
+  layersPopover,
+  {
+    placement: "top-end",
+    strategy: "fixed",
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(6), flip(), shift({ padding: 8 })],
+  },
+);
 
-const { floatingStyles: submenuStyles } = useFloating(submenuButton, submenuPopover, {
-  placement: "right-start",
-  strategy: "fixed",
-  whileElementsMounted: autoUpdate,
-  middleware: [flip(), shift({ padding: 8 })],
-})
+const { floatingStyles: submenuStyles } = useFloating(
+  submenuButton,
+  submenuPopover,
+  {
+    placement: "right-start",
+    strategy: "fixed",
+    whileElementsMounted: autoUpdate,
+    middleware: [flip(), shift({ padding: 8 })],
+  },
+);
 
-const { floatingStyles: contextStyles } = useFloating(contextPoint, contextPopover, {
-  placement: "bottom-start",
-  strategy: "fixed",
-  whileElementsMounted: autoUpdate,
-  middleware: [flip(), shift({ padding: 8 })],
-})
+const { floatingStyles: contextStyles } = useFloating(
+  contextPoint,
+  contextPopover,
+  {
+    placement: "bottom-start",
+    strategy: "fixed",
+    whileElementsMounted: autoUpdate,
+    middleware: [flip(), shift({ padding: 8 })],
+  },
+);
 
 function openSequence(index: number | null) {
-  editingSequence.value = index
-  animationsOpen.value = false
-  sequenceEditorOpen.value = true
+  editingSequence.value = index;
+  animationsOpen.value = false;
+  sequenceEditorOpen.value = true;
 }
 
 function saveSequence(sequence: AnimationSequence) {
-  if (editingSequence.value === null) sequences.value.push(sequence)
+  if (editingSequence.value === null) sequences.value.push(sequence);
   else {
-    const playing = activeSequence.value === sequences.value[editingSequence.value]
+    const playing =
+      activeSequence.value === sequences.value[editingSequence.value];
 
-    sequences.value[editingSequence.value] = sequence
-    if (playing) playSequence(sequence)
+    sequences.value[editingSequence.value] = sequence;
+    if (playing) playSequence(sequence);
   }
 
-  sequenceEditorOpen.value = false
+  sequenceEditorOpen.value = false;
 }
 
 function deleteSequence(index: number) {
-  if (activeSequence.value === sequences.value[index]) stopSequence()
-  sequences.value.splice(index, 1)
+  if (activeSequence.value === sequences.value[index]) stopSequence();
+  sequences.value.splice(index, 1);
 }
 
-const savingScreenshot = ref(false)
-const screenshotDialog = ref<ScreenshotInfo | null>(null)
+const savingScreenshot = ref(false);
+const screenshotDialog = ref<ScreenshotInfo | null>(null);
 
 function openScreenshotDialog() {
-  if (savingScreenshot.value || !source.value) return
+  if (savingScreenshot.value || !source.value) return;
 
-  screenshotDialog.value = screenshotInfo()
-  if (!screenshotDialog.value) logMessage("Could not take a screenshot, nothing is loaded", "error")
+  screenshotDialog.value = screenshotInfo();
+  if (!screenshotDialog.value)
+    logMessage("Could not take a screenshot, nothing is loaded", "error");
 }
 
 async function saveScreenshot(options: ScreenshotOptions) {
-  screenshotDialog.value = null
-  if (savingScreenshot.value || !source.value) return
+  screenshotDialog.value = null;
+  if (savingScreenshot.value || !source.value) return;
 
-  savingScreenshot.value = true
+  savingScreenshot.value = true;
 
   try {
-    const png = await takeScreenshot(options)
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")
+    const png = await takeScreenshot(options);
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
 
-    const name = (title.value || "preview").replace(/[\\/:*?"<>|]+/g, "_").trim()
+    const name = (title.value || "preview")
+      .replace(/[\\/:*?"<>|]+/g, "_")
+      .trim();
 
     const path = await platform.saveFile(
       `${name}_${stamp}.png`,
       [{ name: "PNG", extensions: ["png"] }],
       new Uint8Array(await png.arrayBuffer()),
-    )
+    );
 
-    if (!path) return
+    if (!path) return;
 
-    logMessage("Screenshot saved", "success", { File: path })
+    logMessage("Screenshot saved", "success", { File: path });
   } catch (error) {
-    logMessage("Could not save the screenshot", "error", { Error: errorText(error) })
+    logMessage("Could not save the screenshot", "error", {
+      Error: errorText(error),
+    });
   } finally {
-    savingScreenshot.value = false
+    savingScreenshot.value = false;
   }
 }
 
 async function copyScreenshot(options: ScreenshotOptions) {
-  screenshotDialog.value = null
-  if (savingScreenshot.value || !source.value) return
+  screenshotDialog.value = null;
+  if (savingScreenshot.value || !source.value) return;
 
-  savingScreenshot.value = true
+  savingScreenshot.value = true;
 
   try {
-    const png = await takeScreenshot(options)
+    const png = await takeScreenshot(options);
 
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
-    logMessage(t("screenshotDialog.copied"), "success")
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    logMessage(t("screenshotDialog.copied"), "success");
   } catch (error) {
-    logMessage("Could not copy the screenshot", "error", { Error: errorText(error) })
+    logMessage("Could not copy the screenshot", "error", {
+      Error: errorText(error),
+    });
   } finally {
-    savingScreenshot.value = false
+    savingScreenshot.value = false;
   }
 }
 
 function openSubmenu(name: "background" | "skin", event: Event) {
-  if (name === "skin" && skins.value.length < 2) return
-  submenuButton.value = event.currentTarget as HTMLElement
-  submenu.value = name
+  if (name === "skin" && skins.value.length < 2) return;
+  submenuButton.value = event.currentTarget as HTMLElement;
+  submenu.value = name;
 }
 
 async function openContext(event: MouseEvent | KeyboardEvent) {
-  if (!source.value) return
+  if (!source.value) return;
 
-  const rect = playerContainer.value!.getBoundingClientRect()
-  const x = event instanceof MouseEvent ? event.clientX : rect.left + rect.width / 2
-  const y = event instanceof MouseEvent ? event.clientY : rect.top + rect.height / 2
+  const rect = playerContainer.value!.getBoundingClientRect();
+  const x =
+    event instanceof MouseEvent ? event.clientX : rect.left + rect.width / 2;
+  const y =
+    event instanceof MouseEvent ? event.clientY : rect.top + rect.height / 2;
 
-  contextPoint.value = { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) }
-  animationsOpen.value = false
-  layersOpen.value = false
-  submenu.value = null
-  contextOpen.value = true
-  await nextTick()
-  contextPopover.value?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus()
+  contextPoint.value = { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) };
+  animationsOpen.value = false;
+  layersOpen.value = false;
+  submenu.value = null;
+  contextOpen.value = true;
+  await nextTick();
+  contextPopover.value
+    ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
+    ?.focus();
 }
 
 function closeContext() {
-  contextOpen.value = false
-  playerContainer.value?.focus()
+  contextOpen.value = false;
+  playerContainer.value?.focus();
 }
 
 function onPreviewKeydown(event: KeyboardEvent) {
-  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
-  if ((event.target as HTMLElement).closest("input, select, textarea, [contenteditable=true]")) return
-  if (!allAnimations.value.length) return
+  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+  if (
+    (event.target as HTMLElement).closest(
+      "input, select, textarea, [contenteditable=true]",
+    )
+  )
+    return;
+  if (!allAnimations.value.length) return;
 
   switch (event.key.toLowerCase()) {
-    case "f": fitCharacter()
-      break
-    case "c": centerCharacter()
-      break
-    case "r": resetCamera()
-      break
+    case "f":
+      fitCharacter();
+      break;
+    case "c":
+      centerCharacter();
+      break;
+    case "r":
+      resetCamera();
+      break;
     case "s":
-      if (!event.shiftKey) return
-      closeContext()
-      openSequence(null)
-      break
-    default: return
+      if (!event.shiftKey) return;
+      closeContext();
+      openSequence(null);
+      break;
+    default:
+      return;
   }
 
-  event.preventDefault()
-  if (contextOpen.value) closeContext()
+  event.preventDefault();
+  if (contextOpen.value) closeContext();
 }
 
 function selectBackground(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
 
-  if (!file) return
+  if (!file) return;
 
-  const reader = new FileReader()
+  const reader = new FileReader();
 
   reader.onload = () => {
-    if (settings.value) settings.value.background = { type: "image", path: reader.result as string }
-  }
+    if (settings.value)
+      settings.value.background = {
+        type: "image",
+        path: reader.result as string,
+      };
+  };
 
-  reader.readAsDataURL(file)
-  input.value = ""
+  reader.readAsDataURL(file);
+  input.value = "";
 }
 
 function changeEnabled(event: Event) {
-  const input = event.target as HTMLInputElement
-  const enabled = input.checked
+  const input = event.target as HTMLInputElement;
+  const enabled = input.checked;
 
-  input.checked = managerMod.value?.enabled ?? false
-  if (managerMod.value && !managerDisabled.value) modManager.setEnabled(managerMod.value, enabled)
+  input.checked = managerMod.value?.enabled ?? false;
+  if (managerMod.value && !managerDisabled.value)
+    modManager.setEnabled(managerMod.value, enabled);
 }
 
 function openRecentFolder(item: HistoryItem) {
-  if (item.source.type !== "folder") return
+  if (item.source.type !== "folder") return;
 
-  const preview = previewerStore.getPreview(props.previewId)
+  const preview = previewerStore.getPreview(props.previewId);
 
-  if (!preview) return
-  preview.title = item.source.path.split(/[\\/]/).filter(Boolean).pop() || item.source.path
-  preview.source = { type: "folder", path: item.source.path }
+  if (!preview) return;
+  preview.title =
+    item.source.path.split(/[\\/]/).filter(Boolean).pop() || item.source.path;
+  preview.source = { type: "folder", path: item.source.path };
 }
 
 function addPreview(direction: "right" | "bottom") {
-  if (previewerStore.previewLimitReached) return
+  if (previewerStore.previewLimitReached) return;
 
-  const current = previewerStore.getPreview(props.previewId)
+  const current = previewerStore.getPreview(props.previewId);
 
-  if (!current) return
+  if (!current) return;
 
-  const position = direction === "right"
-    ? { row: current.pos.row, column: current.pos.column + 1 }
-    : { row: current.pos.row + 1, column: 0 }
+  const position =
+    direction === "right"
+      ? { row: current.pos.row, column: current.pos.column + 1 }
+      : { row: current.pos.row + 1, column: 0 };
 
   for (const preview of previewerStore.previewers) {
     if (direction === "right") {
-      if (preview.pos.row === position.row && preview.pos.column >= position.column) {
-        preview.pos.column++
+      if (
+        preview.pos.row === position.row &&
+        preview.pos.column >= position.column
+      ) {
+        preview.pos.column++;
       }
     } else if (preview.pos.row >= position.row) {
-      preview.pos.row++
+      preview.pos.row++;
     }
   }
 
-  previewerStore.openPreview(t("preview.newPreview"), null, position)
+  previewerStore.openPreview(t("preview.newPreview"), null, position);
 }
 
 async function selectFolder() {
-  if (isOpening.value) return
-  isOpening.value = true
+  if (isOpening.value) return;
+  isOpening.value = true;
 
   try {
-    const path = await platform.pickFolder()
+    const path = await platform.pickFolder();
 
-    if (!path) return
+    if (!path) return;
 
-    const preview = previewerStore.getPreview(props.previewId)
+    const preview = previewerStore.getPreview(props.previewId);
 
-    if (!preview) return
-    preview.title = path.split(/[\\/]/).filter(Boolean).pop() || path
-    preview.source = { type: "folder", path }
+    if (!preview) return;
+    preview.title = path.split(/[\\/]/).filter(Boolean).pop() || path;
+    preview.source = { type: "folder", path };
   } catch (error) {
-    logMessage("Could not open the folder", "error", { Error: errorText(error) })
+    logMessage("Could not open the folder", "error", {
+      Error: errorText(error),
+    });
   } finally {
-    isOpening.value = false
+    isOpening.value = false;
   }
 }
 
-onClickOutside(datingToolsPopover, () => datingToolsOpen.value = false, { ignore: [datingToolsButton] })
+onClickOutside(datingToolsPopover, () => (datingToolsOpen.value = false), {
+  ignore: [datingToolsButton],
+});
 
-onClickOutside(animationPopover, () => animationsOpen.value = false, { ignore: [animationButton] })
+onClickOutside(animationPopover, () => (animationsOpen.value = false), {
+  ignore: [animationButton],
+});
 
-watch(layersOpen, open => { if (!open) highlightedLayer.value = "" })
+watch(layersOpen, (open) => {
+  if (!open) highlightedLayer.value = "";
+});
 
-onClickOutside(layersPopover, () => layersOpen.value = false, { ignore: [layersButton] })
+onClickOutside(layersPopover, () => (layersOpen.value = false), {
+  ignore: [layersButton],
+});
 
-watch([source, contextOpen, submenu], async ([value, open, menu], _previous, onCleanup) => {
-  modBackgrounds.value = []
-  backgroundsError.value = false
-  backgroundsLoading.value = false
-  if (value?.type !== "folder" || !open || menu !== "background") return
+watch(
+  [source, contextOpen, submenu],
+  async ([value, open, menu], _previous, onCleanup) => {
+    modBackgrounds.value = [];
+    backgroundsError.value = false;
+    backgroundsLoading.value = false;
+    if (value?.type !== "folder" || !open || menu !== "background") return;
 
-  let cancelled = false
+    let cancelled = false;
 
-  onCleanup(() => cancelled = true)
-  backgroundsLoading.value = true
+    onCleanup(() => (cancelled = true));
+    backgroundsLoading.value = true;
 
-  try {
-    const images = await platform.getModBackgrounds(value.path)
+    try {
+      const images = await platform.getModBackgrounds(value.path);
 
-    if (!cancelled) modBackgrounds.value = images
-  } catch (error) {
-    if (!cancelled) backgroundsError.value = true
-    logMessage("Could not load the mod backgrounds", "error", { Error: errorText(error) })
-  } finally {
-    if (!cancelled) backgroundsLoading.value = false
-  }
-})
+      if (!cancelled) modBackgrounds.value = images;
+    } catch (error) {
+      if (!cancelled) backgroundsError.value = true;
+      logMessage("Could not load the mod backgrounds", "error", {
+        Error: errorText(error),
+      });
+    } finally {
+      if (!cancelled) backgroundsLoading.value = false;
+    }
+  },
+);
 
-onClickOutside(contextPopover, () => contextOpen.value = false, { ignore: [submenuPopover] })
+onClickOutside(contextPopover, () => (contextOpen.value = false), {
+  ignore: [submenuPopover],
+});
 
 const errorExplanation = computed(() => {
-  const issue = errorInfo.value
+  const issue = errorInfo.value;
 
-  if (!issue) return ''
+  if (!issue) return "";
 
-  const bothMissing = issue.origin === 'online' && ['skeletonMissing', 'atlasMissing', 'textureMissing'].includes(issue.cause)
-    && ['jsDelivr', 'GitHub'].every(source => issue.results.some(result => result.source === source && result.cause === issue.cause && result.file === issue.file))
+  const bothMissing =
+    issue.origin === "online" &&
+    ["skeletonMissing", "atlasMissing", "textureMissing"].includes(
+      issue.cause,
+    ) &&
+    ["jsDelivr", "GitHub"].every((source) =>
+      issue.results.some(
+        (result) =>
+          result.source === source &&
+          result.cause === issue.cause &&
+          result.file === issue.file,
+      ),
+    );
 
-  return t(`loadError.${bothMissing ? 'both' : issue.origin}.${issue.cause}`, { file: issue.file || t('loadError.unspecified') })
-})
+  return t(`loadError.${bothMissing ? "both" : issue.origin}.${issue.cause}`, {
+    file: issue.file || t("loadError.unspecified"),
+  });
+});
 
 const poseErrorMessage = computed(() => {
-  const failure = datingPoseError.value
+  const failure = datingPoseError.value;
 
-  if (!failure) return ''
+  if (!failure) return "";
 
-  const message = t('loadError.pose', { pose: failure.pose, cause: t(`loadError.titles.${failure.issue.cause}`) })
+  const message = t("loadError.pose", {
+    pose: failure.pose,
+    cause: t(`loadError.titles.${failure.issue.cause}`),
+  });
 
-  return failure.issue.origin === 'online' && ['network', 'textureFailed', 'textureMissing'].includes(failure.issue.cause)
-    ? `${message} ${t('loadError.tryAgain')}` : message
-})
+  return failure.issue.origin === "online" &&
+    ["network", "textureFailed", "textureMissing"].includes(failure.issue.cause)
+    ? `${message} ${t("loadError.tryAgain")}`
+    : message;
+});
 </script>
 <template>
-  <ScreenshotDialog v-if="screenshotDialog" :info="screenshotDialog"
-    @close="screenshotDialog = null" @save="saveScreenshot" @copy="copyScreenshot" />
-  <SequenceEditor v-if="sequenceEditorOpen" :animations="allAnimations"
-    :sequence="editingSequence === null ? null : sequences[editingSequence]" @close="sequenceEditorOpen = false"
-    @save="saveSequence" />
-  <div :data-preview-id="props.previewId" class="preview-panel" :class="{
-    dragging: isDragging,
-  }" :style="settings?.background.type === 'image' ? {
-    backgroundImage: `url('${settings.background.path}')`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-  } : { background: settings?.background.type === 'color' ? settings.background.color : 'var(--surface-app)' }">
+  <ScreenshotDialog
+    v-if="screenshotDialog"
+    :info="screenshotDialog"
+    @close="screenshotDialog = null"
+    @save="saveScreenshot"
+    @copy="copyScreenshot"
+  />
+  <SequenceEditor
+    v-if="sequenceEditorOpen"
+    :animations="allAnimations"
+    :sequence="editingSequence === null ? null : sequences[editingSequence]"
+    @close="sequenceEditorOpen = false"
+    @save="saveSequence"
+  />
+  <div
+    :data-preview-id="props.previewId"
+    class="preview-panel"
+    :class="{
+      dragging: isDragging,
+    }"
+    :style="
+      settings?.background.type === 'image'
+        ? {
+            backgroundImage: `url('${settings.background.path}')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }
+        : {
+            background:
+              settings?.background.type === 'color'
+                ? settings.background.color
+                : 'var(--surface-app)',
+          }
+    "
+  >
     <Teleport to="body">
-      <div v-if="isDragging && dropTarget" class="preview-drop-target" :style="{
-        left: dropTarget.left + 'px', top: dropTarget.top + 'px',
-        width: dropTarget.width + 'px', height: dropTarget.height + 'px',
-      }" aria-hidden="true">
+      <div
+        v-if="isDragging && dropTarget"
+        class="preview-drop-target"
+        :style="{
+          left: dropTarget.left + 'px',
+          top: dropTarget.top + 'px',
+          width: dropTarget.width + 'px',
+          height: dropTarget.height + 'px',
+        }"
+        aria-hidden="true"
+      >
         <Plus :size="16" />
       </div>
     </Teleport>
     <div class="preview-titlebar">
       <label v-if="managerMod" class="mod-toggle" :title="managerHint">
-        <input :checked="managerMod?.enabled ?? false" :disabled="managerDisabled" @change="changeEnabled"
-          type="checkbox" :aria-label="managerHint" class="preview-checkbox" />
-        <Check class="checkbox-tick" :size="14" :stroke-width="3" color="var(--text-on-accent)" aria-hidden="true" />
-
+        <input
+          :checked="managerMod?.enabled ?? false"
+          :disabled="managerDisabled"
+          @change="changeEnabled"
+          type="checkbox"
+          :aria-label="managerHint"
+          class="preview-checkbox"
+        />
+        <Check
+          class="checkbox-tick"
+          :size="14"
+          :stroke-width="3"
+          color="var(--text-on-accent)"
+          aria-hidden="true"
+        />
       </label>
-      <span v-if="managerMod && modManager.errors[managerMod.name]" class="mod-error" role="alert"
-        :title="modManager.errors[managerMod.name]">{{ modManager.errors[managerMod.name] }}</span>
+      <span
+        v-if="managerMod && modManager.errors[managerMod.name]"
+        class="mod-error"
+        role="alert"
+        :title="modManager.errors[managerMod.name]"
+        >{{ modManager.errors[managerMod.name] }}</span
+      >
       <span :title="title" class="preview-name">{{ title }}</span>
-      <div class="preview-sync-groups" role="group" :aria-label="t('preview.syncGroups')">
-        <button v-for="group in [1, 2, 3]" :key="group" type="button" class="preview-titlebar-action"
-          :aria-pressed="previewerStore.getPreview(props.previewId)?.syncGroup === group"
-          :title="t('preview.syncGroup', { group })" :aria-label="t('preview.syncGroup', { group })"
-          @click="previewerStore.toggleSyncGroup(props.previewId, group)">{{ group }}</button>
+      <div
+        class="preview-sync-groups"
+        role="group"
+        :aria-label="t('preview.syncGroups')"
+      >
+        <button
+          v-for="group in [1, 2, 3]"
+          :key="group"
+          type="button"
+          class="preview-titlebar-action"
+          :aria-pressed="
+            previewerStore.getPreview(props.previewId)?.syncGroup === group
+          "
+          :title="t('preview.syncGroup', { group })"
+          :aria-label="t('preview.syncGroup', { group })"
+          @click="previewerStore.toggleSyncGroup(props.previewId, group)"
+        >
+          {{ group }}
+        </button>
       </div>
-      <select v-model.number="syncGroup" class="preview-sync-select" :aria-label="t('preview.syncGroups')"
-        :title="t('preview.syncGroups')">
-        <option :value="0">{{ t('preview.none') }}</option>
-        <option v-for="group in [1, 2, 3]" :key="group" :value="group">{{ group }}</option>
+      <select
+        v-model.number="syncGroup"
+        class="preview-sync-select"
+        :aria-label="t('preview.syncGroups')"
+        :title="t('preview.syncGroups')"
+      >
+        <option :value="0">{{ t("preview.none") }}</option>
+        <option v-for="group in [1, 2, 3]" :key="group" :value="group">
+          {{ group }}
+        </option>
       </select>
-      <button v-if="canAddRight" :disabled="previewerStore.previewLimitReached" type="button"
-        :title="t('preview.addRight')" :aria-label="t('preview.addRight')" class="preview-titlebar-action"
-        @click="addPreview('right')">
+      <button
+        v-if="canAddRight"
+        :disabled="previewerStore.previewLimitReached"
+        type="button"
+        :title="t('preview.addRight')"
+        :aria-label="t('preview.addRight')"
+        class="preview-titlebar-action"
+        @click="addPreview('right')"
+      >
         <PanelRightClose :size="16" aria-hidden="true" />
       </button>
-      <button v-if="canAddBottom" :disabled="previewerStore.previewLimitReached" type="button"
-        :title="t('preview.addBottom')" :aria-label="t('preview.addBottom')" class="preview-titlebar-action"
-        @click="addPreview('bottom')">
+      <button
+        v-if="canAddBottom"
+        :disabled="previewerStore.previewLimitReached"
+        type="button"
+        :title="t('preview.addBottom')"
+        :aria-label="t('preview.addBottom')"
+        class="preview-titlebar-action"
+        @click="addPreview('bottom')"
+      >
         <PanelBottomClose :size="16" aria-hidden="true" />
       </button>
-      <button type="button" :title="t('preview.dragMove')" :aria-label="t('preview.rearrange')"
-        class="preview-titlebar-action preview-grip" @pointerdown="startDrag" @pointermove="moveDrag"
-        @pointerup="finishDrag" @pointercancel="cancelDrag" @lostpointercapture="cancelDrag" @keydown.esc="cancelDrag">
+      <button
+        type="button"
+        :title="t('preview.dragMove')"
+        :aria-label="t('preview.rearrange')"
+        class="preview-titlebar-action preview-grip"
+        @pointerdown="startDrag"
+        @pointermove="moveDrag"
+        @pointerup="finishDrag"
+        @pointercancel="cancelDrag"
+        @lostpointercapture="cancelDrag"
+        @keydown.esc="cancelDrag"
+      >
         <GripVertical :size="16" aria-hidden="true" />
       </button>
-      <button type="button" :title="t('preview.closePreview')" :aria-label="t('preview.closePreview')"
-        class="preview-close-button preview-close-button-small" @click="previewerStore.closePreview(props.previewId)">
+      <button
+        type="button"
+        :title="t('preview.closePreview')"
+        :aria-label="t('preview.closePreview')"
+        class="preview-close-button preview-close-button-small"
+        @click="previewerStore.closePreview(props.previewId)"
+      >
         <X :size="16" aria-hidden="true" />
       </button>
     </div>
     <div v-if="!source" class="empty-preview">
       <div class="empty-content">
         <div class="empty-header">
-          <h3 class="empty-title">{{ t('preview.chooseFolder') }}</h3>
-          <button type="button" :disabled="isOpening" @click="selectFolder" class="open-folder">
-            <FolderOpen :size="16" aria-hidden="true" />{{ t('preview.openFolder') }}
+          <h3 class="empty-title">{{ t("preview.chooseFolder") }}</h3>
+          <button
+            type="button"
+            :disabled="isOpening"
+            @click="selectFolder"
+            class="open-folder"
+          >
+            <FolderOpen :size="16" aria-hidden="true" />{{
+              t("preview.openFolder")
+            }}
           </button>
         </div>
         <div v-if="recentFolders.length" class="recent-section">
-          <button type="button" class="recent-toggle" :aria-expanded="recentExpanded"
-            :aria-controls="'recent-folders-' + props.previewId" @click="recentExpanded = !recentExpanded">
-            <ChevronDown :size="16" :class="{ collapsed: !recentExpanded }" aria-hidden="true" />
-            {{ t('preview.recentFolders') }}
+          <button
+            type="button"
+            class="recent-toggle"
+            :aria-expanded="recentExpanded"
+            :aria-controls="'recent-folders-' + props.previewId"
+            @click="recentExpanded = !recentExpanded"
+          >
+            <ChevronDown
+              :size="16"
+              :class="{ collapsed: !recentExpanded }"
+              aria-hidden="true"
+            />
+            {{ t("preview.recentFolders") }}
             <span class="recent-count">{{ recentFolders.length }}</span>
           </button>
-          <div v-show="recentExpanded" :id="'recent-folders-' + props.previewId" class="recent-list">
-            <RecentFolderItem v-for="item in recentFolders" :key="item.id" :folder-history="item"
-              @clicked="openRecentFolder" />
+          <div
+            v-show="recentExpanded"
+            :id="'recent-folders-' + props.previewId"
+            class="recent-list"
+          >
+            <RecentFolderItem
+              v-for="item in recentFolders"
+              :key="item.id"
+              :folder-history="item"
+              @clicked="openRecentFolder"
+            />
           </div>
         </div>
       </div>
     </div>
-    <p v-if="cutsceneActive && cutsceneIncomplete" class="cutscene-warning" role="status">
-      {{ t('preview.cutsceneIncomplete') }}
+    <p
+      v-if="cutsceneActive && cutsceneIncomplete"
+      class="cutscene-warning"
+      role="status"
+    >
+      {{ t("preview.cutsceneIncomplete") }}
     </p>
     <div v-if="source && error && errorInfo" class="preview-error" role="alert">
-      <component :is="errorIcon(errorInfo.cause)" :size="20" class="error-icon" aria-hidden="true" />
+      <component
+        :is="errorIcon(errorInfo.cause)"
+        :size="20"
+        class="error-icon"
+        aria-hidden="true"
+      />
       <p class="error-title">{{ t(`loadError.titles.${errorInfo.cause}`) }}</p>
       <p class="error-details">{{ errorExplanation }}</p>
-      <button class="error-button" @click="retry">{{ t('common.retry') }}</button>
+      <button class="error-button" @click="retry">
+        {{ t("common.retry") }}
+      </button>
       <details :key="error" class="load-error-details">
-        <summary>{{ t('loadError.details') }}</summary>
-        <p v-if="source.type === 'folder'">{{ t('loadError.folderName') }}: {{ fileName(source.path) }}</p>
-        <p>{{ t('loadError.file') }}: {{ errorInfo.file || t('loadError.unspecified') }}</p>
+        <summary>{{ t("loadError.details") }}</summary>
+        <p v-if="source.type === 'folder'">
+          {{ t("loadError.folderName") }}: {{ fileName(source.path) }}
+        </p>
+        <p>
+          {{ t("loadError.file") }}:
+          {{ errorInfo.file || t("loadError.unspecified") }}
+        </p>
         <p v-for="(result, index) in errorInfo.results" :key="index">
-          {{ result.source === 'folder' || result.source === 'online' ? t(`loadError.${result.source}Label`) :
-            result.source }}:
+          {{
+            result.source === "folder" || result.source === "online"
+              ? t(`loadError.${result.source}Label`)
+              : result.source
+          }}:
           {{ t(`loadError.titles.${result.cause}`) }}
-          ({{ t('loadError.code') }}: {{ result.code || t('loadError.unavailable') }})
-          <template v-if="result.file && result.file !== errorInfo.file"> — {{ result.file }}</template>
+          ({{ t("loadError.code") }}:
+          {{ result.code || t("loadError.unavailable") }})
+          <template v-if="result.file && result.file !== errorInfo.file">
+            — {{ result.file }}</template
+          >
         </p>
       </details>
     </div>
     <div v-show="source && !error" class="preview-stage">
-      <div ref="player-container" :id="`player-container-${props.previewId}`" tabindex="0" class="player-container"
-        @contextmenu.prevent="openContext" @pointerdown.capture="playerContainer?.focus()" @keydown="onPreviewKeydown"
-        @keydown.shift.f10.prevent="openContext" />
+      <div
+        ref="player-container"
+        :id="`player-container-${props.previewId}`"
+        tabindex="0"
+        class="player-container"
+        @contextmenu.prevent="openContext"
+        @pointerdown.capture="playerContainer?.focus()"
+        @keydown="onPreviewKeydown"
+        @keydown.shift.f10.prevent="openContext"
+      />
       <PreviewDownloads :preview-id="props.previewId" />
-      <div v-if="source && isLoading && !error" role="status" class="load-steps">
+      <div
+        v-if="source && isLoading && !error"
+        role="status"
+        class="load-steps"
+      >
         <ul>
-          <li v-for="step in loadSteps" :key="step.key" :class="`load-step-${step.state}`">
+          <li
+            v-for="step in loadSteps"
+            :key="step.key"
+            :class="`load-step-${step.state}`"
+          >
             <Check v-if="step.state === 'done'" :size="14" />
             <X v-else-if="step.state === 'error'" :size="14" />
-            <LoaderCircle v-else-if="step.state === 'loading'" :size="14" class="load-step-spin" />
+            <LoaderCircle
+              v-else-if="step.state === 'loading'"
+              :size="14"
+              class="load-step-spin"
+            />
             <Circle v-else :size="14" />
-            <span>{{ step.key === 'textures'
-            ? (step.total ? t('preview.loadSteps.textureCount', { loaded: step.loaded, total: step.total }) :
-              t('preview.loadSteps.textures'))
-            : step.name }}</span>
+            <span>{{
+              step.key === "textures"
+                ? step.total
+                  ? t("preview.loadSteps.textureCount", {
+                      loaded: step.loaded,
+                      total: step.total,
+                    })
+                  : t("preview.loadSteps.textures")
+                : step.name
+            }}</span>
           </li>
         </ul>
       </div>
-      <TransitionGroup v-if="datingEnabled && !isLoading" name="dating-point-fade" tag="div" class="dating-markers"
-        aria-hidden="true">
-        <div v-for="marker in datingMarkers" :key="marker.key" class="dating-point-layer"
-          :style="{ color: marker.drag ? uiStore.datingPointStyle.dragColor : uiStore.datingPointStyle.clickColor }">
+      <TransitionGroup
+        v-if="datingEnabled && !isLoading"
+        name="dating-point-fade"
+        tag="div"
+        class="dating-markers"
+        aria-hidden="true"
+      >
+        <div
+          v-for="marker in datingMarkers"
+          :key="marker.key"
+          class="dating-point-layer"
+          :style="{
+            color: marker.drag
+              ? uiStore.datingPointStyle.dragColor
+              : uiStore.datingPointStyle.clickColor,
+          }"
+        >
           <div v-if="showDatingAreas" class="dating-area" :style="marker.box" />
-          <div v-if="showDatingPoints" class="dating-marker"
-            :class="{ pressed: marker.pressed, dragging: marker.dragging, hovered: marker.hovered }"
-            :style="{ left: `${marker.x}px`, top: `${marker.y}px` }">
-            <div class="dating-marker-motion" :style="{ transform: `translate(${marker.dx}px, ${marker.dy}px)` }">
-              <div class="dating-marker-scale" :style="{ transform: `scale(${uiStore.datingPointStyle.size / 100})` }">
+          <div
+            v-if="showDatingPoints"
+            class="dating-marker"
+            :class="{
+              pressed: marker.pressed,
+              dragging: marker.dragging,
+              hovered: marker.hovered,
+            }"
+            :style="{ left: `${marker.x}px`, top: `${marker.y}px` }"
+          >
+            <div
+              class="dating-marker-motion"
+              :style="{
+                transform: `translate(${marker.dx}px, ${marker.dy}px)`,
+              }"
+            >
+              <div
+                class="dating-marker-scale"
+                :style="{
+                  transform: `scale(${uiStore.datingPointStyle.size / 100})`,
+                }"
+              >
                 <span class="dating-marker-ring" />
-                <span class="dating-marker-dot-position"><span :key="marker.pop" class="dating-marker-dot"
-                    :class="{ pop: !!marker.pop }" /></span>
-                <span v-for="time in marker.ripples" :key="time" class="dating-marker-ripple" />
+                <span class="dating-marker-dot-position"
+                  ><span
+                    :key="marker.pop"
+                    class="dating-marker-dot"
+                    :class="{ pop: !!marker.pop }"
+                /></span>
+                <span
+                  v-for="time in marker.ripples"
+                  :key="time"
+                  class="dating-marker-ripple"
+                />
                 <template v-if="marker.drag">
-                  <span v-for="rotation in [0, 90, 180, 270]" :key="rotation" class="dating-marker-arrow-axis"
-                    :style="{ transform: `rotate(${rotation}deg)` }">
+                  <span
+                    v-for="rotation in [0, 90, 180, 270]"
+                    :key="rotation"
+                    class="dating-marker-arrow-axis"
+                    :style="{ transform: `rotate(${rotation}deg)` }"
+                  >
                     <span class="dating-marker-arrow-gap">
-                      <ChevronRight class="dating-marker-arrow" :size="18" :stroke-width="1.8" aria-hidden="true" />
+                      <ChevronRight
+                        class="dating-marker-arrow"
+                        :size="18"
+                        :stroke-width="1.8"
+                        aria-hidden="true"
+                      />
                     </span>
                   </span>
                 </template>
@@ -642,282 +1028,725 @@ const poseErrorMessage = computed(() => {
           </div>
         </div>
       </TransitionGroup>
-      <div v-if="datingPoseLoadFailed && datingPoseError" :key="datingPoseError.attempt" class="dating-pose-error"
-        role="alert">
-        <component :is="errorIcon(datingPoseError.issue.cause)" :size="16" class="error-icon" aria-hidden="true" />
+      <div
+        v-if="datingPoseLoadFailed && datingPoseError"
+        :key="datingPoseError.attempt"
+        class="dating-pose-error"
+        role="alert"
+      >
+        <component
+          :is="errorIcon(datingPoseError.issue.cause)"
+          :size="16"
+          class="error-icon"
+          aria-hidden="true"
+        />
         <span>{{ poseErrorMessage }}</span>
-        <button type="button" :aria-label="t('preview.close')" @click="datingPoseLoadFailed = false">
+        <button
+          type="button"
+          :aria-label="t('preview.close')"
+          @click="datingPoseLoadFailed = false"
+        >
           <X :size="16" />
         </button>
       </div>
     </div>
-    <div v-if="datingEnabled && datingGaugeRange" class="dating-gauge" :aria-label="t('preview.datingGauge')">
+    <div
+      v-if="datingEnabled && datingGaugeRange"
+      class="dating-gauge"
+      :aria-label="t('preview.datingGauge')"
+    >
       <span>{{ datingGaugeRange.y }}</span>
-      <progress :value="datingGauge - datingGaugeRange.x" :max="datingGaugeRange.y - datingGaugeRange.x" />
+      <progress
+        :value="datingGauge - datingGaugeRange.x"
+        :max="datingGaugeRange.y - datingGaugeRange.x"
+      />
       <span>{{ Math.round(datingGauge) }}</span>
     </div>
-    <input v-if="settings" ref="colorInput" type="color" hidden
-      :value="settings.background.type === 'color' ? settings.background.color : '#000000'"
-      @input="settings.background = { type: 'color', color: ($event.target as HTMLInputElement).value }" />
-    <input ref="backgroundInput" type="file" accept="image/*" hidden @change="selectBackground" />
+    <input
+      v-if="settings"
+      ref="colorInput"
+      type="color"
+      hidden
+      :value="
+        settings.background.type === 'color'
+          ? settings.background.color
+          : '#000000'
+      "
+      @input="
+        settings.background = {
+          type: 'color',
+          color: ($event.target as HTMLInputElement).value,
+        }
+      "
+    />
+    <input
+      ref="backgroundInput"
+      type="file"
+      accept="image/*"
+      hidden
+      @change="selectBackground"
+    />
     <Teleport to="body">
-      <div v-if="contextOpen && settings" ref="contextPopover" :style="contextStyles" class="preview-context"
-        role="menu" :aria-label="t('preview.options')" @contextmenu.prevent @keydown="onPreviewKeydown"
-        @keydown.esc.stop="closeContext">
-        <button type="button" role="menuitem" :disabled="!layers.length" @mouseenter="submenu = null"
-          @click="fitCharacter(); closeContext()" aria-keyshortcuts="F">
-          <Maximize :size="16" /><span>{{ t('preview.fit') }}</span><kbd>F</kbd>
+      <div
+        v-if="contextOpen && settings"
+        ref="contextPopover"
+        :style="contextStyles"
+        class="preview-context"
+        role="menu"
+        :aria-label="t('preview.options')"
+        @contextmenu.prevent
+        @keydown="onPreviewKeydown"
+        @keydown.esc.stop="closeContext"
+      >
+        <button
+          type="button"
+          role="menuitem"
+          :disabled="!layers.length"
+          @mouseenter="submenu = null"
+          @click="
+            fitCharacter();
+            closeContext();
+          "
+          aria-keyshortcuts="F"
+        >
+          <Maximize :size="16" /><span>{{ t("preview.fit") }}</span
+          ><kbd>F</kbd>
         </button>
-        <button type="button" role="menuitem" :disabled="!layers.length" @mouseenter="submenu = null"
-          @click="centerCharacter(); closeContext()" aria-keyshortcuts="C">
-          <Focus :size="16" /><span>{{ t('preview.center') }}</span><kbd>C</kbd>
+        <button
+          type="button"
+          role="menuitem"
+          :disabled="!layers.length"
+          @mouseenter="submenu = null"
+          @click="
+            centerCharacter();
+            closeContext();
+          "
+          aria-keyshortcuts="C"
+        >
+          <Focus :size="16" /><span>{{ t("preview.center") }}</span
+          ><kbd>C</kbd>
         </button>
-        <button type="button" role="menuitem" :disabled="!layers.length" @mouseenter="submenu = null"
-          @click="resetCamera(); closeContext()" aria-keyshortcuts="R">
-          <RotateCcw :size="16" /><span>{{ t('preview.resetCamera') }}</span><kbd>R</kbd>
+        <button
+          type="button"
+          role="menuitem"
+          :disabled="!layers.length"
+          @mouseenter="submenu = null"
+          @click="
+            resetCamera();
+            closeContext();
+          "
+          aria-keyshortcuts="R"
+        >
+          <RotateCcw :size="16" /><span>{{ t("preview.resetCamera") }}</span
+          ><kbd>R</kbd>
         </button>
-        <button type="button" role="menuitem" :disabled="isLoading || savingScreenshot" @mouseenter="submenu = null"
-          @click="closeContext(); openScreenshotDialog()">
-          <Camera :size="16" /><span>{{ t('preview.saveScreenshot') }}</span>
+        <button
+          type="button"
+          role="menuitem"
+          :disabled="isLoading || savingScreenshot"
+          @mouseenter="submenu = null"
+          @click="
+            closeContext();
+            openScreenshotDialog();
+          "
+        >
+          <Camera :size="16" /><span>{{ t("preview.saveScreenshot") }}</span>
         </button>
-
 
         <template v-if="minigameAvailable">
-          <button type="button" role="menuitemcheckbox" :aria-checked="minigameEnabled" @mouseenter="submenu = null"
-            @click="minigameEnabled = !minigameEnabled; closeContext()">
-            <Hand :size="16" /><span>{{ t('preview.minigameInteractions') }}</span>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            :aria-checked="minigameEnabled"
+            @mouseenter="submenu = null"
+            @click="
+              minigameEnabled = !minigameEnabled;
+              closeContext();
+            "
+          >
+            <Hand :size="16" /><span>{{
+              t("preview.minigameInteractions")
+            }}</span>
             <Check v-if="minigameEnabled" :size="16" />
           </button>
           <template v-if="minigameEnabled">
-            <button type="button" role="menuitemcheckbox" :aria-checked="minigameFever"
-              :disabled="!minigameFeverAvailable" @mouseenter="submenu = null"
-              @click="minigameFever = !minigameFever; closeContext()">
-              <Flame :size="16" /><span>{{ t('preview.minigameFever') }}</span>
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              :aria-checked="minigameFever"
+              :disabled="!minigameFeverAvailable"
+              @mouseenter="submenu = null"
+              @click="
+                minigameFever = !minigameFever;
+                closeContext();
+              "
+            >
+              <Flame :size="16" /><span>{{ t("preview.minigameFever") }}</span>
               <Check v-if="minigameFever" :size="16" />
             </button>
           </template>
           <div class="context-separator" />
         </template>
         <template v-if="isDating">
-          <button type="button" role="menuitemcheckbox" :aria-checked="datingEnabled" @mouseenter="submenu = null"
-            :disabled="!datingAvailable" @click="stopSequence(); datingEnabled = !datingEnabled; closeContext()">
-            <Hand :size="16" /><span>{{ t('preview.datingInteractions') }}</span>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            :aria-checked="datingEnabled"
+            @mouseenter="submenu = null"
+            :disabled="!datingAvailable"
+            @click="
+              stopSequence();
+              datingEnabled = !datingEnabled;
+              closeContext();
+            "
+          >
+            <Hand :size="16" /><span>{{
+              t("preview.datingInteractions")
+            }}</span>
             <Check v-if="datingEnabled" :size="16" />
           </button>
-          <button type="button" role="menuitemcheckbox" :aria-checked="showDatingPoints" :disabled="!datingEnabled"
-            @mouseenter="submenu = null" @click="showDatingPoints = !showDatingPoints; closeContext()">
-            <Eye :size="16" /><span>{{ t('preview.showInteractionPoints') }}</span>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            :aria-checked="showDatingPoints"
+            :disabled="!datingEnabled"
+            @mouseenter="submenu = null"
+            @click="
+              showDatingPoints = !showDatingPoints;
+              closeContext();
+            "
+          >
+            <Eye :size="16" /><span>{{
+              t("preview.showInteractionPoints")
+            }}</span>
             <Check v-if="showDatingPoints" :size="16" />
           </button>
-          <button type="button" role="menuitemcheckbox" :aria-checked="showDatingAreas" :disabled="!datingEnabled"
-            @mouseenter="submenu = null" @click="showDatingAreas = !showDatingAreas; closeContext()">
-            <Eye :size="16" /><span>{{ t('preview.showInteractionAreas') }}</span>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            :aria-checked="showDatingAreas"
+            :disabled="!datingEnabled"
+            @mouseenter="submenu = null"
+            @click="
+              showDatingAreas = !showDatingAreas;
+              closeContext();
+            "
+          >
+            <Eye :size="16" /><span>{{
+              t("preview.showInteractionAreas")
+            }}</span>
             <Check v-if="showDatingAreas" :size="16" />
           </button>
           <template v-if="datingEnabled && datingTools.length > 1">
             <div class="context-separator" />
-            <button v-for="item in datingTools" :key="item.id" type="button" role="menuitemradio"
-              :aria-checked="datingTool === item.id" @click="selectDatingTool(item.id)">
-              <Hand :size="16" /><span>{{ item.id === 0 ? t('preview.noTool') : t('preview.datingTool', { id: item.id })
-                }}{{ item.skin ? ' (' + item.skin + ')' : '' }}</span>
+            <button
+              v-for="item in datingTools"
+              :key="item.id"
+              type="button"
+              role="menuitemradio"
+              :aria-checked="datingTool === item.id"
+              @click="selectDatingTool(item.id)"
+            >
+              <Hand :size="16" /><span
+                >{{
+                  item.id === 0
+                    ? t("preview.noTool")
+                    : t("preview.datingTool", { id: item.id })
+                }}{{ item.skin ? " (" + item.skin + ")" : "" }}</span
+              >
               <Check v-if="datingTool === item.id" :size="16" />
             </button>
           </template>
         </template>
-        <button type="button" role="menuitem" :disabled="skins.length < 2"
-          :aria-haspopup="skins.length > 1 ? 'menu' : undefined" :aria-expanded="submenu === 'skin'"
-          @mouseenter="openSubmenu('skin', $event)" @click="openSubmenu('skin', $event)">
-          <Shirt :size="16" /><span>{{ skins.length > 1 ? t('preview.skin') : t('preview.skin') + ": " + (skins[0] ||
-            t('preview.none')) }}</span>
+        <button
+          type="button"
+          role="menuitem"
+          :disabled="skins.length < 2"
+          :aria-haspopup="skins.length > 1 ? 'menu' : undefined"
+          :aria-expanded="submenu === 'skin'"
+          @mouseenter="openSubmenu('skin', $event)"
+          @click="openSubmenu('skin', $event)"
+        >
+          <Shirt :size="16" /><span>{{
+            skins.length > 1
+              ? t("preview.skin")
+              : t("preview.skin") + ": " + (skins[0] || t("preview.none"))
+          }}</span>
           <ChevronRight v-if="skins.length > 1" :size="16" />
         </button>
-        <button type="button" role="menuitem" aria-haspopup="menu" :aria-expanded="submenu === 'background'"
-          @mouseenter="openSubmenu('background', $event)" @click="openSubmenu('background', $event)">
-          <Image :size="16" /><span>{{ t('preview.background') }}</span>
+        <button
+          type="button"
+          role="menuitem"
+          aria-haspopup="menu"
+          :aria-expanded="submenu === 'background'"
+          @mouseenter="openSubmenu('background', $event)"
+          @click="openSubmenu('background', $event)"
+        >
+          <Image :size="16" /><span>{{ t("preview.background") }}</span>
           <ChevronRight :size="16" />
         </button>
         <div class="context-separator" />
-        <button type="button" role="menuitem" :disabled="!allAnimations.length" @mouseenter="submenu = null"
-          @click="closeContext(); openSequence(null)" aria-keyshortcuts="Shift+S">
-          <Plus :size="16" /><span>{{ t('preview.createSequence') }}</span><kbd>Shift+S</kbd>
+        <button
+          type="button"
+          role="menuitem"
+          :disabled="!allAnimations.length"
+          @mouseenter="submenu = null"
+          @click="
+            closeContext();
+            openSequence(null);
+          "
+          aria-keyshortcuts="Shift+S"
+        >
+          <Plus :size="16" /><span>{{ t("preview.createSequence") }}</span
+          ><kbd>Shift+S</kbd>
         </button>
       </div>
-      <div v-if="contextOpen && submenu && settings" ref="submenuPopover" :style="submenuStyles" class="preview-context"
-        role="menu" :aria-label="submenu === 'background' ? t('preview.background') : t('preview.skin')"
-        @contextmenu.prevent @keydown="onPreviewKeydown" @keydown.esc.stop="closeContext">
+      <div
+        v-if="contextOpen && submenu && settings"
+        ref="submenuPopover"
+        :style="submenuStyles"
+        class="preview-context"
+        role="menu"
+        :aria-label="
+          submenu === 'background' ? t('preview.background') : t('preview.skin')
+        "
+        @contextmenu.prevent
+        @keydown="onPreviewKeydown"
+        @keydown.esc.stop="closeContext"
+      >
         <template v-if="submenu === 'background'">
-          <button type="button" role="menuitem" @click="colorInput?.click(); closeContext()">
-            <Palette :size="16" /><span>{{ t('preview.selectColor') }}</span>
+          <button
+            type="button"
+            role="menuitem"
+            @click="
+              colorInput?.click();
+              closeContext();
+            "
+          >
+            <Palette :size="16" /><span>{{ t("preview.selectColor") }}</span>
           </button>
-          <button type="button" role="menuitem" @click="backgroundInput?.click(); closeContext()">
-            <Image :size="16" /><span>{{ t('preview.selectImage') }}</span>
+          <button
+            type="button"
+            role="menuitem"
+            @click="
+              backgroundInput?.click();
+              closeContext();
+            "
+          >
+            <Image :size="16" /><span>{{ t("preview.selectImage") }}</span>
           </button>
-          <button type="button" role="menuitem" @click="uiStore.openBackgrounds(props.previewId); closeContext()">
-            <Images :size="16" /><span>{{ t('backgroundsPanel.open') }}</span>
+          <button
+            type="button"
+            role="menuitem"
+            @click="
+              uiStore.openBackgrounds(props.previewId);
+              closeContext();
+            "
+          >
+            <Images :size="16" /><span>{{ t("backgroundsPanel.open") }}</span>
           </button>
-          <button type="button" role="menuitem" @click="settings.background = { type: 'theme' }; closeContext()">
-            <RotateCcw :size="16" /><span>{{ t('preview.resetBackground') }}</span>
+          <button
+            type="button"
+            role="menuitem"
+            @click="
+              settings.background = { type: 'theme' };
+              closeContext();
+            "
+          >
+            <RotateCcw :size="16" /><span>{{
+              t("preview.resetBackground")
+            }}</span>
           </button>
-          <button v-if="gameBackground" type="button" role="menuitemradio" :aria-checked="settings.background.type === 'game'"
+          <button
+            v-if="gameBackground"
+            type="button"
+            role="menuitemradio"
+            :aria-checked="settings.background.type === 'game'"
             :title="t('preview.gameBackgroundHint')"
-            @click="toggleGameBackground(); closeContext()">
-            <Clapperboard :size="16" /><span>{{ t('preview.gameBackground') }}</span>
+            @click="
+              toggleGameBackground();
+              closeContext();
+            "
+          >
+            <Clapperboard :size="16" /><span>{{
+              t("preview.gameBackground")
+            }}</span>
             <Check v-if="settings.background.type === 'game'" :size="16" />
           </button>
           <template v-if="gameBackgroundImages.length">
             <div class="context-separator" />
-            <p class="background-heading">{{ t('preview.gameBackgroundImages') }}</p>
-            <button v-for="image in gameBackgroundImages" :key="image.hash" type="button" role="menuitemradio"
-              :aria-checked="isGameBackgroundImageSelected(image.hash)" :aria-busy="loadingGameImage === image.hash"
-              :disabled="!!loadingGameImage" :title="t('preview.gameBackgroundImageHint')"
-              @click="selectGameBackgroundImage(image.hash); closeContext()">
+            <p class="background-heading">
+              {{ t("preview.gameBackgroundImages") }}
+            </p>
+            <button
+              v-for="image in gameBackgroundImages"
+              :key="image.hash"
+              type="button"
+              role="menuitemradio"
+              :aria-checked="isGameBackgroundImageSelected(image.hash)"
+              :aria-busy="loadingGameImage === image.hash"
+              :disabled="!!loadingGameImage"
+              :title="t('preview.gameBackgroundImageHint')"
+              @click="
+                selectGameBackgroundImage(image.hash);
+                closeContext();
+              "
+            >
               <Image :size="16" /><span>{{ image.name }}</span>
-              <Check v-if="isGameBackgroundImageSelected(image.hash)" :size="16" />
+              <Check
+                v-if="isGameBackgroundImageSelected(image.hash)"
+                :size="16"
+              />
             </button>
           </template>
           <template v-if="source?.type === 'folder'">
             <div class="context-separator" />
-            <p class="background-heading">{{ t('preview.modBackgrounds') }}</p>
-            <p v-if="backgroundsLoading" class="background-message" role="status">{{ t('preview.loading') }}</p>
-            <p v-else-if="backgroundsError" class="background-message" role="alert">{{ t('preview.backgroundsFailed') }}
+            <p class="background-heading">{{ t("preview.modBackgrounds") }}</p>
+            <p
+              v-if="backgroundsLoading"
+              class="background-message"
+              role="status"
+            >
+              {{ t("preview.loading") }}
             </p>
-            <p v-else-if="!modBackgrounds.length" class="background-message">{{ t('preview.noBackgrounds') }}</p>
+            <p
+              v-else-if="backgroundsError"
+              class="background-message"
+              role="alert"
+            >
+              {{ t("preview.backgroundsFailed") }}
+            </p>
+            <p v-else-if="!modBackgrounds.length" class="background-message">
+              {{ t("preview.noBackgrounds") }}
+            </p>
             <div v-else class="mod-backgrounds">
-              <button v-for="[name, image] in modBackgrounds" :key="name" type="button" role="menuitemradio"
-                :aria-checked="settings.background.type === 'image' && settings.background.path === image" :title="name"
-                @click="settings.background = { type: 'image', path: image }; closeContext()">
-                <img :src="image" alt="" loading="lazy" /><span>{{ name }}</span>
-                <Check v-if="settings.background.type === 'image' && settings.background.path === image" :size="16" />
+              <button
+                v-for="[name, image] in modBackgrounds"
+                :key="name"
+                type="button"
+                role="menuitemradio"
+                :aria-checked="
+                  settings.background.type === 'image' &&
+                  settings.background.path === image
+                "
+                :title="name"
+                @click="
+                  settings.background = { type: 'image', path: image };
+                  closeContext();
+                "
+              >
+                <img :src="image" alt="" loading="lazy" /><span>{{
+                  name
+                }}</span>
+                <Check
+                  v-if="
+                    settings.background.type === 'image' &&
+                    settings.background.path === image
+                  "
+                  :size="16"
+                />
               </button>
             </div>
           </template>
         </template>
         <template v-else>
-          <button v-for="name in skins" :key="name" type="button" role="menuitemradio" :aria-checked="skin === name"
-            @click="skin = name; closeContext()">{{ name }}
+          <button
+            v-for="name in skins"
+            :key="name"
+            type="button"
+            role="menuitemradio"
+            :aria-checked="skin === name"
+            @click="
+              skin = name;
+              closeContext();
+            "
+          >
+            {{ name }}
             <Check v-if="skin === name" :size="14" />
           </button>
         </template>
       </div>
     </Teleport>
     <div v-if="source && settings" class="preview-playback">
-      <button type="button" :aria-label="t(datingEnabled ? 'preview.resetDating' : 'preview.restart')"
-        :title="t(datingEnabled ? 'preview.resetDating' : 'preview.restart')" :disabled="!allAnimations.length"
-        @click="restart">
+      <button
+        type="button"
+        :aria-label="
+          t(datingEnabled ? 'preview.resetDating' : 'preview.restart')
+        "
+        :title="t(datingEnabled ? 'preview.resetDating' : 'preview.restart')"
+        :disabled="!allAnimations.length"
+        @click="restart"
+      >
         <RotateCcw v-if="datingEnabled" :size="16" aria-hidden="true" />
         <SkipBack v-else :size="16" aria-hidden="true" />
       </button>
-      <button type="button" :aria-label="paused ? t('preview.playPreview') : t('preview.pausePreview')"
-        :title="paused ? t('preview.play') : t('preview.pause')" :disabled="!allAnimations.length"
-        @click="paused = !paused">
+      <button
+        type="button"
+        :aria-label="
+          paused ? t('preview.playPreview') : t('preview.pausePreview')
+        "
+        :title="paused ? t('preview.play') : t('preview.pause')"
+        :disabled="!allAnimations.length"
+        @click="paused = !paused"
+      >
         <Play v-if="paused" :size="16" aria-hidden="true" />
         <Pause v-else :size="16" aria-hidden="true" />
       </button>
-      <button v-if="!datingEnabled && !minigameEnabled" type="button" :aria-label="t('preview.loop')"
-        :title="t('preview.loop')" :aria-pressed="loopAnimation" :disabled="!allAnimations.length"
-        @click="loopAnimation = !loopAnimation">
+      <button
+        v-if="!datingEnabled && !minigameEnabled"
+        type="button"
+        :aria-label="t('preview.loop')"
+        :title="t('preview.loop')"
+        :aria-pressed="loopAnimation"
+        :disabled="!allAnimations.length"
+        @click="loopAnimation = !loopAnimation"
+      >
         <Repeat :size="16" aria-hidden="true" />
       </button>
-      <SoundMixer v-if="isDating || cutsceneAvailable || minigameAvailable" :preview-id="props.previewId" :dating="isDating"
-        :audio-locked="datingAudioLocked" />
-      <input v-if="!datingEnabled && !minigameEnabled" type="range" min="0" :max="duration" step="0.01"
-        :value="playbackTime" :disabled="!duration" :aria-label="t('preview.progress')"
-        :title="`${playbackTime.toFixed(2)} / ${duration.toFixed(2)} s`" @input="seek" />
+      <SoundMixer
+        v-if="isDating || cutsceneAvailable || minigameAvailable"
+        :preview-id="props.previewId"
+        :dating="isDating"
+        :audio-locked="datingAudioLocked"
+      />
+      <input
+        v-if="!datingEnabled && !minigameEnabled"
+        type="range"
+        min="0"
+        :max="duration"
+        step="0.01"
+        :value="playbackTime"
+        :disabled="!duration"
+        :aria-label="t('preview.progress')"
+        :title="`${playbackTime.toFixed(2)} / ${duration.toFixed(2)} s`"
+        @input="seek"
+      />
 
       <template v-if="datingEnabled">
-        <select :value="datingGroup?.id" :aria-label="t('preview.datingStageLabel')"
-          @change="selectDatingGroup(Number(($event.target as HTMLSelectElement).value))">
-          <option v-for="(item, index) in datingGroups" :key="item.id" :value="item.id">
-            {{ t('preview.datingStage', { number: index + 1 }) }}
+        <select
+          :value="datingGroup?.id"
+          :aria-label="t('preview.datingStageLabel')"
+          @change="
+            selectDatingGroup(
+              Number(($event.target as HTMLSelectElement).value),
+            )
+          "
+        >
+          <option
+            v-for="(item, index) in datingGroups"
+            :key="item.id"
+            :value="item.id"
+          >
+            {{ t("preview.datingStage", { number: index + 1 }) }}
           </option>
         </select>
         <span class="dating-playback-space"></span>
-        <button type="button" class="dating-areas" :aria-label="t('preview.showInteractionPoints')"
-          :title="t('preview.showInteractionPoints')" :aria-pressed="showDatingPoints"
-          @click="showDatingPoints = !showDatingPoints">
-          <Eye :size="16" aria-hidden="true" /><span class="playback-label">{{ t('preview.showInteractionPoints')
+        <button
+          type="button"
+          class="dating-areas"
+          :aria-label="t('preview.showInteractionPoints')"
+          :title="t('preview.showInteractionPoints')"
+          :aria-pressed="showDatingPoints"
+          @click="showDatingPoints = !showDatingPoints"
+        >
+          <Eye :size="16" aria-hidden="true" /><span class="playback-label">{{
+            t("preview.showInteractionPoints")
           }}</span>
         </button>
-        <button type="button" class="dating-areas" :aria-label="t('preview.showInteractionAreas')"
-          :title="t('preview.showInteractionAreas')" :aria-pressed="showDatingAreas"
-          @click="showDatingAreas = !showDatingAreas">
-          <Scan :size="16" aria-hidden="true" /><span class="playback-label">{{ t('preview.showInteractionAreas')
+        <button
+          type="button"
+          class="dating-areas"
+          :aria-label="t('preview.showInteractionAreas')"
+          :title="t('preview.showInteractionAreas')"
+          :aria-pressed="showDatingAreas"
+          @click="showDatingAreas = !showDatingAreas"
+        >
+          <Scan :size="16" aria-hidden="true" /><span class="playback-label">{{
+            t("preview.showInteractionAreas")
           }}</span>
         </button>
-        <select v-if="datingTools.length > 1" class="dating-tool-select" :value="datingTool"
+        <select
+          v-if="datingTools.length > 1"
+          class="dating-tool-select"
+          :value="datingTool"
           :aria-label="t('preview.datingToolLabel')"
-          @change="selectDatingTool(Number(($event.target as HTMLSelectElement).value))">
+          @change="
+            selectDatingTool(Number(($event.target as HTMLSelectElement).value))
+          "
+        >
           <option v-for="item in datingTools" :key="item.id" :value="item.id">
-            {{ item.id === 0 ? t('preview.noTool') : t('preview.datingTool', { id: item.id }) }}
+            {{
+              item.id === 0
+                ? t("preview.noTool")
+                : t("preview.datingTool", { id: item.id })
+            }}
           </option>
         </select>
       </template>
-      <span v-else-if="minigameEnabled" class="minigame-hint">{{ t('preview.minigameHint') }}</span>
-      <button v-if="isDating" type="button" :aria-pressed="datingEnabled" :aria-disabled="!datingAvailable"
-        class="dating-interactions-button" :aria-label="t('preview.datingInteractions')"
+      <span v-else-if="minigameEnabled" class="minigame-hint">{{
+        t("preview.minigameHint")
+      }}</span>
+      <button
+        v-if="isDating"
+        type="button"
+        :aria-pressed="datingEnabled"
+        :aria-disabled="!datingAvailable"
+        class="dating-interactions-button"
+        :aria-label="t('preview.datingInteractions')"
         :title="t('preview.datingInteractions')"
-        @mouseenter="keepDatingTooltip(); datingButton = $event.currentTarget as HTMLElement; datingTooltipOpen = !datingAvailable"
+        @mouseenter="
+          keepDatingTooltip();
+          datingButton = $event.currentTarget as HTMLElement;
+          datingTooltipOpen = !datingAvailable;
+        "
         @mouseleave="closeDatingTooltip()"
-        @focus="keepDatingTooltip(); datingButton = $event.currentTarget as HTMLElement; datingTooltipOpen = !datingAvailable"
-        @blur="closeDatingTooltip()" @keydown.esc="datingTooltipOpen = false"
-        @click="datingAvailable && (stopSequence(), datingEnabled = !datingEnabled)">
-        <Hand :size="16" aria-hidden="true" /><span class="playback-label">{{ t('preview.datingInteractions') }}</span>
-      </button>
-      <button v-if="minigameAvailable" type="button" :aria-pressed="minigameEnabled" class="dating-interactions-button"
-        :aria-label="t('preview.minigameInteractions')" :title="t('preview.minigameInteractions')"
-        @click="minigameEnabled = !minigameEnabled">
-        <Hand :size="16" aria-hidden="true" /><span class="playback-label">{{ t('preview.minigameInteractions')
+        @focus="
+          keepDatingTooltip();
+          datingButton = $event.currentTarget as HTMLElement;
+          datingTooltipOpen = !datingAvailable;
+        "
+        @blur="closeDatingTooltip()"
+        @keydown.esc="datingTooltipOpen = false"
+        @click="
+          datingAvailable && (stopSequence(), (datingEnabled = !datingEnabled))
+        "
+      >
+        <Hand :size="16" aria-hidden="true" /><span class="playback-label">{{
+          t("preview.datingInteractions")
         }}</span>
       </button>
-      <button v-if="cutsceneActive && gameBackground" type="button" class="dating-interactions-button"
-        :aria-pressed="settings.background.type === 'game'" :aria-label="t('preview.gameBackgroundToggleHint')"
+      <button
+        v-if="minigameAvailable"
+        type="button"
+        :aria-pressed="minigameEnabled"
+        class="dating-interactions-button"
+        :aria-label="t('preview.minigameInteractions')"
+        :title="t('preview.minigameInteractions')"
+        @click="minigameEnabled = !minigameEnabled"
+      >
+        <Hand :size="16" aria-hidden="true" /><span class="playback-label">{{
+          t("preview.minigameInteractions")
+        }}</span>
+      </button>
+      <button
+        v-if="cutsceneActive && gameBackground"
+        type="button"
+        class="dating-interactions-button"
+        :aria-pressed="settings.background.type === 'game'"
+        :aria-label="t('preview.gameBackgroundToggleHint')"
         :title="t('preview.gameBackgroundToggleHint')"
-        @click="toggleGameBackground">
-        <Clapperboard :size="16" aria-hidden="true" /><span class="playback-label">{{ t('preview.gameBackgroundToggle')
-        }}</span>
+        @click="toggleGameBackground"
+      >
+        <Clapperboard :size="16" aria-hidden="true" /><span
+          class="playback-label"
+          >{{ t("preview.gameBackgroundToggle") }}</span
+        >
       </button>
-      <button v-if="datingEnabled && datingTools.length > 1" ref="datingToolsButton" type="button"
-        class="dating-tool-button" :aria-label="t('preview.datingToolLabel')" :title="t('preview.datingToolLabel')"
-        :aria-expanded="datingToolsOpen" @click="datingToolsOpen = !datingToolsOpen">
+      <button
+        v-if="datingEnabled && datingTools.length > 1"
+        ref="datingToolsButton"
+        type="button"
+        class="dating-tool-button"
+        :aria-label="t('preview.datingToolLabel')"
+        :title="t('preview.datingToolLabel')"
+        :aria-expanded="datingToolsOpen"
+        @click="datingToolsOpen = !datingToolsOpen"
+      >
         <Ellipsis :size="16" aria-hidden="true" />
       </button>
       <Teleport to="body">
-        <div v-if="datingEnabled && datingToolsOpen" ref="datingToolsPopover" :style="datingToolsStyles"
-          class="preview-animation-options dating-tool-options" role="dialog" :aria-label="t('preview.datingToolLabel')"
-          @keydown.esc="datingToolsOpen = false; datingToolsButton?.focus()">
-          <button v-for="item in datingTools" :key="item.id" type="button" :aria-pressed="datingTool === item.id"
-            @click="selectDatingTool(item.id); datingToolsOpen = false; datingToolsButton?.focus()">
-            <span>{{ item.id === 0 ? t('preview.noTool') : t('preview.datingTool', { id: item.id }) }}</span>
-            <Check v-if="datingTool === item.id" :size="16" aria-hidden="true" />
+        <div
+          v-if="datingEnabled && datingToolsOpen"
+          ref="datingToolsPopover"
+          :style="datingToolsStyles"
+          class="preview-animation-options dating-tool-options"
+          role="dialog"
+          :aria-label="t('preview.datingToolLabel')"
+          @keydown.esc="
+            datingToolsOpen = false;
+            datingToolsButton?.focus();
+          "
+        >
+          <button
+            v-for="item in datingTools"
+            :key="item.id"
+            type="button"
+            :aria-pressed="datingTool === item.id"
+            @click="
+              selectDatingTool(item.id);
+              datingToolsOpen = false;
+              datingToolsButton?.focus();
+            "
+          >
+            <span>{{
+              item.id === 0
+                ? t("preview.noTool")
+                : t("preview.datingTool", { id: item.id })
+            }}</span>
+            <Check
+              v-if="datingTool === item.id"
+              :size="16"
+              aria-hidden="true"
+            />
           </button>
         </div>
       </Teleport>
-      <button v-if="!datingEnabled && !minigameEnabled" ref="animationButton" type="button"
-        class="preview-animation-select" :aria-label="t('preview.previewAnimation')" aria-haspopup="dialog"
-        :aria-expanded="animationsOpen" :disabled="!allAnimations.length || datingEnabled || minigameEnabled"
-        @click="animationsOpen = !animationsOpen; layersOpen = false" @keydown.esc="animationsOpen = false">
+      <button
+        v-if="!datingEnabled && !minigameEnabled"
+        ref="animationButton"
+        type="button"
+        class="preview-animation-select"
+        :aria-label="t('preview.previewAnimation')"
+        aria-haspopup="dialog"
+        :aria-expanded="animationsOpen"
+        :disabled="!allAnimations.length || datingEnabled || minigameEnabled"
+        @click="
+          animationsOpen = !animationsOpen;
+          layersOpen = false;
+        "
+        @keydown.esc="animationsOpen = false"
+      >
         <ChevronDown :size="16" aria-hidden="true" />
-        <span>{{ (cutsceneActive ? t('preview.gameCutscene') : activeSequence?.name) || animationSelection ||
-          t('preview.global', {
-            animation: currentAnimation || t('preview.noAnimation')
-          })
-        }}
+        <span
+          >{{
+            (cutsceneActive
+              ? t("preview.gameCutscene")
+              : activeSequence?.name) ||
+            animationSelection ||
+            t("preview.global", {
+              animation: currentAnimation || t("preview.noAnimation"),
+            })
+          }}
         </span>
       </button>
 
       <Teleport to="body">
-        <div v-if="isDating && datingTooltipOpen && !datingAvailable" ref="datingTooltip"
-          :style="datingTooltipStyles" class="dating-support-tooltip" role="dialog"
-          :aria-label="t('preview.datingInteractions')" @mouseenter="keepDatingTooltip()"
-          @mouseleave="closeDatingTooltip()" @focusin="keepDatingTooltip()" @focusout="closeDatingTooltip()"
-          @keydown.esc="datingTooltipOpen = false">
-          {{ t('preview.datingSupportMessage') }}
+        <div
+          v-if="isDating && datingTooltipOpen && !datingAvailable"
+          ref="datingTooltip"
+          :style="datingTooltipStyles"
+          class="dating-support-tooltip"
+          role="dialog"
+          :aria-label="t('preview.datingInteractions')"
+          @mouseenter="keepDatingTooltip()"
+          @mouseleave="closeDatingTooltip()"
+          @focusin="keepDatingTooltip()"
+          @focusout="closeDatingTooltip()"
+          @keydown.esc="datingTooltipOpen = false"
+        >
+          {{ t("preview.datingSupportMessage") }}
           <div class="dating-support-links">
-            <button type="button" @click="platform.openUrl('https://ko-fi.com/bruhnn')">
+            <button
+              type="button"
+              @click="platform.openUrl('https://ko-fi.com/bruhnn')"
+            >
               Ko-fi
               <ExternalLink :size="12" aria-hidden="true" />
             </button>
-            <button type="button" @click="platform.openUrl('https://afdian.com/a/bruhnn')">
+            <button
+              type="button"
+              @click="platform.openUrl('https://afdian.com/a/bruhnn')"
+            >
               AFDIAN
               <ExternalLink :size="12" aria-hidden="true" />
             </button>
@@ -926,102 +1755,227 @@ const poseErrorMessage = computed(() => {
       </Teleport>
 
       <Teleport to="body">
-        <div v-if="animationsOpen" ref="animationPopover" :style="animationStyles" class="preview-animation-options"
-          role="dialog" :aria-label="t('preview.previewAnimation')"
-          @keydown.esc="animationsOpen = false; animationButton?.focus()">
-          <button type="button" :aria-pressed="!cutsceneActive && !activeSequence && animationSelection === ''"
-            @click="animationSelection = ''">
-            <span>{{ t('preview.global', {
-              animation: globalAnimation || t('preview.noAnimation')
-            }) }}</span>
-            <Check v-if="!cutsceneActive && !activeSequence && animationSelection === ''" :size="16"
-              aria-hidden="true" />
+        <div
+          v-if="animationsOpen"
+          ref="animationPopover"
+          :style="animationStyles"
+          class="preview-animation-options"
+          role="dialog"
+          :aria-label="t('preview.previewAnimation')"
+          @keydown.esc="
+            animationsOpen = false;
+            animationButton?.focus();
+          "
+        >
+          <button
+            type="button"
+            :aria-pressed="
+              !cutsceneActive && !activeSequence && animationSelection === ''
+            "
+            @click="animationSelection = ''"
+          >
+            <span>{{
+              t("preview.global", {
+                animation: globalAnimation || t("preview.noAnimation"),
+              })
+            }}</span>
+            <Check
+              v-if="
+                !cutsceneActive && !activeSequence && animationSelection === ''
+              "
+              :size="16"
+              aria-hidden="true"
+            />
           </button>
-          <button v-for="animation in allAnimations" :key="animation" type="button"
-            :aria-pressed="!cutsceneActive && !activeSequence && animationSelection === animation"
-            @click="animationSelection = animation">
+          <button
+            v-for="animation in allAnimations"
+            :key="animation"
+            type="button"
+            :aria-pressed="
+              !cutsceneActive &&
+              !activeSequence &&
+              animationSelection === animation
+            "
+            @click="animationSelection = animation"
+          >
             <span>{{ animation }}</span>
-            <Check v-if="!cutsceneActive && !activeSequence && animationSelection === animation" :size="16"
-              aria-hidden="true" />
+            <Check
+              v-if="
+                !cutsceneActive &&
+                !activeSequence &&
+                animationSelection === animation
+              "
+              :size="16"
+              aria-hidden="true"
+            />
           </button>
-          <button v-if="cutsceneAvailable" type="button" :aria-pressed="cutsceneActive" @click="playGameCutscene">
-            <span>{{ t('preview.gameCutscene') }}</span>
+          <button
+            v-if="cutsceneAvailable"
+            type="button"
+            :aria-pressed="cutsceneActive"
+            @click="playGameCutscene"
+          >
+            <span>{{ t("preview.gameCutscene") }}</span>
             <Check v-if="cutsceneActive" :size="16" aria-hidden="true" />
           </button>
           <div class="sequence-options">
-            <div v-for="(sequence, index) in sequences" :key="index" class="sequence-row">
-              <button type="button" :aria-pressed="activeSequence === sequence" @click="playSequence(sequence)">
+            <div
+              v-for="(sequence, index) in sequences"
+              :key="index"
+              class="sequence-row"
+            >
+              <button
+                type="button"
+                :aria-pressed="activeSequence === sequence"
+                @click="playSequence(sequence)"
+              >
                 <span>{{ sequence.name }}</span>
-                <Check v-if="activeSequence === sequence" :size="16" aria-hidden="true" />
+                <Check
+                  v-if="activeSequence === sequence"
+                  :size="16"
+                  aria-hidden="true"
+                />
               </button>
-              <button type="button" class="sequence-action" :aria-label="t('preview.edit', { name: sequence.name })"
-                @click="openSequence(index)">
+              <button
+                type="button"
+                class="sequence-action"
+                :aria-label="t('preview.edit', { name: sequence.name })"
+                @click="openSequence(index)"
+              >
                 <Pencil :size="14" />
               </button>
-              <button type="button" class="sequence-action" :aria-label="t('preview.delete', { name: sequence.name })"
-                @click="deleteSequence(index)">
+              <button
+                type="button"
+                class="sequence-action"
+                :aria-label="t('preview.delete', { name: sequence.name })"
+                @click="deleteSequence(index)"
+              >
                 <Trash2 :size="14" />
               </button>
             </div>
-            <button type="button" @click="openSequence(null)"><span>{{ t('preview.createSequence') }}</span>
+            <button type="button" @click="openSequence(null)">
+              <span>{{ t("preview.createSequence") }}</span>
               <Plus :size="16" aria-hidden="true" />
             </button>
           </div>
         </div>
       </Teleport>
-      <button ref="layersButton" type="button" :aria-label="t('preview.previewLayers')"
-        :title="t('preview.previewLayers')" :aria-expanded="layersOpen" :disabled="!layers.length"
-        @click="layersOpen = !layersOpen; animationsOpen = false">
+      <button
+        ref="layersButton"
+        type="button"
+        :aria-label="t('preview.previewLayers')"
+        :title="t('preview.previewLayers')"
+        :aria-expanded="layersOpen"
+        :disabled="!layers.length"
+        @click="
+          layersOpen = !layersOpen;
+          animationsOpen = false;
+        "
+      >
         <Layers :size="16" aria-hidden="true" />
       </button>
       <Teleport to="body">
-        <div v-if="layersOpen" ref="layersPopover" :style="layerStyles" class="preview-tracks preview-layers"
-          role="dialog" :aria-label="t('preview.layers') + ': ' + title"
-          @keydown.esc="layersOpen = false; layersButton?.focus()">
+        <div
+          v-if="layersOpen"
+          ref="layersPopover"
+          :style="layerStyles"
+          class="preview-tracks preview-layers"
+          role="dialog"
+          :aria-label="t('preview.layers') + ': ' + title"
+          @keydown.esc="
+            layersOpen = false;
+            layersButton?.focus();
+          "
+        >
           <div class="preview-tracks-title">
-            <span>{{ t('preview.layers') }}</span>
+            <span>{{ t("preview.layers") }}</span>
             <div class="layer-actions">
-              <button type="button" class="preview-close-button" :title="t('preview.showAllLayers')"
-                :aria-label="t('preview.showAllLayers')" @click="hiddenLayers = []">
+              <button
+                type="button"
+                class="preview-close-button"
+                :title="t('preview.showAllLayers')"
+                :aria-label="t('preview.showAllLayers')"
+                @click="hiddenLayers = []"
+              >
                 <Eye :size="16" aria-hidden="true" />
               </button>
-              <button type="button" class="preview-close-button" :title="t('preview.hideAllLayers')"
-                :aria-label="t('preview.hideAllLayers')" @click="hiddenLayers = [...layers]">
+              <button
+                type="button"
+                class="preview-close-button"
+                :title="t('preview.hideAllLayers')"
+                :aria-label="t('preview.hideAllLayers')"
+                @click="hiddenLayers = [...layers]"
+              >
                 <EyeOff :size="16" aria-hidden="true" />
               </button>
-              <button type="button" class="preview-close-button" :title="t('preview.resetLayers')"
+              <button
+                type="button"
+                class="preview-close-button"
+                :title="t('preview.resetLayers')"
                 :aria-label="t('preview.resetLayers')"
-                @click="hiddenLayers = []; layerSearch = ''; highlightedLayer = ''">
+                @click="
+                  hiddenLayers = [];
+                  layerSearch = '';
+                  highlightedLayer = '';
+                "
+              >
                 <RotateCcw :size="16" aria-hidden="true" />
               </button>
-              <button type="button" class="preview-close-button" :title="t('preview.closeLayers')"
-                :aria-label="t('preview.closeLayers')" @click="layersOpen = false; layersButton?.focus()">
+              <button
+                type="button"
+                class="preview-close-button"
+                :title="t('preview.closeLayers')"
+                :aria-label="t('preview.closeLayers')"
+                @click="
+                  layersOpen = false;
+                  layersButton?.focus();
+                "
+              >
                 <X :size="16" aria-hidden="true" />
               </button>
             </div>
           </div>
-          <input v-model="layerSearch" type="search" class="preview-layer-search"
-            :placeholder="t('preview.searchLayers')" :aria-label="t('preview.searchLayersLabel')" />
+          <input
+            v-model="layerSearch"
+            type="search"
+            class="preview-layer-search"
+            :placeholder="t('preview.searchLayers')"
+            :aria-label="t('preview.searchLayersLabel')"
+          />
           <div class="preview-layer-list" @mouseleave="highlightedLayer = ''">
-            <p v-if="!filteredLayers.length" class="layers-empty">{{ t('preview.noLayers') }}</p>
-            <label v-for="layer in filteredLayers" :key="layer" class="preview-layer-row"
-              @mouseenter="highlightedLayer = layer" @mouseleave="highlightedLayer = ''">
-              <input type="checkbox" :checked="!hiddenLayers.includes(layer)" @focus="highlightedLayer = layer"
+            <p v-if="!filteredLayers.length" class="layers-empty">
+              {{ t("preview.noLayers") }}
+            </p>
+            <label
+              v-for="layer in filteredLayers"
+              :key="layer"
+              class="preview-layer-row"
+              @mouseenter="highlightedLayer = layer"
+              @mouseleave="highlightedLayer = ''"
+            >
+              <input
+                type="checkbox"
+                :checked="!hiddenLayers.includes(layer)"
+                @focus="highlightedLayer = layer"
                 @blur="highlightedLayer = ''"
-                @change="hiddenLayers.includes(layer) ? hiddenLayers.splice(hiddenLayers.indexOf(layer), 1) : hiddenLayers.push(layer)" />
+                @change="
+                  hiddenLayers.includes(layer)
+                    ? hiddenLayers.splice(hiddenLayers.indexOf(layer), 1)
+                    : hiddenLayers.push(layer)
+                "
+              />
               <span>{{ layer }}</span>
             </label>
           </div>
         </div>
       </Teleport>
     </div>
-
   </div>
 </template>
 
 <style scoped>
 .preview-titlebar-action:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: default;
 }
 
@@ -1054,7 +2008,7 @@ const poseErrorMessage = computed(() => {
   background: var(--surface-input);
 }
 
-.mod-backgrounds button>span {
+.mod-backgrounds button > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1072,7 +2026,7 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-panel.dragging {
-  opacity: .6;
+  opacity: 0.6;
 }
 
 .preview-titlebar {
@@ -1102,7 +2056,7 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-checkbox:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -1119,7 +2073,7 @@ const poseErrorMessage = computed(() => {
   display: none;
 }
 
-.preview-checkbox:checked+.checkbox-tick {
+.preview-checkbox:checked + .checkbox-tick {
   display: block;
 }
 
@@ -1225,7 +2179,7 @@ const poseErrorMessage = computed(() => {
 }
 
 .open-folder:disabled {
-  opacity: .5;
+  opacity: 0.5;
 }
 
 .recent-section {
@@ -1443,7 +2397,7 @@ const poseErrorMessage = computed(() => {
   align-items: center;
 }
 
-.sequence-row>button:first-child {
+.sequence-row > button:first-child {
   flex: 1;
   min-width: 0;
 }
@@ -1573,7 +2527,6 @@ const poseErrorMessage = computed(() => {
   min-width: 140px;
 }
 
-
 .preview-playback button:hover {
   background: var(--state-hover);
 }
@@ -1609,7 +2562,7 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-playback :disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -1720,7 +2673,7 @@ const poseErrorMessage = computed(() => {
   overflow: hidden;
 }
 
-.preview-layers>.preview-tracks-title,
+.preview-layers > .preview-tracks-title,
 .preview-layer-search {
   flex-shrink: 0;
 }
@@ -1806,7 +2759,7 @@ const poseErrorMessage = computed(() => {
   border-radius: 10px;
   background: var(--surface-popover);
   color: var(--text-primary);
-  box-shadow: 0 8px 24px rgb(0 0 0 / .22);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
   font-size: 12px;
 }
 
@@ -1828,11 +2781,11 @@ const poseErrorMessage = computed(() => {
   text-align: left;
 }
 
-.preview-context button>span {
+.preview-context button > span {
   flex: 1;
 }
 
-.preview-context button>svg {
+.preview-context button > svg {
   flex-shrink: 0;
   width: 14px;
   height: 14px;
@@ -1854,7 +2807,7 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-context button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -2027,7 +2980,6 @@ const poseErrorMessage = computed(() => {
   }
 }
 
-
 @container (max-width: 280px) {
   .preview-titlebar {
     height: auto;
@@ -2074,7 +3026,7 @@ const poseErrorMessage = computed(() => {
 
 .dating-point-fade-enter-active,
 .dating-point-fade-leave-active {
-  transition: opacity .15s ease-out;
+  transition: opacity 0.15s ease-out;
 }
 
 .dating-point-fade-enter-from,
@@ -2105,8 +3057,8 @@ const poseErrorMessage = computed(() => {
   width: 0;
   height: 0;
   color: inherit;
-  opacity: .6;
-  transition: opacity .15s ease-out;
+  opacity: 0.6;
+  transition: opacity 0.15s ease-out;
 }
 
 .dating-marker.hovered,
@@ -2119,7 +3071,7 @@ const poseErrorMessage = computed(() => {
   position: absolute;
   width: 0;
   height: 0;
-  transition: transform .2s ease-out;
+  transition: transform 0.2s ease-out;
 }
 
 .dating-marker.dragging .dating-marker-motion {
@@ -2139,11 +3091,13 @@ const poseErrorMessage = computed(() => {
   height: 5px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 4px 1px color-mix(in srgb, currentColor 70%, transparent), 0 0 10px 3px color-mix(in srgb, currentColor 25%, transparent);
+  box-shadow:
+    0 0 4px 1px color-mix(in srgb, currentColor 70%, transparent),
+    0 0 10px 3px color-mix(in srgb, currentColor 25%, transparent);
 }
 
 .dating-marker-dot.pop {
-  animation: dating-dot-pop .4s ease-out;
+  animation: dating-dot-pop 0.4s ease-out;
 }
 
 .dating-marker-ring {
@@ -2154,19 +3108,27 @@ const poseErrorMessage = computed(() => {
   border-radius: 50%;
   transform: translate(-50%, -50%) scale(1);
   border: 1px solid color-mix(in srgb, currentColor 85%, transparent);
-  box-shadow: 0 0 8px 1px color-mix(in srgb, currentColor 55%, transparent), inset 0 0 6px color-mix(in srgb, currentColor 35%, transparent);
-  transition: transform .3s cubic-bezier(.34, 1.9, .5, 1), border-color .15s, box-shadow .15s, opacity .2s;
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, currentColor 55%, transparent),
+    inset 0 0 6px color-mix(in srgb, currentColor 35%, transparent);
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.9, 0.5, 1),
+    border-color 0.15s,
+    box-shadow 0.15s,
+    opacity 0.2s;
 }
 
 .dating-marker.pressed .dating-marker-ring {
-  transform: translate(-50%, -50%) scale(.8);
+  transform: translate(-50%, -50%) scale(0.8);
   border-color: inherit;
-  box-shadow: 0 0 12px 3px color-mix(in srgb, currentColor 80%, transparent), inset 0 0 8px color-mix(in srgb, currentColor 60%, transparent);
+  box-shadow:
+    0 0 12px 3px color-mix(in srgb, currentColor 80%, transparent),
+    inset 0 0 8px color-mix(in srgb, currentColor 60%, transparent);
 }
 
 .dating-marker.dragging .dating-marker-ring {
   opacity: 0;
-  transform: translate(-50%, -50%) scale(.3);
+  transform: translate(-50%, -50%) scale(0.3);
 }
 
 .dating-marker-ripple {
@@ -2177,7 +3139,7 @@ const poseErrorMessage = computed(() => {
   border-radius: 50%;
   border: 2px solid currentColor;
   box-shadow: 0 0 10px 2px color-mix(in srgb, currentColor 70%, transparent);
-  animation: dating-ripple .6s cubic-bezier(.1, .7, .2, 1) both;
+  animation: dating-ripple 0.6s cubic-bezier(0.1, 0.7, 0.2, 1) both;
 }
 
 .dating-marker-arrow-axis,
@@ -2189,7 +3151,10 @@ const poseErrorMessage = computed(() => {
 
 .dating-marker-arrow-gap {
   transform: translateX(16px);
-  transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .12s, filter .15s;
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.12s,
+    filter 0.15s;
 }
 
 .dating-marker-arrow {
@@ -2198,16 +3163,17 @@ const poseErrorMessage = computed(() => {
   height: 18px;
   max-width: none;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 80%, transparent));
+  filter: drop-shadow(
+    0 0 3px color-mix(in srgb, currentColor 80%, transparent)
+  );
 }
 
 .dating-marker.dragging .dating-marker-arrow-gap {
   transform: translateX(24px);
-  animation: dating-nudge 1.2s ease-in-out .3s infinite;
+  animation: dating-nudge 1.2s ease-in-out 0.3s infinite;
 }
 
 @keyframes dating-dot-pop {
-
   0%,
   100% {
     transform: scale(1);
@@ -2221,19 +3187,18 @@ const poseErrorMessage = computed(() => {
 @keyframes dating-ripple {
   from {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(.9);
+    transform: translate(-50%, -50%) scale(0.9);
     border-width: 2px;
   }
 
   to {
     opacity: 0;
     transform: translate(-50%, -50%) scale(2.4);
-    border-width: .5px;
+    border-width: 0.5px;
   }
 }
 
 @keyframes dating-nudge {
-
   0%,
   100% {
     transform: translateX(24px);
