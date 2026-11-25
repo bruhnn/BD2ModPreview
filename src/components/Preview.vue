@@ -1776,12 +1776,6 @@ const poseErrorMessage = computed(() => {
           t("preview.minigameInteractions")
         }}</span>
       </button>
-      <SoundMixer
-        v-if="isDating || cutsceneAvailable || minigameAvailable"
-        :preview-id="props.previewId"
-        :dating="isDating"
-        :audio-locked="datingAudioLocked"
-      />
       <button
         v-if="cutsceneActive && gameBackground"
         type="button"
@@ -1985,6 +1979,13 @@ const poseErrorMessage = computed(() => {
           </div>
         </div>
       </Teleport>
+
+      <SoundMixer
+        v-if="isDating || cutsceneAvailable || minigameAvailable"
+        :preview-id="props.previewId"
+        :dating="isDating"
+        :audio-locked="datingAudioLocked"
+      />
       <button
         ref="layersButton"
         type="button"
