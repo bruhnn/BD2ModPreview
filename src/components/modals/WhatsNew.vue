@@ -89,7 +89,9 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
         changelog: [
             "whatsNew.spine42",
             "whatsNew.endingFades",
-            "whatsNew.datingBadges"
+            "whatsNew.datingBadges",
+            "whatsNew.datingPointsLikeGame",
+            "whatsNew.modBoundsFix"
         ]
     },
     {
