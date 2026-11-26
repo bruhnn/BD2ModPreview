@@ -229,7 +229,11 @@
         "controls": "同时控制所有预览，或分别选择动画。",
         "sequences": "创建并保存动画序列。",
         "folders": "一次打开多个文件夹，并从最近的文件夹中重新打开预览。",
-        "themes": "添加主题和角色名称翻译。"
+        "themes": "添加主题和角色名称翻译。",
+        "fullscreenTitle": "全屏预览",
+        "fullscreenDescription": "现在可以将任意预览全屏打开。",
+        "playbackBar": "预览的播放栏采用了新设计。",
+        "electronSingleInstance": "在 Linux 上，应用运行时打开模组会使用已打开的窗口，而不是启动新的实例。"
     },
     "preview": {
         "sound": {

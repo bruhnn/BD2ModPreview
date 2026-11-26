@@ -64,16 +64,26 @@ interface Highlight {
     supporterMessage?: string
 }
 
+// Free dating interactions are not out yet. Turn this on when they ship.
+const SHOW_FREE_DATINGS = false
+
+const freeDatingsHighlight: Highlight = {
+    title: "whatsNew.freeDatingsTitle",
+    description: "whatsNew.freeDatingsDescription",
+    video: "/docs/freeDatings.mp4",
+    supporter: true,
+    supporterMessage: "whatsNew.freeDatingsSupport"
+}
+
 const versions: { version: string; highlights: Highlight[]; changelog: string[] }[] = [
     {
         version: "1.0.6",
         highlights: [
+            ...(SHOW_FREE_DATINGS ? [freeDatingsHighlight] : []),
             {
-                title: "whatsNew.freeDatingsTitle",
-                description: "whatsNew.freeDatingsDescription",
-                video: "/docs/freeDatings.mp4",
-                supporter: true,
-                supporterMessage: "whatsNew.freeDatingsSupport"
+                title: "whatsNew.fullscreenTitle",
+                description: "whatsNew.fullscreenDescription",
+                supporter: false
             },
             {
                 title: "whatsNew.cutsceneAudioTitle",
@@ -91,7 +101,9 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
             "whatsNew.endingFades",
             "whatsNew.datingBadges",
             "whatsNew.datingPointsLikeGame",
-            "whatsNew.modBoundsFix"
+            "whatsNew.modBoundsFix",
+            "whatsNew.playbackBar",
+            "whatsNew.electronSingleInstance"
         ]
     },
     {
