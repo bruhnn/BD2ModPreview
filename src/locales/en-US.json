@@ -126,7 +126,6 @@
         "audioRetry": "Improved dating audio loading and added a Retry button when some sounds fail to download.",
         "gameBackgrounds": "In-game cutscenes can show the game's own animated background. The images download once; choose in the prompt or in Settings.",
         "backgroundsPanel": "New Game backgrounds panel with scenery from the game, plus quicker background options in the toolbar.",
-        "machineId": "Click the machine ID in Settings to copy it.",
         "framingFix": "Characters with large backdrops are framed correctly, and dating scenes that showed nothing now pick a visible skin.",
         "skeletonPaths": "Fixed some characters failing to load because of file name casing.",
         "cutsceneLook": "In-game cutscene backgrounds look closer to the game: lighting, flashes and fades.",
@@ -335,8 +334,6 @@
         "close": "Close"
     },
     "app": {
-        "copyMachineId": "Copy to clipboard",
-        "copied": "Copied to clipboard",
         "machineIdNotFound": "Machine ID unavailable",
         "backToHome": "Back",
         "toggleControls": "Controls"

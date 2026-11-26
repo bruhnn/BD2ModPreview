@@ -176,7 +176,6 @@
         "audioRetry": "改进约会音频加载，并在部分声音下载失败时提供重试按钮。",
         "gameBackgrounds": "游戏过场动画现可显示游戏原本的动态背景。图片只需下载一次，可在提示或设置中选择。",
         "backgroundsPanel": "新增“游戏背景”面板，提供游戏中的场景背景，工具栏中的背景选项也更便捷。",
-        "machineId": "点击设置中的机器 ID 即可复制。",
         "framingFix": "带有大型背景的角色现在可正确取景，原本空白的约会场景会自动选择可见的皮肤。",
         "skeletonPaths": "修复了部分角色因文件名大小写而无法加载的问题。",
         "cutsceneLook": "游戏过场动画背景更接近游戏原貌：光照、闪光和淡入淡出。",
@@ -389,8 +388,6 @@
         "close": "关闭"
     },
     "app": {
-        "copyMachineId": "复制到剪贴板",
-        "copied": "已复制到剪贴板",
         "machineIdNotFound": "无法获取设备 ID",
         "backToHome": "返回",
         "toggleControls": "控制面板"

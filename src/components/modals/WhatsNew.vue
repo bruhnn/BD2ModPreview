@@ -139,7 +139,6 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
             "whatsNew.audioRetry",
             "whatsNew.gameBackgrounds",
             "whatsNew.backgroundsPanel",
-            "whatsNew.machineId",
             "whatsNew.framingFix",
             "whatsNew.skeletonPaths"
         ]
