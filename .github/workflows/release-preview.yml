@@ -1,0 +1,59 @@
+name: release preview
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build the embedded preview
+        run: |
+          pnpm vue-tsc --noEmit
+          pnpm vite build --base ./
+        env:
+          VITE_PREVIEW_HOST: embedded
+
+      - run: pnpm package:preview
+
+      - name: Sign the manifest
+        run: pnpm tauri signer sign "artifacts/preview/$VERSION/manifest.json"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.PREVIEW_SIGNING_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.PREVIEW_SIGNING_KEY_PASSWORD }}
+
+      - name: Upload to R2
+        run: |
+          for file in preview.zip manifest.json manifest.json.sig; do
+            npx --yes wrangler@4 r2 object put "$R2_BUCKET/preview/$VERSION/$file" \
+              --file "artifacts/preview/$VERSION/$file" --remote
+          done
+        env:
+          R2_BUCKET: ${{ vars.PREVIEW_R2_BUCKET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
