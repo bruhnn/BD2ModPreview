@@ -83,10 +83,7 @@ onMounted(async () => {
     }),
     uiStore.checkSupporter().then(
       () => {
-        const unlockEnd = uiStore.unlockEndsAt;
-        logMessage(uiStore.isSupporter ? "Supporter access active" : "Not a supporter", "info", {
-          "Free unlock for everyone until": unlockEnd && unlockEnd > Date.now() ? new Date(unlockEnd) : null,
-        });
+        logMessage(uiStore.isSupporter ? "Supporter access active" : "Not a supporter", "info");
       },
       (error) => {
         logMessage("Could not check supporter access", "error", {

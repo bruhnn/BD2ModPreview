@@ -837,6 +837,7 @@ const poseErrorMessage = computed(() => {
     </Transition>
 
     <div class="preview-titlebar">
+      
       <label v-if="managerMod" class="mod-toggle" :title="managerHint">
         <input
           :checked="managerMod?.enabled ?? false"

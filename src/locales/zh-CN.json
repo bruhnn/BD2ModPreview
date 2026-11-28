@@ -134,8 +134,7 @@
         "redeem": "激活",
         "redeeming": "正在激活…",
         "activated": "赞助者权限已激活。",
-        "activatedRefreshFailed": "权限已激活。请重新打开应用以重试加载互动。",
-        "errors": {
+        "errors": {"invalidCode": "未找到激活码或订单号，请检查后重试。", 
             "invalidCodeFormat": "请输入有效的 AFDIAN 订单号或激活码。",
             "orderNotFound": "未找到订单，请检查 AFDIAN 订单号。",
             "activationCodeNotFound": "未找到激活码。",
@@ -146,6 +145,7 @@
             "connectionFailed": "无法连接，请检查网络后重试。",
             "invalidMachineId": "设备 ID 不可用，请重启应用后重试。"
         },
+        "errorCode": "错误代码：{code}",
         "findOrder": "在哪里找到订单号或激活码？",
         "orderHelp": "AFDIAN：进入个人中心，打开“我的订单”，然后复制订单号。Ko-fi：输入你收到的激活码，而不是交易编号。"
     },

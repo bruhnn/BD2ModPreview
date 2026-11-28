@@ -134,8 +134,7 @@
         "redeem": "활성화",
         "redeeming": "활성화 중…",
         "activated": "서포터 권한이 활성화되었습니다.",
-        "activatedRefreshFailed": "활성화되었습니다. 앱을 다시 열어 상호작용을 불러오세요.",
-        "errors": {
+        "errors": {"invalidCode": "코드 또는 주문 번호를 찾을 수 없습니다. 확인 후 다시 시도하세요.", 
             "invalidCodeFormat": "올바른 AFDIAN 주문 번호 또는 활성화 코드를 입력하세요.",
             "orderNotFound": "주문을 찾을 수 없습니다. AFDIAN 주문 번호를 확인하세요.",
             "activationCodeNotFound": "활성화 코드를 찾을 수 없습니다.",
@@ -146,6 +145,7 @@
             "connectionFailed": "연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
             "invalidMachineId": "기기 ID를 사용할 수 없습니다. 앱을 다시 시작하세요."
         },
+        "errorCode": "오류 코드: {code}",
         "findOrder": "주문 번호나 코드는 어디에서 찾나요?",
         "orderHelp": "AFDIAN: 대시보드에서 내 주문을 열고 주문 번호를 복사하세요. Ko-fi: 거래 번호가 아닌, 받은 활성화 코드를 입력하세요."
     },

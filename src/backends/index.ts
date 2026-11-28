@@ -1,6 +1,7 @@
 import type { SpineAssetsData } from "../types/spine"
 import tauri from "./tauri"
 import electron from "./electron"
+import embedded from "./embedded"
 
 export interface LaunchArgs {
   paths: string[]
@@ -19,7 +20,7 @@ export interface FileFilter {
 }
 
 export interface AudioDownload {
-  data: string
+  url: string
   failures: string[]
 }
 
@@ -40,12 +41,23 @@ export type ManagerEvent =
   | { type: "state"; mods: ManagerMod[] }
   | { type: "disconnected" }
 
+
+export interface SupporterInfo {
+  is_supporter: boolean
+  valid_until: string | null
+}
+
+export type SupporterError =
+  | { type: "InvalidCode" | "ActivationUnavailable" | "OrderNotEligible"; details: Record<string, never> }
+  | { type: "ActivationFailed"; details: { code: string } }
+  | { type: "Network"; details: { kind: string } }
+  | { type: "BadStatus"; details: { status: number } }
 export interface Platform {
   getVersion(): Promise<string>
   getUserLocale(): Promise<string>
   getMachineId(): Promise<string>
   getLaunchArgs(): Promise<LaunchArgs>
-  onLaunch(handler: (args: LaunchArgs) => void): Promise<() => void>
+  onLaunch(callback: (args: LaunchArgs) => void): Promise<() => void>
   openUrl(url: string): Promise<void>
 
   showWindow(): Promise<void>
@@ -53,7 +65,7 @@ export interface Platform {
   setAlwaysOnTop(value: boolean): Promise<void>
   setWindowFullscreen(value: boolean): Promise<void>
   saveWindowState(): Promise<void>
-  onDragDrop(handler: (event: DragDropEvent) => void): Promise<() => void>
+  onDragDrop(callback: (event: DragDropEvent) => void): Promise<() => void>
 
   pickFolder(): Promise<string | null>
 
@@ -73,13 +85,20 @@ export interface Platform {
   getGameBackgroundCacheSize(): Promise<number>
   clearGameBackgroundCache(): Promise<void>
   missingAssets(kind: AssetKind, hashes: string[]): Promise<string[]>
-  onAssetDownload(handler: (event: AssetDownloadEvent) => void): Promise<() => void>
+  onAssetDownload(callback: (event: AssetDownloadEvent) => void): Promise<() => void>
 
   connectToManager(): Promise<void>
   setModEnabledOnManager(modName: string, enabled: boolean): Promise<{ mods: ManagerMod[] }>
-  onManagerEvent(handler: (event: ManagerEvent) => void): Promise<() => void>
+  onManagerEvent(callback: (event: ManagerEvent) => void): Promise<() => void>,
+  getSupporterInfo(): Promise<SupporterInfo>,
+  redeemSupporterCode(code: string): Promise<SupporterInfo>,
+  onSupporterChanged(callback: (info: SupporterInfo) => void): Promise<() => void>
 }
 
 export const isElectron = "electron" in window
 
-export const platform: Platform = isElectron ? electron : tauri
+const tauriHost = import.meta.env.VITE_PREVIEW_HOST === 'embedded'
+    ? embedded
+    : tauri
+
+export const platform: Platform = isElectron ? electron : tauriHost

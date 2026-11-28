@@ -5,6 +5,7 @@ import { computed, ref, readonly, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { platform } from '../backends';
 import type { PreviewSound } from '../composables/useSoundSettings';
+import type { SupporterInfo } from '../backends';
 
 export const THEMES = ['dark-1', 'dark-2', 'dark-3', 'dark-4', 'light-1', 'light-2'] as const
 
@@ -36,28 +37,28 @@ export const useUIStore = defineStore('ui', () => {
   }
 
   const machineId = ref<string | null>(null)
-  const supporterCache = useLocalStorage('SUPPORTER_STATUS', { machineId: '', expiresAt: 0, isSupporter: false })
+
+  const supporter = ref<SupporterInfo>({ is_supporter: false, valid_until: null })
   try { localStorage.removeItem('SUPPORTER_ACCESS') } catch { }
-  const unlockEndsAt = ref<number | null>(null)
   const now = useTimestamp({ scheduler: callback => useIntervalFn(callback, 1000) })
-  const isSupporter = computed(() => supporterCache.value.machineId === machineId.value &&
-    supporterCache.value.expiresAt > now.value && supporterCache.value.isSupporter)
+  const isSupporter = computed(() => {
+    const { is_supporter, valid_until } = supporter.value
+    return is_supporter && valid_until !== null && Date.parse(valid_until) > now.value
+  })
+
+  let listeningToSupporter = false
 
   async function checkSupporter() {
-    const id = await loadMachineId()
-
-    const response = await fetch('https://shy-waterfall-2797.bruhnn.workers.dev/check', {
-      headers: { 'X-Machine-ID': id },
-      cache: 'no-store',
-    })
-    if (!response.ok) throw new Error(`Server returned ${response.status}`)
-    const data = await response.json()
-    supporterCache.value = {
-      machineId: id,
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-      isSupporter: data.is_supporter === true,
+    if (!listeningToSupporter) {
+      listeningToSupporter = true
+      await platform.onSupporterChanged(info => { supporter.value = info })
     }
-    unlockEndsAt.value = typeof data.expiresAt === 'number' ? data.expiresAt : null
+
+    supporter.value = await platform.getSupporterInfo()
+  }
+
+  async function redeemSupporterCode(code: string) {
+    supporter.value = await platform.redeemSupporterCode(code)
   }
 
   async function loadMachineId() {
@@ -139,8 +140,8 @@ export const useUIStore = defineStore('ui', () => {
     machineId,
     loadMachineId,
     isSupporter,
-    unlockEndsAt: readonly(unlockEndsAt),
     checkSupporter,
+    redeemSupporterCode,
     
     theme,
     language,

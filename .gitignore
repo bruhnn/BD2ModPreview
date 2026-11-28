@@ -25,4 +25,12 @@ dist-ssr
 /public/char
 /public/datings
 /public/cutscenes
+scripts/extract_cutscene_backgrounds.py
+scripts/extract_cutscene_layers.py
+scripts/extract_dating_views.py
+scripts/import_cutscene_dump.py
+scripts/render-events.py
 /release
+/artifacts
+/src/dev
+.todo

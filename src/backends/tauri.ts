@@ -9,8 +9,14 @@ import { BaseDirectory, exists, mkdir, readTextFile, rename, writeFile, writeTex
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state"
 import type { AssetDownloadEvent, ManagerMod, Platform } from "."
+import { createWebSupporter } from "./webSupporter"
 
 const appData = { baseDir: BaseDirectory.AppData }
+
+async function audioUrl(download: Promise<{ data: string, failures: string[] }>) {
+  const { data, failures } = await download
+  return { url: `data:audio/ogg;base64,${data}`, failures }
+}
 
 export default {
   getVersion,
@@ -37,11 +43,11 @@ export default {
   setWindowFullscreen: value => getCurrentWindow().setFullscreen(value),
   saveWindowState: () => saveWindowState(StateFlags.ALL),
 
-  onDragDrop: handler =>
+  onDragDrop: callback =>
     getCurrentWebview().onDragDropEvent(({ payload }) => {
-      if (payload.type === "leave") return handler({ type: "leave" })
+      if (payload.type === "leave") return callback({ type: "leave" })
 
-      handler({
+      callback({
         type: payload.type === "drop" ? "drop" : "over",
         x: payload.position.x / window.devicePixelRatio,
         y: payload.position.y / window.devicePixelRatio,
@@ -78,24 +84,26 @@ export default {
   getSpineAssets: folderPath => invoke("get_spine_assets", { folderPath }),
   getModBackgrounds: folderPath => invoke("get_mod_backgrounds", { folderPath }),
 
-  getDatingAudio: hash => invoke("get_dating_audio", { hash }),
-  getCutsceneAudio: hash => invoke("get_cutscene_audio", { hash }),
+  getDatingAudio: hash => audioUrl(invoke("get_dating_audio", { hash })),
+  getCutsceneAudio: hash => audioUrl(invoke("get_cutscene_audio", { hash })),
   getGameBackground: hash => invoke("get_game_background", { hash }),
   hasGameBackgrounds: hashes => invoke("has_game_backgrounds", { hashes }),
   getGameBackgroundCacheSize: () => invoke("get_game_background_cache_size"),
   clearGameBackgroundCache: () => invoke("clear_game_background_cache"),
   missingAssets: (kind, hashes) => invoke("missing_assets", { kind, hashes }),
-  onAssetDownload: handler => listen<AssetDownloadEvent>("asset-download", ({ payload }) => handler(payload)),
+  onAssetDownload: callback => listen<AssetDownloadEvent>("asset-download", ({ payload }) => callback(payload)),
 
   onLaunch: async () => () => {},
 
   connectToManager: () => invoke("connect_to_bd2mm"),
   setModEnabledOnManager: (modName, enabled) => invoke("enable_mod_on_bd2mm", { modName, enabled }),
 
-  async onManagerEvent(handler) {
+  ...createWebSupporter(() => invoke<string>("get_machine_id")),
+
+  async onManagerEvent(callback) {
     const unlisten = await Promise.all([
-      listen<{ mods: ManagerMod[] }>("bd2mm::state", ({ payload }) => handler({ type: "state", mods: payload.mods })),
-      listen("bd2mm::disconnected", () => handler({ type: "disconnected" })),
+      listen<{ mods: ManagerMod[] }>("bd2mm::state", ({ payload }) => callback({ type: "state", mods: payload.mods })),
+      listen("bd2mm::disconnected", () => callback({ type: "disconnected" })),
     ])
     return () => unlisten.forEach(stop => stop())
   },

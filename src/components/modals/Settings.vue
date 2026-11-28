@@ -6,7 +6,7 @@ import { ExternalLink, RotateCcw, Bug, Check, ChevronDown, ChevronRight, CircleQ
 import { Dialog, DialogPanel, DialogTitle, Menu, MenuButton, MenuItems, MenuItem, TransitionRoot, TransitionChild } from '@headlessui/vue'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { platform } from '../../backends'
+import { platform, type SupporterError } from '../../backends'
 
 import { THEMES, useUIStore } from '../../stores/ui'
 import { useGameBackgroundStore } from '../../stores/gameBackgrounds'
@@ -20,7 +20,7 @@ const uiStore = useUIStore()
 const previewerStore = usePreviewerStore()
 const gameBackgrounds = useGameBackgroundStore()
 const datingScenes = useDatingScenesStore()
-const { availableLocales, t, te } = useI18n()
+const { availableLocales, t } = useI18n()
 const { logMessage } = useLogger()
 
 const appVersion = ref('0.0.0')
@@ -29,38 +29,45 @@ const alwaysOnTop = ref(false)
 const orderNumber = ref('')
 const redeeming = ref(false)
 const redeemMessage = ref('')
+const redeemErrorCode = ref('')
 
 const languages: Record<string, string> = {
   en_US: 'English', zh_CN: '简体中文', ja_JP: '日本語', ko_KR: '한국어',
 }
 
+function redeemErrorMessage(error: unknown) {
+  const { type, details } = (error ?? {}) as Partial<SupporterError>
+
+  switch (type) {
+    case 'InvalidCode': return { key: 'supporter.errors.invalidCode', code: '' }
+    case 'ActivationUnavailable': return { key: 'supporter.errors.activationUnavailable', code: '' }
+    case 'OrderNotEligible': return { key: 'supporter.errors.orderNotEligible', code: '' }
+    case 'Network': return { key: 'supporter.errors.connectionFailed', code: '' }
+    case 'ActivationFailed': return { key: 'supporter.errors.activationFailed', code: (details as { code: string }).code }
+    case 'BadStatus': return { key: 'supporter.errors.activationFailed', code: `HTTP ${(details as { status: number }).status}` }
+    default: return { key: 'supporter.errors.activationFailed', code: '' }
+  }
+}
+
 async function redeem() {
   if (redeeming.value || !orderNumber.value.trim()) return
+
   redeeming.value = true
   redeemMessage.value = ''
+  redeemErrorCode.value = ''
+
   try {
-    const machineId = await uiStore.loadMachineId()
-    const response = await fetch('https://shy-waterfall-2797.bruhnn.workers.dev/redeem', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: orderNumber.value.trim(), machineId }),
-    })
-    const data = await response.json()
-    if (!response.ok || data.ok !== true) {
-      const key = `supporter.errors.${data.error}`
-      redeemMessage.value = te(key) ? key : 'supporter.errors.activationFailed'
-      return
-    }
+    await uiStore.redeemSupporterCode(orderNumber.value)
+
     orderNumber.value = ''
     redeemMessage.value = 'supporter.activated'
-    try {
-      await uiStore.checkSupporter()
-    } catch {
-      redeemMessage.value = 'supporter.activatedRefreshFailed'
-    }
+
     datingScenes.refresh().catch((error) => logMessage('Could not refresh dating interactions', 'warning', { Error: errorText(error) }))
-  } catch {
-    redeemMessage.value = 'supporter.errors.connectionFailed'
+  } catch (error) {
+    const message = redeemErrorMessage(error)
+    redeemMessage.value = message.key
+    redeemErrorCode.value = message.code
+    logMessage('Could not activate supporter access', 'warning', { Error: errorText(error) })
   } finally {
     redeeming.value = false
   }
@@ -251,6 +258,7 @@ watch(() => props.show, async (show) => {
                       'supporter.redeeming' : 'supporter.redeem') }}</button>
                   </div>
                   <p id="supporter-result" role="status">{{ redeemMessage ? t(redeemMessage) : '' }}</p>
+                  <p v-if="redeemErrorCode" class="supporter-error-code">{{ t('supporter.errorCode', { code: redeemErrorCode }) }}</p>
                   <details class="supporter-help">
                     <summary>
                       <ChevronRight :size="14" />{{ t('supporter.findOrder') }}
@@ -542,6 +550,11 @@ select {
 .supporter-input-row button:disabled {
   opacity: .5;
   cursor: default;
+}
+
+.supporter-section p.supporter-error-code {
+  margin-top: 2px;
+  user-select: text;
 }
 
 .supporter-help {

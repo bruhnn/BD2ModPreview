@@ -17,7 +17,7 @@ export function downloadAudio(kind: "dating" | "cutscene", hash: string) {
 					Error: failure,
 				});
 			}
-			return result.data;
+			return result.url;
 		});
 		downloads.set(key, request);
 		request.finally(() => downloads.delete(key)).catch(() => {});
@@ -25,7 +25,7 @@ export function downloadAudio(kind: "dating" | "cutscene", hash: string) {
 	return request;
 }
 
-export function decodeAudio(context: AudioContext, encoded: string) {
-	const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
-	return context.decodeAudioData(bytes.buffer);
+export async function decodeAudio(context: AudioContext, url: string) {
+	const response = await fetch(url);
+	return context.decodeAudioData(await response.arrayBuffer());
 }

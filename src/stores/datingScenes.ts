@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { platform } from "../backends";
-import { onScopeDispose, shallowRef, watch } from "vue";
+import { onScopeDispose, shallowRef } from "vue";
 import { useUIStore } from "./ui";
 import { errorText, useLogger } from "../composables/useLogger";
 import type { DatingScene } from "../types/dating";
@@ -20,7 +20,6 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 
 	let pending: Promise<void> | null = null;
 	let expiration: ReturnType<typeof setTimeout> | undefined;
-	let nextRefetch = Infinity;
 	let fetchedAt = 0;
 	let requested = false;
 
@@ -31,7 +30,6 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 
 	function clearCache() {
 		clearTimeout(expiration);
-		nextRefetch = Infinity;
 		setScenes({});
 		try {
 			localStorage.removeItem(cacheKey);
@@ -42,10 +40,8 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 
 	function refetchAt(time: number) {
 		clearTimeout(expiration);
-		nextRefetch = time;
 		expiration = setTimeout(
 			() => {
-				nextRefetch = Infinity;
 				load(true).catch((error) => {
 					clearCache();
 					refetchAt(Date.now() + RETRY);
@@ -78,11 +74,6 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			clearCache();
 			logMessage("Could not read saved dating interactions", "warning", { Error: errorText(error) });
 		}
-	}
-
-	function unlockEnd() {
-		const end = uiStore.unlockEndsAt;
-		return end !== null && end > Date.now() ? end : Infinity;
 	}
 
 	function load(force = false): Promise<void> {
@@ -130,7 +121,6 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 
 			const expiresAt = Math.min(
 				Date.now() + WEEK,
-				unlockEnd(),
 				data.expires_at === undefined
 					? Infinity
 					: Date.parse(data.expires_at),
@@ -183,14 +173,6 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 		fetchedAt = 0;
 		return requested ? load(true) : Promise.resolve();
 	}
-
-	watch(
-		() => uiStore.unlockEndsAt,
-		() => {
-			const end = unlockEnd();
-			if (requested && end < nextRefetch) refetchAt(end);
-		},
-	);
 
 	onScopeDispose(() => clearTimeout(expiration));
 

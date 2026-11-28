@@ -18,7 +18,6 @@ export async function appSummary(): Promise<[string, string][]> {
 	const uiStore = useUIStore();
 	const version = await platform.getVersion().catch(() => "Unknown");
 	const machineId = await uiStore.loadMachineId().catch(() => "Unknown");
-	const unlockEnd = uiStore.unlockEndsAt;
 
 	const summary: [string, string][] = [
 		["BD2 Mod Preview", version],
@@ -26,8 +25,6 @@ export async function appSummary(): Promise<[string, string][]> {
 		["Language", uiStore.language],
 		["Supporter", uiStore.isSupporter ? "Yes" : "No"],
 	];
-	if (unlockEnd && unlockEnd > Date.now())
-		summary.push(["Free unlock ends", new Date(unlockEnd).toLocaleString()]);
 	summary.push(["Machine ID", machineId]);
 	return summary;
 }

@@ -7,8 +7,8 @@ export type SpineSource =
   | { type: "folder"; path: string }
   | { type: "url"; initialAnimation?: string; skeletonUrl: string; atlasUrl: string, skeletonUrlFallback?: string; atlasUrlFallback?: string };
 export interface SpineAssetsData {
-    modType?: string | null,
-    modId?: string | null,
+    // modType?: string | null,
+    // modId?: string | null,
     skeletonFilename: string;
     atlasFilename: string;
     rawData?: Record<string, string>;
