@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "package:preview": "node scripts/package-preview.mjs",
+    "bundle:manager": "VITE_PREVIEW_HOST=embedded vite build --base ./ && rm -rf ../BD2ModManager/public/preview && cp -r dist ../BD2ModManager/public/preview",
     "preview": "vite preview",
     "tauri": "tauri",
     "electron:dev": "node electron/dev.mjs",
