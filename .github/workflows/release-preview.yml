@@ -50,10 +50,14 @@ jobs:
       - name: Upload to R2
         run: |
           for file in preview.zip manifest.json manifest.json.sig; do
-            npx --yes wrangler@4 r2 object put "$R2_BUCKET/preview/$VERSION/$file" \
-              --file "artifacts/preview/$VERSION/$file" --remote
+            aws s3 cp "artifacts/preview/$VERSION/$file" "s3://$R2_BUCKET/preview/$VERSION/$file" \
+              --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
           done
         env:
           R2_BUCKET: ${{ vars.PREVIEW_R2_BUCKET }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
