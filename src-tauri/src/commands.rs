@@ -7,7 +7,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use sha2::{Sha256, Digest};
 use tauri::{AppHandle, Emitter};
-use log::{error};
 
 #[tauri::command]
 pub fn get_user_locale() -> String {
@@ -146,14 +145,14 @@ fn read_machine_guid() -> Result<String, Error> {
     let key = hklm
         .open_subkey(r"SOFTWARE\Microsoft\Cryptography")
         .map_err(|err| {
-            error!("Failed to open registry key: {}", err);
+            eprint!("Failed to open registry key: {}", err);
             Error::MachineIdNotFound
         })?;
 
     let machine_guid: String = key
         .get_value("MachineGuid")
         .map_err(|err| {
-            error!("Failed to get MachineGuid value: {}", err);
+            eprint!("Failed to get MachineGuid value: {}", err);
             Error::MachineIdNotFound
         })?;
 
@@ -167,7 +166,7 @@ fn read_machine_guid() -> Result<String, Error> {
         .find_map(|path| std::fs::read_to_string(path).ok())
         .filter(|id| !id.trim().is_empty())
         .ok_or_else(|| {
-            error!("Failed to read machine id");
+            eprint!("Failed to read machine id");
             Error::MachineIdNotFound
         })
 }
