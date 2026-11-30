@@ -525,6 +525,20 @@ export function useDatingInteractions(
 		}
 	}
 
+	// Revealing moves the other points out of the way, and the game plays the parent's end
+	// animation to put them back once its revealed points close. Without it they stay hidden.
+	function endReveal(parent: DatingPoint) {
+		if (parent.group !== group.value?.id) return
+		if (parent.hidden.points.some((key) => hidden.has(key))) return
+
+		const end = endAnimation(parent)
+		if (!end) return
+
+		playReaction(end)
+		audio.play(parent, "click", parent.animations.length)
+		logMessage("Revealed points closed", "info", { ...where(parent), Animation: end })
+	}
+
 	function cancelHold(release = true) {
 		const current = hold;
 		hold = null;
@@ -620,7 +634,9 @@ export function useDatingInteractions(
 	}
 
 	function endAnimation(point: DatingPoint) {
-		if (point.clickMax <= 1) return "";
+		// Combos end with it, and so do points that reveal others (it brings the moved points back).
+		if (point.clickMax <= 1 && !point.hidden.points.length) return ""
+
 		const name = point.end ?? `mix${point.group}_${point.id}_end`;
 		return player?.skeleton.data.findAnimation(name) ? name : "";
 	}
@@ -964,6 +980,8 @@ export function useDatingInteractions(
 				audio.play(point, "click", point.animations.length);
 			}
 		}
+		const closed = new Set<DatingPoint>()
+
 		for (const [key, until] of hidden)
 			if (until <= elapsed) {
 				hidden.delete(key);
@@ -972,6 +990,7 @@ export function useDatingInteractions(
 				const parent = currentDating?.points.find((p) =>
 					p.hidden.points.includes(key),
 				);
+				if (parent) closed.add(parent)
 				if (parent?.hidden.reset) {
 					dragPositions.clear();
 					player.skeleton.setToSetupPose();
@@ -984,6 +1003,9 @@ export function useDatingInteractions(
 				if (hold?.point.key === key) cancelHold();
 				if (drag?.point.key === key) cancelDrag();
 			}
+
+		for (const parent of closed) endReveal(parent)
+
 		const config = group.value?.gauge;
 		if (
 			config?.IsOn &&
