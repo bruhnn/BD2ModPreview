@@ -110,6 +110,7 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
             "whatsNew.playbackBar",
             "whatsNew.characterArtButton",
             "whatsNew.datingPointsRevealFix",
+            "whatsNew.datingToolSwitch",
             "whatsNew.electronSingleInstance"
         ]
     },
