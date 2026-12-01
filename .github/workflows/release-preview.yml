@@ -8,6 +8,8 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +48,25 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.PREVIEW_SIGNING_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.PREVIEW_SIGNING_KEY_PASSWORD }}
+
+      # BD2ModManager's CI downloads releases/latest/download/preview.zip as its built-in Preview.
+      - name: Check existing release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null || echo true)" >> "$GITHUB_OUTPUT"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: BD2ModPreview ${{ github.ref_name }}
+          draft: ${{ steps.release.outputs.draft }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          overwrite_files: true
+          files: |
+            artifacts/preview/${{ env.VERSION }}/preview.zip
+            artifacts/preview/${{ env.VERSION }}/manifest.json
+            artifacts/preview/${{ env.VERSION }}/manifest.json.sig
 
       - name: Upload to R2
         run: |
