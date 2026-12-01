@@ -68,6 +68,14 @@ const isEmbedded = import.meta.env.VITE_PREVIEW_HOST === "embedded"
 
 const SHOW_FREE_DATINGS = true
 
+const SHOW_MANAGER_PANEL = false
+
+const managerPanelHighlight: Highlight = {
+    title: "whatsNew.managerPanelTitle",
+    description: isEmbedded ? "whatsNew.managerPanelDescription" : "whatsNew.managerPanelStandaloneDescription",
+    supporter: false
+}
+
 const freeDatingsHighlight: Highlight = {
     title: "whatsNew.freeDatingsTitle",
     description: "whatsNew.freeDatingsDescription",
@@ -79,11 +87,7 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
     {
         version: "1.1.0",
         highlights: [
-            {
-                title: "whatsNew.managerPanelTitle",
-                description: isEmbedded ? "whatsNew.managerPanelDescription" : "whatsNew.managerPanelStandaloneDescription",
-                supporter: false
-            },
+            ...(SHOW_MANAGER_PANEL ? [managerPanelHighlight] : []),
             ...(SHOW_FREE_DATINGS ? [freeDatingsHighlight] : []),
             {
                 title: "whatsNew.fullscreenTitle",
