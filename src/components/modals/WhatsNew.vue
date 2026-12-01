@@ -66,8 +66,7 @@ interface Highlight {
 
 const isEmbedded = import.meta.env.VITE_PREVIEW_HOST === "embedded"
 
-// Free dating interactions are not out yet. Turn this on when they ship.
-const SHOW_FREE_DATINGS = false
+const SHOW_FREE_DATINGS = true
 
 const freeDatingsHighlight: Highlight = {
     title: "whatsNew.freeDatingsTitle",
