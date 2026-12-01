@@ -150,6 +150,12 @@
         "orderHelp": "AFDIAN：ダッシュボードから「マイオーダー」を開き、注文番号をコピーしてください。Ko-fi：取引番号ではなく、受け取った有効化コードを入力してください。"
     },
     "whatsNew": {
+        "managerPanelTitle": "BD2ModManager内でプレビュー",
+        "managerPanelDescription": "プレビューがBD2ModManager内のパネルで開くようになりました。いつでも別ウィンドウに移動したり、元に戻したりできます。",
+        "managerPanelStandaloneDescription": "これはBD2ModPreview単体アプリとしての最後のアップデートです。プレビューはBD2ModManager内で開くようになりました。今後もプレビューの新機能を利用するには、BD2ModManagerを最新バージョンに更新してください。",
+        "characterArtButton": "キャラクターボタンにキャラクターのイラストが表示されるようになりました。",
+        "venaka": "キャラクター一覧にベナカ（勝利の主役）を追加しました。",
+        "datingPointsRevealFix": "表示演出の後にデートのタッチポイントが隠れたままになる問題を修正しました。",
         "linuxSupport": "AppImage 形式の Linux 版を追加しました。",
         "screenshotOptions": "スクリーンショットダイアログで、キャラクター全体の撮影や画像サイズの指定、背景の透過、画像の保存・コピーができるようになりました。",
         "screenshot": "右クリックメニューから、プレビューを PNG 画像として保存できます。",

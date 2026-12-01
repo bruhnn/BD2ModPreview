@@ -150,6 +150,12 @@
         "orderHelp": "AFDIAN：进入个人中心，打开“我的订单”，然后复制订单号。Ko-fi：输入你收到的激活码，而不是交易编号。"
     },
     "whatsNew": {
+        "managerPanelTitle": "在 BD2ModManager 中预览",
+        "managerPanelDescription": "预览现在会在 BD2ModManager 内的面板中打开。你可以随时将其移到单独的窗口，也可以再移回来。",
+        "managerPanelStandaloneDescription": "这是 BD2ModPreview 作为独立应用的最后一次更新。预览现在会在 BD2ModManager 中打开。请将 BD2ModManager 更新到最新版本，以继续获得预览的新功能。",
+        "characterArtButton": "角色按钮现在会显示角色立绘。",
+        "venaka": "角色列表新增贝那卡（折桂之姿）。",
+        "datingPointsRevealFix": "修复了显示效果结束后约会互动点一直隐藏的问题。",
         "linuxSupport": "新增 Linux 版本，以 AppImage 格式提供。",
         "screenshotOptions": "截图对话框现支持截取完整角色或自定义图片尺寸、使用透明背景，以及保存或复制图片。",
         "screenshot": "可从右键菜单将任意预览保存为 PNG 图片。",

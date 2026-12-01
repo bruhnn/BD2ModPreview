@@ -99,6 +99,12 @@
         "orderHelp": "AFDIAN: Go to your dashboard, open My orders, and copy the order number. Ko-fi: Enter the activation code you received, not the transaction number."
     },
     "whatsNew": {
+        "managerPanelTitle": "Preview Inside BD2ModManager",
+        "managerPanelDescription": "Previews now open in a panel inside BD2ModManager. You can move them to a separate window and back at any time.",
+        "managerPanelStandaloneDescription": "This is the last update of BD2ModPreview as a separate app. Previews now open inside BD2ModManager. Update BD2ModManager to the latest version to keep getting new Preview features.",
+        "characterArtButton": "The Characters button now shows character art.",
+        "venaka": "Added Venaka (Cheers to Victory) to the Characters List.",
+        "datingPointsRevealFix": "Fixed dating points that stayed hidden after a reveal ended.",
         "datingCache": "Dating interaction data is cached for up to seven days. Verified supporters can use it offline while the cache remains valid.",
         "linuxSupport": "Added a Linux version, available as an AppImage.",
         "screenshotOptions": "The screenshot dialog now lets you capture the full character or choose a custom image size, use a transparent background, and save or copy the image.",

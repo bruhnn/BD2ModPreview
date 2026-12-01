@@ -64,6 +64,8 @@ interface Highlight {
     supporterMessage?: string
 }
 
+const isEmbedded = import.meta.env.VITE_PREVIEW_HOST === "embedded"
+
 // Free dating interactions are not out yet. Turn this on when they ship.
 const SHOW_FREE_DATINGS = false
 
@@ -77,8 +79,13 @@ const freeDatingsHighlight: Highlight = {
 
 const versions: { version: string; highlights: Highlight[]; changelog: string[] }[] = [
     {
-        version: "1.0.6",
+        version: "1.1.0",
         highlights: [
+            {
+                title: "whatsNew.managerPanelTitle",
+                description: isEmbedded ? "whatsNew.managerPanelDescription" : "whatsNew.managerPanelStandaloneDescription",
+                supporter: false
+            },
             ...(SHOW_FREE_DATINGS ? [freeDatingsHighlight] : []),
             {
                 title: "whatsNew.fullscreenTitle",
@@ -97,13 +104,22 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
             }
         ],
         changelog: [
-            "whatsNew.spine42",
             "whatsNew.endingFades",
             "whatsNew.datingBadges",
             "whatsNew.datingPointsLikeGame",
             "whatsNew.modBoundsFix",
             "whatsNew.playbackBar",
+            "whatsNew.characterArtButton",
+            "whatsNew.datingPointsRevealFix",
             "whatsNew.electronSingleInstance"
+        ]
+    },
+    {
+        version: "1.0.6-beta.1",
+        highlights: [],
+        changelog: [
+            "whatsNew.spine42",
+            "whatsNew.venaka"
         ]
     },
     {
