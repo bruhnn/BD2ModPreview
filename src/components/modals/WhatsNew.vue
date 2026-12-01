@@ -72,8 +72,7 @@ const freeDatingsHighlight: Highlight = {
     title: "whatsNew.freeDatingsTitle",
     description: "whatsNew.freeDatingsDescription",
     video: `${import.meta.env.BASE_URL}docs/freeDatings.webm`,
-    supporter: true,
-    supporterMessage: "whatsNew.freeDatingsSupport"
+    supporter: false
 }
 
 const versions: { version: string; highlights: Highlight[]; changelog: string[] }[] = [

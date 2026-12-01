@@ -168,7 +168,6 @@
         "spine42": "プレビューがSpine 4.2のゲームアセットとSpine 4.1のModに対応しました。スケルトンごとに適切なランタイムが自動で選択されます。",
         "freeDatingsTitle": "無料のデートのインタラクション",
         "freeDatingsDescription": "3つのデートのインタラクションが音声付きで誰でも無料で遊べるようになりました：Teresse - Medical Club、Elise - Code Name O、Morpeah - Daydream Bunny。クリックやドラッグで遊べます。",
-        "freeDatingsSupport": "支援者はすべてのデートのインタラクションを利用できます。開発を支援するには、こちらからご支援ください：",
         "cutsceneAudioTitle": "カットシーンの音声と効果音",
         "cutsceneAudioDescription": "ゲームカットシーンで音声と効果音が再生されるようになりました。",
         "soundControlsTitle": "サウンド設定",
