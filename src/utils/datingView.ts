@@ -3,7 +3,7 @@ export type DatingViews = Record<string, number[]>;
 let request: Promise<DatingViews> | null = null;
 
 export function loadDatingViews() {
-	request ??= fetch("/data/dating-views.json")
+	request ??= fetch(`${import.meta.env.BASE_URL}data/dating-views.json`)
 		.then((response) => {
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			return response.json();

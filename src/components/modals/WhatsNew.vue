@@ -70,7 +70,7 @@ const SHOW_FREE_DATINGS = false
 const freeDatingsHighlight: Highlight = {
     title: "whatsNew.freeDatingsTitle",
     description: "whatsNew.freeDatingsDescription",
-    video: "/docs/freeDatings.mp4",
+    video: `${import.meta.env.BASE_URL}docs/freeDatings.webm`,
     supporter: true,
     supporterMessage: "whatsNew.freeDatingsSupport"
 }
@@ -126,13 +126,13 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
             {
                 title: "whatsNew.gameCutscenesTitle",
                 description: "whatsNew.gameCutscenesDescription",
-                video: "/docs/gameCutscene.mp4",
+                video: `${import.meta.env.BASE_URL}docs/gameCutscene.webm`,
                 supporter: false
             },
             {
                 title: "whatsNew.backgroundsPanelTitle",
                 description: "whatsNew.backgroundsPanelDescription",
-                image: "/docs/gameBackgrounds.jpg",
+                image: `${import.meta.env.BASE_URL}docs/gameBackgrounds.jpg`,
                 supporter: false
             }
         ],
@@ -180,13 +180,13 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
             {
                 title: "whatsNew.multiplePreviews",
                 description: "whatsNew.grid",
-                video: "/docs/resizeReorder.mp4",
+                video: `${import.meta.env.BASE_URL}docs/resizeReorder.webm`,
                 supporter: false
             },
             {
                 title: "whatsNew.datingInteractions",
                 description: "whatsNew.dating",
-                video: "/docs/datingInteractions.mp4",
+                video: `${import.meta.env.BASE_URL}docs/datingInteractions.webm`,
                 supporter: true
             }
         ],
