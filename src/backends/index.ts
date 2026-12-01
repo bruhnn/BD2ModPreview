@@ -93,6 +93,7 @@ export interface Platform {
   getSupporterInfo(): Promise<SupporterInfo>,
   redeemSupporterCode(code: string): Promise<SupporterInfo>,
   onSupporterChanged(callback: (info: SupporterInfo) => void): Promise<() => void>
+  dockIntoManager?(paths: string[]): Promise<void>
 }
 
 export const isElectron = "electron" in window

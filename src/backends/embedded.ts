@@ -1,7 +1,7 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import tauri from './tauri'
 import { listen } from '@tauri-apps/api/event'
-import type { ManagerMod, Platform, SupporterInfo } from './index'
+import type { DragDropEvent, ManagerMod, Platform, SupporterInfo } from './index'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 
 type ManagerState = { mods: ManagerMod[] }
@@ -11,8 +11,25 @@ async function audioUrl(download: Promise<{ path: string, failures: string[] }>)
     return { url: convertFileSrc(path), failures }
 }
 
+function onDragDropInPanel(callback: (event: DragDropEvent) => void) {
+    return tauri.onDragDrop(event => {
+        if (event.type === 'leave') return callback(event)
+
+        const frame = window.frameElement?.getBoundingClientRect()
+        const x = event.x - (frame?.left ?? 0)
+        const y = event.y - (frame?.top ?? 0)
+        const inside = !!frame && frame.width > 0 && x >= 0 && y >= 0 && x <= frame.width && y <= frame.height
+
+        if (!inside) return callback({ type: 'leave' })
+
+        callback({ ...event, x, y })
+    })
+}
+
 export default {
     ...tauri,
+
+    onDragDrop: callback => window.parent === window ? tauri.onDragDrop(callback) : onDragDropInPanel(callback),
 
     getVersion: async () => __PREVIEW_VERSION__,
 
@@ -60,4 +77,5 @@ export default {
     getSupporterInfo: () => invoke<SupporterInfo>('get_supporter_status'),
     redeemSupporterCode: code => invoke<SupporterInfo>('redeem_supporter_code', { code }),
     onSupporterChanged: callback => listen<SupporterInfo>('supporter-changed', event => callback(event.payload)),
+    dockIntoManager: paths => invoke('dock_preview_window', { paths }),
 } satisfies Platform

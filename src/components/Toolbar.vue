@@ -2,13 +2,14 @@
   setup
   lang="ts"
 >
-import { History, Sparkles, Image, Clapperboard, ChevronRight, RefreshCw, Pause, Repeat, SkipBack, X, Settings, Users, ImageOff, Volume1, Volume2, VolumeX } from "@lucide/vue"
+import { History, Sparkles, Image, Clapperboard, ChevronRight, RefreshCw, Pause, Repeat, SkipBack, X, Settings, Users, ImageOff, Volume1, Volume2, VolumeX, PanelRight } from "@lucide/vue"
 import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { onClickOutside } from "@vueuse/core"
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue"
 
 import { usePreviewerStore } from "../stores/previewer"
+import { platform } from "../backends"
 import { useCharactersStore } from "../stores/characters"
 import { useUIStore } from "../stores/ui"
 import { useNetworkStatus } from "../composables/useNetworkStatus"
@@ -171,6 +172,14 @@ function selectBackground(event: Event) {
   reader.readAsDataURL(file)
   input.value = ""
 }
+
+const canDock = !!platform.dockIntoManager && window.parent === window
+
+function dockIntoManager() {
+  const paths = previewerStore.previewers.flatMap(previewer =>
+    previewer.source?.type === "folder" ? [previewer.source.path] : [])
+  platform.dockIntoManager?.(paths)
+}
 </script>
 
 <template>
@@ -204,6 +213,10 @@ function selectBackground(event: Event) {
         <component :is="soundIcon" :size="16" />
       </button>
       <div class="toolbar-actions">
+        <button v-if="canDock" class="text-button icon-button" :aria-label="t('preview.dockIntoManager')"
+          :title="t('preview.dockIntoManager')" @click="dockIntoManager">
+          <PanelRight :size="16" />
+        </button>
         <button class="text-button icon-button" :aria-label="t('whatsNew.title')" :title="t('whatsNew.title')"
           :aria-expanded="uiStore.isWhatsNewVisible" @click="backgroundOpen = false; uiStore.openWhatsNew()">
           <Sparkles :size="16" />

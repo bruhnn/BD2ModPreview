@@ -1,3 +1,4 @@
+import "./backends/parentTauri"
 
 import './styles/main.css'
 import './styles/themes.css'
