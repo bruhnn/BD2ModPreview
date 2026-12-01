@@ -407,15 +407,52 @@ export function useDatingInteractions(
 		}
 	}
 
+	// Like the game's SpineAnimationObject.IsPlayingAnimationForAllTracks(0).
+	function playingExceptIdle() {
+		if (!player) return false
+
+		return player.animationState.tracks.some((entry: any, index: number) => {
+			if (index === 0 || !entry) return false
+
+			return entry.trackTime < entry.animation.duration || entry.loop
+		})
+	}
+
+	// The game clears every track but the idle one, rebuilds the skeleton and restarts the pose's idle.
+	function restartIdle() {
+		if (!player || !group.value) return
+
+		const state = player.animationState
+		for (let index = 1; index < state.tracks.length; index++) state.clearTrack(index)
+
+		player.skeleton.setToSetupPose()
+		state.setAnimation(0, group.value.animation, true)
+		reaction = null
+
+		state.apply(player.skeleton)
+		updateWorldTransform(spine, player.skeleton)
+		onAnimation(group.value.animation)
+	}
+
+	// Matches the game's OnClickInteractionTool. Click counts, combo timers and dragged
+	// positions are kept. Only a tool with a skin stops reactions, and only while one is playing.
 	function selectTool(value: number) {
 		const next = tools.value.find((t) => t.id === value);
 		if (!next) return;
 
-		if (next.skin) reset();
-		else {
-			cancelHold();
-			cancelDrag();
+		if (transition || switching) {
+			logMessage("Tool ignored while the pose changes", "info", where())
+			return
 		}
+
+		if (next.skin && playingExceptIdle()) restartIdle()
+
+		cancelHold();
+		cancelDrag();
+
+		// Switching tools turns revealed points off and stops their timers, without the end animation.
+		hidden.clear()
+
 		tool.value = value;
 		applyTool();
 		logMessage("Tool selected", "info", { ...where(), Skin: next.skin });
@@ -666,15 +703,23 @@ export function useDatingInteractions(
 		);
 	}
 
+	// defaultMix of each dating's SkeletonDataAsset in the game: 0.2 for illust_dating2, 0 for the rest.
+	// The preview player itself defaults to 0.25, so reactions set it explicitly.
+	function reactionMix() {
+		return datingName === "illust_dating2" ? 0.2 : 0
+	}
+
 	function playReaction(animation: string) {
-		if (!player?.skeleton.data.findAnimation(animation)) return;
+		// The game skips missing animations and ones with no length.
+		const found = player?.skeleton.data.findAnimation(animation)
+		if (!found || found.duration <= 0) return
 
 		const state = player!.animationState;
 
-		state.clearTrack(1);
-		player!.skeleton.setToSetupPose();
+		// Like the game: track 1 is replaced without clearing it or resetting the pose, so what
+		// earlier reactions left behind stays (Sylvia's final stage combines tools this way).
 		reaction = state.setAnimation(1, animation, false);
-		reaction.mixDuration = 0;
+		reaction.mixDuration = reactionMix();
 		state.apply(player!.skeleton);
 		updateWorldTransform(spine, player!.skeleton);
 	}
