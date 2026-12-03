@@ -2011,6 +2011,15 @@ const poseErrorMessage = computed(() => {
             />
           </button>
           <button
+            v-if="cutsceneAvailable"
+            type="button"
+            :aria-pressed="cutsceneActive"
+            @click="playGameCutscene"
+          >
+            <span>{{ t("preview.gameCutscene") }}</span>
+            <Check v-if="cutsceneActive" :size="16" aria-hidden="true" />
+          </button>
+          <button
             v-for="animation in allAnimations"
             :key="animation"
             type="button"
@@ -2031,15 +2040,6 @@ const poseErrorMessage = computed(() => {
               :size="16"
               aria-hidden="true"
             />
-          </button>
-          <button
-            v-if="cutsceneAvailable"
-            type="button"
-            :aria-pressed="cutsceneActive"
-            @click="playGameCutscene"
-          >
-            <span>{{ t("preview.gameCutscene") }}</span>
-            <Check v-if="cutsceneActive" :size="16" aria-hidden="true" />
           </button>
           <div class="sequence-options">
             <div
