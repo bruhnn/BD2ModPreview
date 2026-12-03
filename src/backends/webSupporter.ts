@@ -3,6 +3,7 @@ import type { SupporterError, SupporterInfo } from "."
 const API_URL = "https://shy-waterfall-2797.bruhnn.workers.dev"
 const CACHE_KEY = "SUPPORTER_STATUS"
 const WEEK = 7 * 24 * 60 * 60 * 1000
+const FRESH = 15 * 60 * 1000
 
 function redeemError(code: unknown): SupporterError {
   switch (code) {
@@ -15,13 +16,24 @@ function redeemError(code: unknown): SupporterError {
 }
 
 export function createWebSupporter(getMachineId: () => Promise<string>) {
-  async function getSupporterInfo(): Promise<SupporterInfo> {
-    const machineId = await getMachineId()
+  function isFresh(machineId: string) {
     try {
+      const cache = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null")
+      const age = Date.now() - cache?.checkedAt
+
+      return cache?.machineId === machineId && age >= 0 && age < FRESH
+    } catch {
+      return false
+    }
+  }
+
+  async function getSupporterInfo(force = false): Promise<SupporterInfo> {
+    const machineId = await getMachineId()
+    if (force || !isFresh(machineId)) try {
       const response = await fetch(`${API_URL}/check`, { headers: { "X-Machine-ID": machineId }, cache: "no-store" })
       if (response.ok) {
         const { is_supporter } = await response.json()
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ machineId, expiresAt: Date.now() + WEEK, isSupporter: is_supporter === true }))
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ machineId, checkedAt: Date.now(), expiresAt: Date.now() + WEEK, isSupporter: is_supporter === true }))
       }
     } catch { }
 
@@ -34,7 +46,7 @@ export function createWebSupporter(getMachineId: () => Promise<string>) {
   }
 
   return {
-    getSupporterInfo,
+    getSupporterInfo: () => getSupporterInfo(),
 
     async redeemSupporterCode(code: string): Promise<SupporterInfo> {
       let response: Response
@@ -53,7 +65,7 @@ export function createWebSupporter(getMachineId: () => Promise<string>) {
           ? redeemError(body.error)
           : ({ type: "BadStatus", details: { status: response.status } } satisfies SupporterError)
       }
-      return getSupporterInfo()
+      return getSupporterInfo(true)
     },
     onSupporterChanged: async (_callback: (info: SupporterInfo) => void) => () => { },
   }

@@ -8,7 +8,7 @@ import type { DatingScene } from "../types/dating";
 type Scenes = { [key: string]: DatingScene };
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
-const FRESH = 5 * 60 * 1000;
+const FRESH = 15 * 60 * 1000;
 const RETRY = 30 * 1000;
 
 export const useDatingScenesStore = defineStore("datingScenes", () => {
@@ -55,13 +55,20 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 		);
 	}
 
-	function readCache(machineId: string) {
+	function isFresh() {
+		const age = Date.now() - fetchedAt;
+
+		return age >= 0 && age < FRESH;
+	}
+
+	function readCache(machineId: string, version: string) {
 		try {
 			const cache = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
 			const expiresAt = Date.parse(cache?.expires_at);
 
 			if (cache?.machine_id === machineId && expiresAt > Date.now()) {
 				setScenes(cache.scenes);
+				if (cache.version === version) fetchedAt = cache.fetched_at ?? 0;
 				logMessage("Using saved dating interactions", "info", {
 					Datings: Object.keys(cache.scenes ?? {}).length,
 					"Valid until": new Date(expiresAt),
@@ -82,12 +89,15 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			return force
 				? pending.catch(() => {}).then(() => load(true))
 				: pending;
-		if (!force && Date.now() - fetchedAt < FRESH) return Promise.resolve();
+		if (!force && isFresh()) return Promise.resolve();
 
 		pending = (async () => {
 			const machineId = await uiStore.loadMachineId();
 
-			if (!fetchedAt) readCache(machineId);
+			const version = await platform.getVersion();
+
+			if (!fetchedAt) readCache(machineId, version);
+			if (!force && isFresh()) return;
 
 			const response = await fetch(
 				"https://shy-waterfall-2797.bruhnn.workers.dev/datings",
@@ -95,7 +105,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 					cache: "no-store",
 					headers: {
 						"X-Machine-ID": machineId,
-						"X-Preview-Version": await platform.getVersion(),
+						"X-Preview-Version": version,
 					},
 				},
 			);
@@ -155,6 +165,8 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 					cacheKey,
 					JSON.stringify({
 						machine_id: machineId,
+						version,
+						fetched_at: fetchedAt,
 						expires_at: new Date(expiresAt).toISOString(),
 						scenes: scenes.value,
 					}),
