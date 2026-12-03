@@ -88,7 +88,8 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
         version: "1.1.1",
         highlights: [],
         changelog: [
-            "whatsNew.christmasCostumes"
+            "whatsNew.christmasCostumes",
+            "whatsNew.luvenciaDating"
         ]
     },
     {

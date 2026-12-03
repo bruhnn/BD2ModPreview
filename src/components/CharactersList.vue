@@ -3,7 +3,7 @@
 	lang="ts"
 >
 import { computed, onMounted, ref, watch } from 'vue'
-import { Plus, Search, ChevronDown, Info, ImageOff, Heart } from '@lucide/vue'
+import { Plus, Search, ChevronDown, Info, ImageOff, Heart, Sparkles } from '@lucide/vue'
 
 import { usePreviewDrag, type PreviewDropTarget } from '../composables/usePreviewDrag'
 
@@ -322,6 +322,23 @@ const isPlayable = (character: Character) => !!datingScenesStore.scenes[`illust_
 
 const showInteractive = (character: Character) => typeSelected.value === 'dating' && isPlayable(character)
 
+const UPDATED_DATE = '2026-12-03'
+const UPDATED_DAYS = 7
+
+const updatedCostumes: Record<string, string[]> = {
+	standing: ['061492'],
+	cutscene: ['061492', '065193'],
+	dating: ['061492', '065193'],
+}
+
+const updatedUntil = Date.parse(UPDATED_DATE) + UPDATED_DAYS * 24 * 60 * 60 * 1000
+
+const showUpdated = (character: Character) => {
+	if (Date.now() >= updatedUntil) return false
+
+	return !!updatedCostumes[typeSelected.value]?.includes(character.costume_id)
+}
+
 onMounted(async () => {
 	await checkConnection()
 })
@@ -477,6 +494,10 @@ onMounted(async () => {
 									:title="t('characterList.interactiveHint')">
 									<Heart :size="11" fill="currentColor" aria-hidden="true" />{{ t('characterList.interactive') }}
 								</span>
+								<span v-if="showUpdated(character)" class="dating-badge dating-chip updated-chip"
+									:title="t('characterList.updatedHint')">
+									<Sparkles :size="11" fill="currentColor" aria-hidden="true" />{{ t('characterList.updated') }}
+								</span>
 							</div>
 						</div>
 					</div>
@@ -516,6 +537,7 @@ onMounted(async () => {
 }
 
 .character-caption {
+	container-type: inline-size;
 	position: absolute;
 	bottom: 0;
 	left: 0;
@@ -839,6 +861,19 @@ onMounted(async () => {
 	height: 20px;
 	padding: 0 12px 0 8px;
 	clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
+}
+
+.updated-chip {
+	background: linear-gradient(90deg, #60a5fa, #2563eb);
+}
+
+@container (min-width: 178px) {
+	.dating-chip + .updated-chip {
+		margin-left: -7px;
+		padding-left: 14px;
+		background: linear-gradient(90deg, #818cf8, #60a5fa 25%, #2563eb);
+		clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 7px 100%, 0 50%);
+	}
 }
 
 .character-drag-indicator {
