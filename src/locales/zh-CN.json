@@ -154,7 +154,7 @@
         "managerPanelDescription": "预览现在会在 BD2ModManager 内的面板中打开。你可以随时将其移到单独的窗口，也可以再移回来。",
         "managerPanelStandaloneDescription": "这是 BD2ModPreview 作为独立应用的最后一次更新。预览现在会在 BD2ModManager 中打开。请将 BD2ModManager 更新到最新版本，以继续获得预览的新功能。",
         "characterArtButton": "角色按钮现在会显示角色立绘。",
-        "altVersions": "现在可以切换服装的 Alt 版本：v1、v2 和 v3。",
+        "altVersions": "现在可以切换服装的不同版本：v1、v2 和 v3。",
         "christmasCostumes": "新增神圣悠丝缇亚 - 纯白圣诞、奥利维耶 - 魔法冬日、卢班希亚 - 逾矩圣诞和马莫尼勒 - 奇迹圣诞，包括其过场动画。",
         "luvenciaDating": "新增卢班希亚 - 逾矩圣诞的约会互动。",
         "venaka": "角色列表新增贝那卡（折桂之姿）。",
@@ -311,7 +311,12 @@
         "fit": "适应角色大小",
         "center": "居中角色",
         "resetCamera": "重置相机",
-        "alt": "Alt",
+        "alt": "版本",
+        "variants": {
+            "v3": "无和谐",
+            "v2": "轻度和谐",
+            "v1": "普通版（Play 商店）"
+        },
         "skin": "皮肤",
         "none": "无",
         "background": "背景",

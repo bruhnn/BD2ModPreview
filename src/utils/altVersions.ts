@@ -11,7 +11,7 @@ export function findAltVersions(data: any): number[] {
 		if (match && data.findAnimation(match[1])) versions.add(Number(match[2]))
 	}
 
-	return versions.size ? [1, ...[...versions].sort((a, b) => a - b)] : []
+	return versions.size ? [...[...versions].sort((a, b) => b - a), 1] : []
 }
 
 export function setAltVersion(data: any, version: number) {

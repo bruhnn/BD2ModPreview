@@ -86,7 +86,7 @@ function errorIcon(cause: LoadCause) {
   return errorIcons[cause];
 }
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const props = defineProps<{
   previewId: string;
@@ -462,6 +462,12 @@ function poseName(pose?: { id: number } | null) {
   const index = datingGroups.value.findIndex((item) => item.id === pose?.id);
 
   return index < 0 ? "" : t("preview.datingStage", { number: index + 1 });
+}
+
+function variantName(version: number) {
+  const key = `preview.variants.v${version}`;
+
+  return te(key) ? t(key) : "";
 }
 
 const toolIcons = import.meta.glob<string>("../assets/dating-tools/*.webp", {
@@ -1754,7 +1760,7 @@ const poseErrorMessage = computed(() => {
           type="button"
           class="preview-animation-select alt-select"
           :aria-label="t('preview.alt')"
-          :title="t('preview.alt')"
+          :title="[t('preview.alt'), variantName(altVersion)].filter(Boolean).join(': ')"
           aria-haspopup="dialog"
           :aria-expanded="altOpen"
           @click="altOpen = !altOpen"
@@ -1877,6 +1883,7 @@ const poseErrorMessage = computed(() => {
             "
           >
             <span>v{{ value }}</span>
+            <span class="variant-name">{{ variantName(value) }}</span>
             <Check v-if="altVersion === value" :size="16" aria-hidden="true" />
           </button>
         </div>
@@ -3458,6 +3465,11 @@ const poseErrorMessage = computed(() => {
   height: 100%;
   min-height: 0;
   object-fit: contain;
+}
+
+.alt-options .variant-name {
+  flex: 1;
+  color: var(--text-secondary);
 }
 
 .dating-point-layer {

@@ -103,7 +103,7 @@
         "managerPanelDescription": "Previews now open in a panel inside BD2ModManager. You can move them to a separate window and back at any time.",
         "managerPanelStandaloneDescription": "This is the last update of BD2ModPreview as a separate app. Previews now open inside BD2ModManager. Update BD2ModManager to the latest version to keep getting new Preview features.",
         "characterArtButton": "The Characters button now shows character art.",
-        "altVersions": "Added a switch to change between the alt versions of a costume: v1, v2 and v3.",
+        "altVersions": "Added a switch to change between the variants of a costume: v1, v2 and v3.",
         "christmasCostumes": "Added Sacred Justia - Pure Santa, Olivier - Magical Winter, Luvencia - Override Santa and Mamonir - Miracle Santa, with their cutscenes.",
         "luvenciaDating": "Added the dating interactions of Luvencia - Override Santa.",
         "venaka": "Added Venaka (Cheers to Victory) to the Characters List.",
@@ -249,7 +249,12 @@
         "fit": "Fit character",
         "center": "Center character",
         "resetCamera": "Reset camera",
-        "alt": "Alt",
+        "alt": "Variant",
+        "variants": {
+            "v3": "Uncensored",
+            "v2": "Partly uncensored",
+            "v1": "Normal (Play Store)"
+        },
         "skin": "Skin",
         "none": "none",
         "background": "Background",

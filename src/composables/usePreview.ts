@@ -106,7 +106,7 @@ export function usePreview(
 	const skins = ref<string[]>([])
 	const skin = ref("")
 	const altVersions = ref<number[]>([])
-	const altVersion = ref(1)
+	const altVersion = ref(3)
 	const layers = ref<string[]>([])
 	const highlightedLayer = ref("")
 	const hiddenLayers = ref<string[]>([])
@@ -695,7 +695,12 @@ export function usePreview(
 		const data = player.skeleton.data
 
 		altVersions.value = findAltVersions(data)
+
+		if (altVersions.value.length && !altVersions.value.includes(altVersion.value))
+			altVersion.value = altVersions.value[0]
+
 		setAltVersion(data, altVersion.value)
+		cutscene.setAltVersion(altVersion.value)
 	}
 
 	function setPreviewAnimation(name: string) {
