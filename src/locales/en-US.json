@@ -225,6 +225,7 @@
         "resetDating": "Reset dating",
         "datingStageLabel": "Pose",
         "datingStage": "Pose {number}",
+        "datingPart": "Part {number}",
         "datingToolLabel": "Tool",
         "showAreas": "Show areas",
         "datingGauge": "Interaction gauge",

@@ -166,6 +166,25 @@ function onThumbnailError(path: string | undefined) {
 	failedThumbnails.value = next
 }
 
+const partImages = import.meta.glob<string>('../assets/dating-parts/*.webp', { eager: true, query: '?url', import: 'default' })
+
+const selectedParts = ref<Record<string, number>>({})
+
+const datingParts = (character: Character) =>
+	(datingAssets as Record<string, string[]>)[`illust_dating${character.dating_id}`] ?? []
+
+const showParts = (character: Character) => typeSelected.value === 'dating' && datingParts(character).length > 1
+
+const selectedPart = (character: Character) => selectedParts.value[character.id] ?? 0
+
+const partImage = (part: string) => partImages[`../assets/dating-parts/${part}.webp`]
+
+function cardImage(character: Character) {
+	const image = showParts(character) && partImage(datingParts(character)[selectedPart(character)])
+
+	return image || thumbnailUrl(getThumbnailPath(character))
+}
+
 const ENDPOINTS = {
 	standing: 'char',
 	cutscene: 'cutscenes',
@@ -214,8 +233,7 @@ function getCharacterUrl(character: Character, type: keyof typeof ENDPOINTS): { 
 			break
 		}
 		case 'dating': {
-			const name = `illust_dating${character.dating_id}`
-			const skeleton = (datingAssets as Record<string, string[]>)[name]?.[0] ?? name
+			const skeleton = datingParts(character)[selectedPart(character)] ?? `illust_dating${character.dating_id}`
 			filename = `${skeleton}/${skeleton}`
 			break
 		}
@@ -358,7 +376,7 @@ onMounted(async () => {
 					left: dragPosition.x - dragCard.x + 'px', top: dragPosition.y - dragCard.y + 'px',
 					width: dragCard.width + 'px', height: dragCard.height + 'px', boxShadow: dragCard.shadow,
 				}" aria-hidden="true">
-				<img v-if="thumbnailUrl(getThumbnailPath(draggedCharacter))" :src="thumbnailUrl(getThumbnailPath(draggedCharacter))"
+				<img v-if="cardImage(draggedCharacter)" :src="cardImage(draggedCharacter)"
 					alt="" draggable="false" class="ghost-image"
 					:style="{ width: dragCard.imageWidth, height: dragCard.imageHeight, transform: dragCard.imageTransform }" />
 				<div v-else class="ghost-image thumbnail-fallback"
@@ -475,8 +493,8 @@ onMounted(async () => {
 							:class="{ dragging: isDragging && hasDragged && draggedCharacter?.id === character.id }"
 							class="character-card">
 							<template v-if="visibleOnce">
-								<img v-if="thumbnailUrl(getThumbnailPath(character))" loading="lazy" draggable="false"
-									:src="thumbnailUrl(getThumbnailPath(character))"
+								<img v-if="cardImage(character)" loading="lazy" draggable="false"
+									:src="cardImage(character)"
 									:alt="charactersStore.getLocalizedName(character.character_name)" class="character-image"
 									@error="onThumbnailError(getThumbnailPath(character))" />
 								<div v-else class="character-image thumbnail-fallback"><ImageOff :size="24" /></div>
@@ -486,6 +504,17 @@ onMounted(async () => {
 								class="dating-heart" :title="t('characterList.hasDating')" :aria-label="t('characterList.hasDating')">
 								<Heart :size="12" fill="currentColor" aria-hidden="true" />
 							</span>
+
+							<div v-if="showParts(character)" class="part-picker">
+								<button v-for="(part, index) in datingParts(character)" :key="part" type="button" class="part-option"
+									:title="t('preview.datingPart', { number: index + 1 })"
+									:aria-label="t('preview.datingPart', { number: index + 1 })"
+									:aria-pressed="selectedPart(character) === index" @pointerdown.stop
+									@click.stop="selectedParts[character.id] = index">
+									<img v-if="partImage(part)" :src="partImage(part)" alt="" draggable="false" />
+									<template v-else>{{ index + 1 }}</template>
+								</button>
+							</div>
 
 							<div class="character-caption">
 								<h3 class="character-name">{{ charactersStore.getLocalizedName(character.character_name) }}</h3>
@@ -819,6 +848,52 @@ onMounted(async () => {
 	display: flex;
 	color: #f472b6;
 	filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6));
+}
+
+.part-picker {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 1;
+	display: grid;
+	gap: 6px;
+	width: clamp(30px, 21%, 46px);
+}
+
+.part-option {
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	aspect-ratio: 1;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: var(--surface-card);
+	color: var(--text-primary);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.part-option img {
+	width: 100%;
+	height: 100%;
+	opacity: .6;
+	transition: opacity 150ms ease-out;
+}
+
+.part-option:hover img,
+.part-option[aria-pressed="true"] img {
+	opacity: 1;
+}
+
+.part-option[aria-pressed="true"] {
+	box-shadow: 0 0 0 2px var(--accent);
+}
+
+.part-option:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 .dating-badge {

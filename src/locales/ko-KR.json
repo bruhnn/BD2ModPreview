@@ -267,6 +267,7 @@
         "resetDating": "데이트 초기화",
         "datingStageLabel": "포즈",
         "datingStage": "포즈 {number}",
+        "datingPart": "파트 {number}",
         "datingToolLabel": "도구",
         "showAreas": "영역 표시",
         "showInteractionPoints": "상호작용 지점 표시",

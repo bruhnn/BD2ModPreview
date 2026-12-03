@@ -221,7 +221,10 @@ export function useDatingInteractions(
 				});
 			if (!value || !player || !currentDating?.groups.length) return;
 			elapsed = 0;
-			startGroup(currentDating.groups[0], "", true);
+			const opened = currentDating.groups.find(
+				(g) => g.skeleton && skeletons.get(g.skeleton)?.skeleton === player!.skeleton,
+			);
+			startGroup(opened ?? currentDating.groups[0], "", true);
 		},
 		{ flush: "sync" },
 	);

@@ -267,6 +267,7 @@
         "resetDating": "重置约会",
         "datingStageLabel": "姿势",
         "datingStage": "姿势 {number}",
+        "datingPart": "第 {number} 部分",
         "datingToolLabel": "工具",
         "showAreas": "显示区域",
         "showInteractionPoints": "显示互动点",

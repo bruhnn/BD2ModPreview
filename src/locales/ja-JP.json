@@ -267,6 +267,7 @@
         "resetDating": "デートをリセット",
         "datingStageLabel": "ポーズ",
         "datingStage": "ポーズ {number}",
+        "datingPart": "パート {number}",
         "datingToolLabel": "ツール",
         "showAreas": "領域を表示",
         "showInteractionPoints": "インタラクションポイントを表示",
