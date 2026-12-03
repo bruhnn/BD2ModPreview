@@ -5,7 +5,6 @@ import {
   ImageOff,
   FileWarning,
   CircleAlert,
-  Ellipsis,
   Scan,
   Camera,
   ExternalLink,
@@ -199,6 +198,21 @@ useEventListener(panel, "pointerleave", () => {
   if (fullscreen.value && !fullscreenHint.value) hideControlsLater()
 })
 
+const datingControlsVisible = ref(false)
+
+useEventListener(panel, "pointermove", (event: PointerEvent) => {
+  if (!fullscreen.value || !panel.value) return
+
+  const { left, right } = panel.value.getBoundingClientRect()
+
+  datingControlsVisible.value =
+    Math.min(event.clientX - left, right - event.clientX) < CONTROLS_HOVER_HEIGHT
+})
+
+useEventListener(panel, "pointerleave", () => {
+  datingControlsVisible.value = false
+})
+
 const fullscreenHint = ref(false)
 
 const { start: hideFullscreenHintLater, stop: stopFullscreenHintTimer } = useTimeoutFn(
@@ -307,9 +321,6 @@ const altPopover = ref<HTMLElement | null>(null);
 const posesOpen = ref(false);
 const posesButton = ref<HTMLElement | null>(null);
 const posesPopover = ref<HTMLElement | null>(null);
-const datingToolsOpen = ref(false);
-const datingToolsButton = ref<HTMLElement | null>(null);
-const datingToolsPopover = ref<HTMLElement | null>(null);
 
 const syncGroup = computed({
   get: () => previewerStore.getPreview(props.previewId)?.syncGroup ?? 0,
@@ -414,17 +425,6 @@ const { floatingStyles: posesStyles } = useFloating(posesButton, posesPopover, {
   middleware: [offset(6), flip(), shift({ padding: 8 })],
 });
 
-const { floatingStyles: datingToolsStyles } = useFloating(
-  datingToolsButton,
-  datingToolsPopover,
-  {
-    placement: "top-end",
-    strategy: "fixed",
-    whileElementsMounted: autoUpdate,
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
-  },
-);
-
 const { floatingStyles: layerStyles } = useFloating(
   layersButton,
   layersPopover,
@@ -463,6 +463,14 @@ function poseName(pose?: { id: number } | null) {
 
   return index < 0 ? "" : t("preview.datingStage", { number: index + 1 });
 }
+
+const toolIcons = import.meta.glob<string>("../assets/dating-tools/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+const toolIcon = (id: number) => toolIcons[`../assets/dating-tools/${id}.webp`];
 
 function toolName(id: number) {
   return id === 0 ? t("preview.noTool") : t("preview.datingTool", { id });
@@ -724,10 +732,6 @@ onClickOutside(posesPopover, () => (posesOpen.value = false), {
   ignore: [posesButton],
 });
 
-onClickOutside(datingToolsPopover, () => (datingToolsOpen.value = false), {
-  ignore: [datingToolsButton],
-});
-
 onClickOutside(animationPopover, () => (animationsOpen.value = false), {
   ignore: [animationButton],
 });
@@ -838,6 +842,7 @@ const poseErrorMessage = computed(() => {
       dragging: isDragging,
       fullscreen,
       'controls-visible': controlsVisible,
+      'dating-controls-visible': datingControlsVisible,
     }"
     :style="
       settings?.background.type === 'image'
@@ -1187,6 +1192,25 @@ const poseErrorMessage = computed(() => {
           </div>
         </div>
       </TransitionGroup>
+      <div
+        v-if="datingEnabled && !isLoading && datingTools.length > 1"
+        class="dating-tools"
+        role="group"
+        :aria-label="t('preview.datingToolLabel')"
+      >
+        <button
+          v-for="item in datingTools"
+          :key="item.id"
+          type="button"
+          :title="toolName(item.id)"
+          :aria-label="toolName(item.id)"
+          :aria-pressed="datingTool === item.id"
+          @click="selectDatingTool(item.id)"
+        >
+          <img v-if="toolIcon(item.id)" :src="toolIcon(item.id)" alt="" draggable="false" />
+          <template v-else>{{ item.id }}</template>
+        </button>
+      </div>
       <div
         v-if="datingPoseLoadFailed && datingPoseError"
         :key="datingPoseError.attempt"
@@ -1767,22 +1791,6 @@ const poseErrorMessage = computed(() => {
             t("preview.showInteractionAreas")
           }}</span>
         </button>
-        <button
-          v-if="datingTools.length > 1"
-          ref="datingToolsButton"
-          type="button"
-          class="preview-animation-select dating-tool-select"
-          :aria-label="t('preview.datingToolLabel')"
-          :title="t('preview.datingToolLabel')"
-          aria-haspopup="dialog"
-          :aria-expanded="datingToolsOpen"
-          @click="datingToolsOpen = !datingToolsOpen"
-          @keydown.esc="datingToolsOpen = false"
-        >
-          <span>{{ toolName(datingTool) }}</span>
-          <ChevronDown :size="16" aria-hidden="true" />
-          <Ellipsis :size="16" aria-hidden="true" />
-        </button>
       </template>
       <span v-else-if="minigameEnabled" class="minigame-hint">{{
         t("preview.minigameHint")
@@ -1900,43 +1908,6 @@ const poseErrorMessage = computed(() => {
             <span>{{ poseName(item) }}</span>
             <Check
               v-if="datingGroup?.id === item.id"
-              :size="16"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      </Teleport>
-      <Teleport :to="teleportTarget">
-        <div
-          v-if="datingEnabled && datingToolsOpen"
-          ref="datingToolsPopover"
-          :style="datingToolsStyles"
-          class="preview-animation-options dating-tool-options"
-          role="dialog"
-          :aria-label="t('preview.datingToolLabel')"
-          @keydown.esc="
-            datingToolsOpen = false;
-            datingToolsButton?.focus();
-          "
-        >
-          <button
-            v-for="item in datingTools"
-            :key="item.id"
-            type="button"
-            :aria-pressed="datingTool === item.id"
-            @click="
-              selectDatingTool(item.id);
-              datingToolsOpen = false;
-              datingToolsButton?.focus();
-            "
-          >
-            <span>{{
-              item.id === 0
-                ? t("preview.noTool")
-                : t("preview.datingTool", { id: item.id })
-            }}</span>
-            <Check
-              v-if="datingTool === item.id"
               :size="16"
               aria-hidden="true"
             />
@@ -2912,10 +2883,6 @@ const poseErrorMessage = computed(() => {
   font-size: 12px;
 }
 
-.dating-tool-options {
-  min-width: 140px;
-}
-
 .preview-playback button:hover {
   background: var(--state-hover);
 }
@@ -3007,16 +2974,6 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-panel.fullscreen .preview-playback:has(.dating-pose-select) .playback-label {
-  display: none;
-}
-
-.preview-playback .preview-animation-select.dating-tool-select {
-  flex-basis: 110px;
-  width: 110px;
-  min-width: 92px;
-}
-
-.dating-tool-select svg:last-child {
   display: none;
 }
 
@@ -3339,6 +3296,24 @@ const poseErrorMessage = computed(() => {
   border-radius: 3px;
 }
 
+.preview-panel.fullscreen :is(.dating-gauge, .dating-tools) {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.preview-panel.fullscreen .dating-tools {
+  pointer-events: none;
+}
+
+.preview-panel.fullscreen.dating-controls-visible :is(.dating-gauge, .dating-tools),
+.preview-panel.fullscreen .dating-tools:has(:focus-visible) {
+  opacity: 1;
+}
+
+.preview-panel.fullscreen.dating-controls-visible .dating-tools {
+  pointer-events: auto;
+}
+
 @container (max-width: 940px) {
   .preview-playback:has(.dating-pose-select) .playback-label {
     display: none;
@@ -3351,24 +3326,8 @@ const poseErrorMessage = computed(() => {
     padding: 10px 6px 6px;
   }
 
-  .preview-playback .playback-label,
-  .preview-playback .dating-tool-select span,
-  .dating-tool-select svg:not(:last-child) {
+  .preview-playback .playback-label {
     display: none;
-  }
-
-  .dating-tool-select svg:last-child {
-    display: block;
-  }
-
-  .preview-playback .preview-animation-select.dating-tool-select {
-    flex: none;
-    width: 30px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
   }
 
   .preview-playback .dating-areas,
@@ -3455,6 +3414,50 @@ const poseErrorMessage = computed(() => {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+}
+
+.dating-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+}
+
+.dating-tools button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(149 172 205 / 0.5);
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out;
+}
+
+.dating-tools button:hover {
+  background: rgb(149 172 205 / 0.75);
+}
+
+.dating-tools button[aria-pressed="true"] {
+  background: var(--accent);
+}
+
+.dating-tools button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.dating-tools img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
 }
 
 .dating-point-layer {
