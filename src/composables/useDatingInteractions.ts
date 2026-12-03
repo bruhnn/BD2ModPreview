@@ -19,6 +19,7 @@ import { errorText, useLogger, type LogDetails } from "./useLogger";
 
 import { useDatingAudio } from "./useDatingAudio";
 import { inDatingView, loadDatingViews, type DatingViews } from "../utils/datingView";
+import { refreshAssets } from "../utils/refreshAssets";
 
 export function useDatingInteractions(
 	onAnimation: (animation: string) => void = () => {},
@@ -1173,6 +1174,8 @@ export function useDatingInteractions(
 			skeletonUrl = url.href;
 			url.pathname = url.pathname.replace(/\.skel$/, ".atlas");
 			atlasUrl = url.href;
+			await refreshAssets(skeletonUrl, atlasUrl);
+			if (request !== generation || player !== currentPlayer) return null;
 		}
 		while (true) {
 			const manager = new spine.AssetManager(

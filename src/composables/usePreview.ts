@@ -16,6 +16,7 @@ import { useDownloadStore } from "../stores/downloads"
 import { useMinigameInteractions } from "./useMinigameInteractions"
 import { useDatingInteractions } from "./useDatingInteractions"
 import { findAltVersions, setAltVersion } from "../utils/altVersions"
+import { refreshAssets } from "../utils/refreshAssets"
 import type {
 	SpineAssetsData,
 	SpinePlayer,
@@ -944,9 +945,13 @@ export function usePreview(
 			} else showError(message, request, true)
 		}
 
-		initializePlayer(config, request).catch((error) =>
-			showError(error, request),
-		)
+		refreshAssets(skeletonUrl, atlasUrl, (steps) => {
+			if (request === loadId) loadSteps.value = steps
+		})
+			.then(() => {
+				if (request === loadId) return initializePlayer(config, request)
+			})
+			.catch((error) => showError(error, request))
 	}
 
 	function createPlayerConfig(assetsData: SpineAssetsData) {
