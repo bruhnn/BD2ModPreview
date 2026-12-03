@@ -3450,8 +3450,8 @@ const poseErrorMessage = computed(() => {
 .dating-tools button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   padding: 4px;
   border: 0;
   border-radius: 6px;
