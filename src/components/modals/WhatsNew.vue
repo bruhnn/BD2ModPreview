@@ -85,6 +85,13 @@ const freeDatingsHighlight: Highlight = {
 
 const versions: { version: string; highlights: Highlight[]; changelog: string[] }[] = [
     {
+        version: "1.1.1",
+        highlights: [],
+        changelog: [
+            "whatsNew.christmasCostumes"
+        ]
+    },
+    {
         version: "1.1.0",
         highlights: [
             ...(SHOW_MANAGER_PANEL ? [managerPanelHighlight] : []),

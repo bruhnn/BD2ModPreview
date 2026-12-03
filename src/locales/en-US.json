@@ -103,6 +103,7 @@
         "managerPanelDescription": "Previews now open in a panel inside BD2ModManager. You can move them to a separate window and back at any time.",
         "managerPanelStandaloneDescription": "This is the last update of BD2ModPreview as a separate app. Previews now open inside BD2ModManager. Update BD2ModManager to the latest version to keep getting new Preview features.",
         "characterArtButton": "The Characters button now shows character art.",
+        "christmasCostumes": "Added Sacred Justia (Pure Santa), Olivier (Magical Winter), Luvencia (Override Santa) and Mamonir (Miracle Santa), with their cutscenes and Luvencia's dating.",
         "venaka": "Added Venaka (Cheers to Victory) to the Characters List.",
         "datingPointsRevealFix": "Fixed dating points that stayed hidden after a reveal ended.",
         "datingToolSwitch": "Switching tools in dating interactions now works like in the game: combos and dragged positions are kept.",
