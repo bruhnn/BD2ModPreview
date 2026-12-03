@@ -24,9 +24,19 @@ export function loadSource(url: string, origin: LoadOrigin): LoadFailure['source
   return 'online'
 }
 
-export function describeLoadError(reason: unknown, origin: LoadOrigin, url = ''): LoadFailure[] {
+function decodeEntities(text: string) {
+  return text
+    .replace(/&#34;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}
+
+export function describeLoadError(error: unknown, origin: LoadOrigin, url = ''): LoadFailure[] {
+  const reason = typeof error === 'string' ? decodeEntities(error) : error
   const typed = reason as { type?: string; message?: unknown } | null
-  const text = reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : JSON.stringify(reason) ?? ''
+  const text = reason instanceof Error ? decodeEntities(reason.message) : typeof reason === 'string' ? reason : JSON.stringify(reason) ?? ''
   let entries: [string, string][] = []
   if (reason && typeof reason === 'object' && !(reason instanceof Error) && !typed?.type) {
     entries = Object.entries(reason).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
