@@ -200,17 +200,27 @@ useEventListener(panel, "pointerleave", () => {
 
 const datingControlsVisible = ref(false)
 
+const { start: hideDatingControlsLater, stop: stopHidingDatingControls } = useTimeoutFn(
+  () => {
+    datingControlsVisible.value = false
+  },
+  400,
+  { immediate: false },
+)
+
 useEventListener(panel, "pointermove", (event: PointerEvent) => {
   if (!fullscreen.value || !panel.value) return
 
   const { left, right } = panel.value.getBoundingClientRect()
 
-  datingControlsVisible.value =
-    Math.min(event.clientX - left, right - event.clientX) < CONTROLS_HOVER_HEIGHT
+  if (Math.min(event.clientX - left, right - event.clientX) < CONTROLS_HOVER_HEIGHT) {
+    stopHidingDatingControls()
+    datingControlsVisible.value = true
+  } else if (datingControlsVisible.value) hideDatingControlsLater()
 })
 
 useEventListener(panel, "pointerleave", () => {
-  datingControlsVisible.value = false
+  if (fullscreen.value) hideDatingControlsLater()
 })
 
 const fullscreenHint = ref(false)
@@ -2277,7 +2287,7 @@ const poseErrorMessage = computed(() => {
 }
 
 .preview-panel.fullscreen.controls-visible .preview-playback,
-.preview-panel.fullscreen .preview-playback:focus-within,
+.preview-panel.fullscreen .preview-playback:has(:focus-visible),
 .preview-panel.fullscreen .preview-playback:has([aria-expanded="true"]) {
   opacity: 1;
   pointer-events: auto;
@@ -3303,22 +3313,27 @@ const poseErrorMessage = computed(() => {
   border-radius: 3px;
 }
 
-.preview-panel.fullscreen :is(.dating-gauge, .dating-tools) {
-  opacity: 0;
-  transition: opacity 200ms ease;
-}
-
 .preview-panel.fullscreen .dating-tools {
+  opacity: 0;
   pointer-events: none;
+  translate: 12px 0;
+  transition: opacity 200ms ease, translate 200ms ease;
 }
 
-.preview-panel.fullscreen.dating-controls-visible :is(.dating-gauge, .dating-tools),
+.preview-panel.fullscreen:is(.controls-visible, .dating-controls-visible) .dating-tools,
 .preview-panel.fullscreen .dating-tools:has(:focus-visible) {
   opacity: 1;
+  translate: 0 0;
 }
 
-.preview-panel.fullscreen.dating-controls-visible .dating-tools {
+.preview-panel.fullscreen:is(.controls-visible, .dating-controls-visible) .dating-tools {
   pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-panel.fullscreen .dating-tools {
+    transition: none;
+  }
 }
 
 @container (max-width: 940px) {
