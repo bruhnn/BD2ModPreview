@@ -274,6 +274,8 @@ const {
   centerCharacter,
   skins,
   skin,
+  altVersions,
+  altVersion,
   layers,
   highlightedLayer,
   hiddenLayers,
@@ -299,6 +301,12 @@ const sequenceEditorOpen = ref(false);
 const editingSequence = ref<number | null>(null);
 const animationButton = ref<HTMLElement | null>(null);
 const animationPopover = ref<HTMLElement | null>(null);
+const altOpen = ref(false);
+const altButton = ref<HTMLElement | null>(null);
+const altPopover = ref<HTMLElement | null>(null);
+const posesOpen = ref(false);
+const posesButton = ref<HTMLElement | null>(null);
+const posesPopover = ref<HTMLElement | null>(null);
 const datingToolsOpen = ref(false);
 const datingToolsButton = ref<HTMLElement | null>(null);
 const datingToolsPopover = ref<HTMLElement | null>(null);
@@ -392,6 +400,20 @@ const { floatingStyles: animationStyles } = useFloating(
   },
 );
 
+const { floatingStyles: altStyles } = useFloating(altButton, altPopover, {
+  placement: "top-end",
+  strategy: "fixed",
+  whileElementsMounted: autoUpdate,
+  middleware: [offset(6), flip(), shift({ padding: 8 })],
+});
+
+const { floatingStyles: posesStyles } = useFloating(posesButton, posesPopover, {
+  placement: "top-start",
+  strategy: "fixed",
+  whileElementsMounted: autoUpdate,
+  middleware: [offset(6), flip(), shift({ padding: 8 })],
+});
+
 const { floatingStyles: datingToolsStyles } = useFloating(
   datingToolsButton,
   datingToolsPopover,
@@ -435,6 +457,16 @@ const { floatingStyles: contextStyles } = useFloating(
     middleware: [flip(), shift({ padding: 8 })],
   },
 );
+
+function poseName(pose?: { id: number } | null) {
+  const index = datingGroups.value.findIndex((item) => item.id === pose?.id);
+
+  return index < 0 ? "" : t("preview.datingStage", { number: index + 1 });
+}
+
+function toolName(id: number) {
+  return id === 0 ? t("preview.noTool") : t("preview.datingTool", { id });
+}
 
 function openSequence(index: number | null) {
   editingSequence.value = index;
@@ -683,6 +715,14 @@ async function selectFolder() {
     isOpening.value = false;
   }
 }
+
+onClickOutside(altPopover, () => (altOpen.value = false), {
+  ignore: [altButton],
+});
+
+onClickOutside(posesPopover, () => (posesOpen.value = false), {
+  ignore: [posesButton],
+});
 
 onClickOutside(datingToolsPopover, () => (datingToolsOpen.value = false), {
   ignore: [datingToolsButton],
@@ -1641,53 +1681,67 @@ const poseErrorMessage = computed(() => {
       >
         <Repeat :size="16" aria-hidden="true" />
       </button>
-      <button
-        v-if="!datingEnabled && !minigameEnabled"
-        ref="animationButton"
-        type="button"
-        class="preview-animation-select"
-        :aria-label="t('preview.previewAnimation')"
-        aria-haspopup="dialog"
-        :aria-expanded="animationsOpen"
-        :disabled="!allAnimations.length"
-        @click="
-          animationsOpen = !animationsOpen;
-          layersOpen = false;
-        "
-        @keydown.esc="animationsOpen = false"
-      >
-        <span
-          >{{
-            (cutsceneActive
-              ? t("preview.gameCutscene")
-              : activeSequence?.name) ||
-            animationSelection ||
-            t("preview.global", {
-              animation: currentAnimation || t("preview.noAnimation"),
-            })
-          }}
-        </span>
-        <ChevronDown :size="16" aria-hidden="true" />
-      </button>
+      <div v-if="!minigameEnabled" class="playback-picker">
+        <button
+          v-if="!datingEnabled"
+          ref="animationButton"
+          type="button"
+          class="preview-animation-select"
+          :aria-label="t('preview.previewAnimation')"
+          aria-haspopup="dialog"
+          :aria-expanded="animationsOpen"
+          :disabled="!allAnimations.length"
+          @click="
+            animationsOpen = !animationsOpen;
+            layersOpen = false;
+          "
+          @keydown.esc="animationsOpen = false"
+        >
+          <span
+            >{{
+              (cutsceneActive
+                ? t("preview.gameCutscene")
+                : activeSequence?.name) ||
+              animationSelection ||
+              t("preview.global", {
+                animation: currentAnimation || t("preview.noAnimation"),
+              })
+            }}
+          </span>
+          <ChevronDown :size="16" aria-hidden="true" />
+        </button>
+        <button
+          v-else
+          ref="posesButton"
+          type="button"
+          class="preview-animation-select dating-pose-select"
+          :aria-label="t('preview.datingStageLabel')"
+          aria-haspopup="dialog"
+          :aria-expanded="posesOpen"
+          @click="posesOpen = !posesOpen"
+          @keydown.esc="posesOpen = false"
+        >
+          <span>{{ poseName(datingGroup) }}</span>
+          <ChevronDown :size="16" aria-hidden="true" />
+        </button>
+        <button
+          v-if="altVersions.length"
+          ref="altButton"
+          type="button"
+          class="preview-animation-select alt-select"
+          :aria-label="t('preview.alt')"
+          :title="t('preview.alt')"
+          aria-haspopup="dialog"
+          :aria-expanded="altOpen"
+          @click="altOpen = !altOpen"
+          @keydown.esc="altOpen = false"
+        >
+          v{{ altVersion }}
+          <ChevronDown :size="16" aria-hidden="true" />
+        </button>
+      </div>
 
       <template v-if="datingEnabled">
-        <select
-          :value="datingGroup?.id"
-          :aria-label="t('preview.datingStageLabel')"
-          @change="
-            selectDatingGroup(
-              Number(($event.target as HTMLSelectElement).value),
-            )
-          "
-        >
-          <option
-            v-for="(item, index) in datingGroups"
-            :key="item.id"
-            :value="item.id"
-          >
-            {{ t("preview.datingStage", { number: index + 1 }) }}
-          </option>
-        </select>
         <span class="dating-playback-space"></span>
         <button
           type="button"
@@ -1713,23 +1767,22 @@ const poseErrorMessage = computed(() => {
             t("preview.showInteractionAreas")
           }}</span>
         </button>
-        <select
+        <button
           v-if="datingTools.length > 1"
-          class="dating-tool-select"
-          :value="datingTool"
+          ref="datingToolsButton"
+          type="button"
+          class="preview-animation-select dating-tool-select"
           :aria-label="t('preview.datingToolLabel')"
-          @change="
-            selectDatingTool(Number(($event.target as HTMLSelectElement).value))
-          "
+          :title="t('preview.datingToolLabel')"
+          aria-haspopup="dialog"
+          :aria-expanded="datingToolsOpen"
+          @click="datingToolsOpen = !datingToolsOpen"
+          @keydown.esc="datingToolsOpen = false"
         >
-          <option v-for="item in datingTools" :key="item.id" :value="item.id">
-            {{
-              item.id === 0
-                ? t("preview.noTool")
-                : t("preview.datingTool", { id: item.id })
-            }}
-          </option>
-        </select>
+          <span>{{ toolName(datingTool) }}</span>
+          <ChevronDown :size="16" aria-hidden="true" />
+          <Ellipsis :size="16" aria-hidden="true" />
+        </button>
       </template>
       <span v-else-if="minigameEnabled" class="minigame-hint">{{
         t("preview.minigameHint")
@@ -1791,18 +1844,68 @@ const poseErrorMessage = computed(() => {
           >{{ t("preview.gameBackgroundToggle") }}</span
         >
       </button>
-      <button
-        v-if="datingEnabled && datingTools.length > 1"
-        ref="datingToolsButton"
-        type="button"
-        class="dating-tool-button"
-        :aria-label="t('preview.datingToolLabel')"
-        :title="t('preview.datingToolLabel')"
-        :aria-expanded="datingToolsOpen"
-        @click="datingToolsOpen = !datingToolsOpen"
-      >
-        <Ellipsis :size="16" aria-hidden="true" />
-      </button>
+      <Teleport :to="teleportTarget">
+        <div
+          v-if="altOpen && altVersions.length && !minigameEnabled"
+          ref="altPopover"
+          :style="altStyles"
+          class="preview-animation-options alt-options"
+          role="dialog"
+          :aria-label="t('preview.alt')"
+          @keydown.esc="
+            altOpen = false;
+            altButton?.focus();
+          "
+        >
+          <button
+            v-for="value in altVersions"
+            :key="value"
+            type="button"
+            :aria-pressed="altVersion === value"
+            @click="
+              altVersion = value;
+              altOpen = false;
+              altButton?.focus();
+            "
+          >
+            <span>v{{ value }}</span>
+            <Check v-if="altVersion === value" :size="16" aria-hidden="true" />
+          </button>
+        </div>
+      </Teleport>
+      <Teleport :to="teleportTarget">
+        <div
+          v-if="datingEnabled && posesOpen"
+          ref="posesPopover"
+          :style="posesStyles"
+          class="preview-animation-options"
+          role="dialog"
+          :aria-label="t('preview.datingStageLabel')"
+          @keydown.esc="
+            posesOpen = false;
+            posesButton?.focus();
+          "
+        >
+          <button
+            v-for="item in datingGroups"
+            :key="item.id"
+            type="button"
+            :aria-pressed="datingGroup?.id === item.id"
+            @click="
+              selectDatingGroup(item.id);
+              posesOpen = false;
+              posesButton?.focus();
+            "
+          >
+            <span>{{ poseName(item) }}</span>
+            <Check
+              v-if="datingGroup?.id === item.id"
+              :size="16"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </Teleport>
       <Teleport :to="teleportTarget">
         <div
           v-if="datingEnabled && datingToolsOpen"
@@ -2793,7 +2896,6 @@ const poseErrorMessage = computed(() => {
   font-size: 12px;
 }
 
-.preview-playback .dating-tool-button,
 .preview-sync-select {
   display: none;
 }
@@ -2826,19 +2928,6 @@ const poseErrorMessage = computed(() => {
 .preview-playback svg {
   width: 16px;
   height: 16px;
-}
-
-.preview-playback select {
-  flex: 0 1 125px;
-  width: 125px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--border-default);
-  border-radius: 5px;
-  background: var(--surface-input);
-  color: inherit;
-  font-size: 12px;
 }
 
 .preview-playback :disabled {
@@ -2883,6 +2972,52 @@ const poseErrorMessage = computed(() => {
   background: var(--surface-input);
   gap: 8px;
   font-size: 12px;
+}
+
+.preview-playback .preview-animation-select.dating-pose-select {
+  flex-basis: 125px;
+  width: 125px;
+}
+
+.playback-picker {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 98px;
+}
+
+.playback-picker:has(.alt-select) {
+  min-width: 150px;
+}
+
+.preview-playback .preview-animation-select:has(+ .alt-select) {
+  border-radius: 5px 0 0 5px;
+}
+
+.preview-playback .preview-animation-select.alt-select {
+  flex: none;
+  width: auto;
+  margin-left: -1px;
+  padding: 0 6px 0 9px;
+  gap: 5px;
+  border-radius: 0 5px 5px 0;
+}
+
+.preview-animation-options.alt-options {
+  min-width: 96px;
+}
+
+.preview-panel.fullscreen .preview-playback:has(.dating-pose-select) .playback-label {
+  display: none;
+}
+
+.preview-playback .preview-animation-select.dating-tool-select {
+  flex-basis: 110px;
+  width: 110px;
+  min-width: 92px;
+}
+
+.dating-tool-select svg:last-child {
+  display: none;
 }
 
 .preview-animation-select span {
@@ -3204,6 +3339,12 @@ const poseErrorMessage = computed(() => {
   border-radius: 3px;
 }
 
+@container (max-width: 940px) {
+  .preview-playback:has(.dating-pose-select) .playback-label {
+    display: none;
+  }
+}
+
 @container (max-width: 760px) {
   .preview-playback {
     gap: 2px;
@@ -3211,24 +3352,29 @@ const poseErrorMessage = computed(() => {
   }
 
   .preview-playback .playback-label,
-  .preview-playback .dating-tool-select,
-  .dating-playback-space {
+  .preview-playback .dating-tool-select span,
+  .dating-tool-select svg:not(:last-child) {
     display: none;
+  }
+
+  .dating-tool-select svg:last-child {
+    display: block;
+  }
+
+  .preview-playback .preview-animation-select.dating-tool-select {
+    flex: none;
+    width: 30px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
 
   .preview-playback .dating-areas,
   .preview-playback .dating-interactions-button {
     width: 30px;
     padding: 5px;
-  }
-
-  .preview-playback .dating-tool-button {
-    display: inline-flex;
-  }
-
-  .preview-playback select {
-    flex: 1;
-    width: 0;
   }
 }
 
@@ -3244,6 +3390,21 @@ const poseErrorMessage = computed(() => {
   .preview-titlebar {
     gap: 4px;
     padding: 0 6px;
+  }
+}
+
+@container (max-width: 480px) {
+  .preview-playback {
+    flex-wrap: wrap;
+  }
+
+  .playback-picker {
+    flex: 1 1 98px;
+    max-width: max-content;
+  }
+
+  .playback-picker:has(.alt-select) {
+    flex-basis: 150px;
   }
 }
 
@@ -3277,11 +3438,6 @@ const poseErrorMessage = computed(() => {
 
   .preview-playback {
     flex-wrap: wrap;
-  }
-
-  .preview-playback select,
-  .preview-playback .preview-animation-select {
-    min-width: 65px;
   }
 }
 </style>

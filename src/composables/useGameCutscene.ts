@@ -8,6 +8,7 @@ import {
 	updateWorldTransform,
 } from "../utils/spineRuntime";
 import { loadCutscene } from "../utils/cutsceneData";
+import { setAltVersion as setSkeletonVersion } from "../utils/altVersions";
 import { useGameBackgroundStore } from "../stores/gameBackgrounds";
 import { useDownloadStore } from "../stores/downloads";
 import type { GameBackgroundInfo } from "../types/background";
@@ -172,6 +173,7 @@ export function useGameCutscene(
 	let assetManagers: any[] = [];
 	let generation = 0;
 	let playhead = 0;
+	let altVersion = 1;
 
 	function dispose() {
 		generation++;
@@ -301,6 +303,7 @@ export function useGameCutscene(
 				skeleton.setSkin(value.skeleton.skin);
 			skeletons.set(track.node, skeleton);
 		}
+		setAltVersion(altVersion);
 		events = scene.tracks
 			.flatMap((track, index) =>
 				track.clips.flatMap((clip) => [
@@ -325,6 +328,15 @@ export function useGameCutscene(
 	await audio.load(timeline.audio);
 		if (request !== generation) return;
 		available.value = true;
+	}
+
+	function setAltVersion(value: number) {
+		altVersion = value;
+
+		for (const skeleton of skeletons.values())
+			setSkeletonVersion(skeleton.data, altVersion);
+
+		animationTime = -1;
 	}
 
 	function getVisualEnd(timeline: Scene) {
@@ -1198,6 +1210,7 @@ void main() {
 		update,
 		draw,
 		dispose,
+		setAltVersion,
 		get duration() {
 			return scene ? audio.endTime(visualEnd) : 0;
 		},

@@ -15,6 +15,7 @@ import { useGameBackgroundStore } from "../stores/gameBackgrounds"
 import { useDownloadStore } from "../stores/downloads"
 import { useMinigameInteractions } from "./useMinigameInteractions"
 import { useDatingInteractions } from "./useDatingInteractions"
+import { findAltVersions, setAltVersion } from "../utils/altVersions"
 import type {
 	SpineAssetsData,
 	SpinePlayer,
@@ -69,6 +70,7 @@ export function usePreview(
 			layers.value = player.skeleton.data.slots.map((slot: any) => slot.name)
 			skins.value = player.skeleton.data.skins.map((skin: any) => skin.name)
 			skin.value = player.skeleton.data.defaultSkin?.name ?? ""
+			loadAltVersions(player)
 			hiddenLayers.value = []
 			highlightedLayer.value = ""
 			hiddenAttachments.clear()
@@ -102,6 +104,8 @@ export function usePreview(
 
 	const skins = ref<string[]>([])
 	const skin = ref("")
+	const altVersions = ref<number[]>([])
+	const altVersion = ref(1)
 	const layers = ref<string[]>([])
 	const highlightedLayer = ref("")
 	const hiddenLayers = ref<string[]>([])
@@ -686,6 +690,13 @@ export function usePreview(
 		updateWorldTransform(spine, spinePlayer.skeleton)
 	}
 
+	function loadAltVersions(player: SpinePlayer) {
+		const data = player.skeleton.data
+
+		altVersions.value = findAltVersions(data)
+		setAltVersion(data, altVersion.value)
+	}
+
 	function setPreviewAnimation(name: string) {
 		if (!spinePlayer) return
 		const { skeleton, config } = spinePlayer
@@ -1213,6 +1224,7 @@ export function usePreview(
 			player.skeleton.skin?.name ??
 			player.skeleton.data.defaultSkin?.name ??
 			""
+		loadAltVersions(player)
 
 		const initialAnimation =
 			source.value?.type === "url" ? source.value.initialAnimation : undefined
@@ -1305,6 +1317,7 @@ export function usePreview(
 		defaultAnimation.value = null
 		skins.value = []
 		skin.value = ""
+		altVersions.value = []
 		hiddenAttachments.clear()
 		layers.value = []
 		highlightedLayer.value = ""
@@ -1393,6 +1406,27 @@ export function usePreview(
 		spinePlayer.skeleton.setSkinByName(name)
 		if (activeSequence.value) applySequence(playbackTime.value)
 		else applyPose()
+	})
+
+	watch(altVersion, (value) => {
+		cutscene.setAltVersion(value)
+
+		if (!spinePlayer) return
+
+		const { skeleton, animationState } = spinePlayer
+
+		setAltVersion(skeleton.data, value)
+		animationState.animationsChanged = true
+
+		if (activeSequence.value) {
+			applySequence(playbackTime.value)
+		} else if (datingInteraction.enabled.value) {
+			skeleton.setSlotsToSetupPose()
+			animationState.apply(skeleton)
+			updateWorldTransform(spine, skeleton)
+		} else {
+			applyPose()
+		}
 	})
 
 	watch(() => previewerStore.restartCount, restartWithSound)
@@ -1787,6 +1821,8 @@ export function usePreview(
 
 		skins,
 		skin,
+		altVersions,
+		altVersion,
 		layers,
 		highlightedLayer,
 		hiddenLayers,
