@@ -4,6 +4,7 @@ import { onScopeDispose, shallowRef } from "vue";
 import { useUIStore } from "./ui";
 import { errorText, useLogger } from "../composables/useLogger";
 import type { DatingScene } from "../types/dating";
+import { apiFetch } from "../utils/api";
 
 type Scenes = { [key: string]: DatingScene };
 
@@ -99,8 +100,8 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			if (!fetchedAt) readCache(machineId, version);
 			if (!force && isFresh()) return;
 
-			const response = await fetch(
-				"https://shy-waterfall-2797.bruhnn.workers.dev/datings",
+			const response = await apiFetch(
+				"/datings",
 				{
 					cache: "no-store",
 					headers: {

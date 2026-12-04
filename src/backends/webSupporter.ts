@@ -1,6 +1,6 @@
 import type { SupporterError, SupporterInfo } from "."
+import { apiFetch } from "../utils/api"
 
-const API_URL = "https://shy-waterfall-2797.bruhnn.workers.dev"
 const CACHE_KEY = "SUPPORTER_STATUS"
 const WEEK = 7 * 24 * 60 * 60 * 1000
 const FRESH = 15 * 60 * 1000
@@ -30,7 +30,7 @@ export function createWebSupporter(getMachineId: () => Promise<string>) {
   async function getSupporterInfo(force = false): Promise<SupporterInfo> {
     const machineId = await getMachineId()
     if (force || !isFresh(machineId)) try {
-      const response = await fetch(`${API_URL}/check`, { headers: { "X-Machine-ID": machineId }, cache: "no-store" })
+      const response = await apiFetch("/check", { headers: { "X-Machine-ID": machineId }, cache: "no-store" })
       if (response.ok) {
         const { is_supporter } = await response.json()
         localStorage.setItem(CACHE_KEY, JSON.stringify({ machineId, checkedAt: Date.now(), expiresAt: Date.now() + WEEK, isSupporter: is_supporter === true }))
@@ -51,7 +51,7 @@ export function createWebSupporter(getMachineId: () => Promise<string>) {
     async redeemSupporterCode(code: string): Promise<SupporterInfo> {
       let response: Response
       try {
-        response = await fetch(`${API_URL}/redeem`, {
+        response = await apiFetch("/redeem", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ code: code.trim(), machineId: await getMachineId() }),
