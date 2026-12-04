@@ -85,6 +85,13 @@ const freeDatingsHighlight: Highlight = {
 
 const versions: { version: string; highlights: Highlight[]; changelog: string[] }[] = [
     {
+        version: "1.1.3",
+        highlights: [],
+        changelog: [
+            "whatsNew.restrictedNetworks"
+        ]
+    },
+    {
         version: "1.1.2",
         highlights: [],
         changelog: [

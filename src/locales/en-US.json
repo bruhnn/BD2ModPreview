@@ -103,6 +103,7 @@
         "managerPanelDescription": "Previews now open in a panel inside BD2ModManager. You can move them to a separate window and back at any time.",
         "managerPanelStandaloneDescription": "This is the last update of BD2ModPreview as a separate app. Previews now open inside BD2ModManager. Update BD2ModManager to the latest version to keep getting new Preview features.",
         "characterArtButton": "The Characters button now shows character art.",
+        "restrictedNetworks": "Improved connectivity for supporter activation and dating interactions on restricted networks.",
         "datingParts": "Choose which part to open for the datings of Luvencia - Override Santa and Aquila - Sealed Desires.",
         "datingToolIcons": "Dating interactions now show an icon for each tool.",
         "variantDefault": "Costumes with variants now open on v3, the uncensored one. You can still switch to v2 or v1.",

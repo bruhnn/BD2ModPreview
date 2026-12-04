@@ -154,6 +154,7 @@
         "managerPanelDescription": "이제 미리보기가 BD2ModManager 안의 패널에서 열립니다. 언제든지 별도의 창으로 옮기거나 다시 되돌릴 수 있습니다.",
         "managerPanelStandaloneDescription": "이번 업데이트가 BD2ModPreview 단독 앱의 마지막 업데이트입니다. 이제 미리보기는 BD2ModManager 안에서 열립니다. 앞으로도 미리보기의 새 기능을 사용하려면 BD2ModManager를 최신 버전으로 업데이트하세요.",
         "characterArtButton": "캐릭터 버튼에 캐릭터 일러스트가 표시됩니다.",
+        "restrictedNetworks": "네트워크가 제한된 환경에서 후원자 기능 활성화와 데이트 상호작용 불러오기의 연결을 개선했습니다.",
         "datingParts": "루벤시아 - 오버라이드 산타와 아킬라 - 봉인된 욕망의 데이트에서 열 파트를 선택할 수 있습니다.",
         "datingToolIcons": "데이트 상호작용에서 도구마다 아이콘이 표시됩니다.",
         "variantDefault": "여러 버전이 있는 코스튬은 이제 무검열 버전인 v3으로 열립니다. v2나 v1로 바꿀 수도 있습니다.",

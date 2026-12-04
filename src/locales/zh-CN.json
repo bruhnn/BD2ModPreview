@@ -154,6 +154,7 @@
         "managerPanelDescription": "预览现在会在 BD2ModManager 内的面板中打开。你可以随时将其移到单独的窗口，也可以再移回来。",
         "managerPanelStandaloneDescription": "这是 BD2ModPreview 作为独立应用的最后一次更新。预览现在会在 BD2ModManager 中打开。请将 BD2ModManager 更新到最新版本，以继续获得预览的新功能。",
         "characterArtButton": "角色按钮现在会显示角色立绘。",
+        "restrictedNetworks": "改善了网络受限时激活赞助者权限和加载约会互动的连接。",
         "datingParts": "现在可以选择打开卢班希亚 - 逾矩圣诞和阿奇拉 - 被封印的欲望约会的哪个部分。",
         "datingToolIcons": "约会互动现在会为每个道具显示图标。",
         "variantDefault": "有多个版本的服装现在默认打开无和谐的 v3，仍可切换到 v2 或 v1。",
