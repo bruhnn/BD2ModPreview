@@ -3,6 +3,7 @@
 	lang="ts"
 >
 import { computed, onMounted, ref, watch } from 'vue'
+import { useEventListener, useMediaQuery, useResizeObserver, useVirtualList } from '@vueuse/core'
 import { Plus, Search, ChevronDown, Info, ImageOff, Heart, Sparkles } from '@lucide/vue'
 
 import { usePreviewDrag, type PreviewDropTarget } from '../composables/usePreviewDrag'
@@ -115,6 +116,55 @@ const filteredCharacters = computed(() => {
 
 	return filtered
 })
+
+const GRID_GAP = 16
+
+const isMediumScreen = useMediaQuery('(min-width: 640px)')
+const isLargeScreen = useMediaQuery('(min-width: 1280px)')
+
+const gridColumns = computed(() => {
+	if (isLargeScreen.value) return 3
+	if (isMediumScreen.value) return 2
+
+	return 1
+})
+
+const characterRows = computed(() => {
+	const columns = gridColumns.value
+	const rows: Character[][] = []
+
+	for (let i = 0; i < filteredCharacters.value.length; i += columns) {
+		rows.push(filteredCharacters.value.slice(i, i + columns))
+	}
+
+	return rows
+})
+
+const listWidth = ref(0)
+
+const rowHeight = computed(() => {
+	const columns = gridColumns.value
+	const cardSize = (listWidth.value - GRID_GAP * (columns - 1)) / columns
+
+	return Math.max(1, cardSize) + GRID_GAP
+})
+
+const { list: visibleRows, containerProps, wrapperProps } = useVirtualList(characterRows, {
+	itemHeight: () => rowHeight.value,
+	overscan: 2,
+})
+
+const listScroll = containerProps.ref
+
+useResizeObserver(listScroll, entries => {
+	listWidth.value = entries[0].contentRect.width
+})
+
+const dragListenerTarget = computed(() => isDragging.value ? window : null)
+
+useEventListener(dragListenerTarget, 'pointermove', moveDrag)
+useEventListener(dragListenerTarget, 'pointerup', finishDrag)
+useEventListener(dragListenerTarget, 'pointercancel', cancelDrag)
 
 const filteredMinigames = computed(() => {
 	const search = searchValue.value.trim().toLowerCase()
@@ -448,7 +498,7 @@ onMounted(async () => {
 				</div>
 			</div>
 
-			<div class="character-scroll scrollbar">
+			<div ref="listScroll" class="character-scroll scrollbar" @scroll="containerProps.onScroll">
 				<NoInternetState v-if="!isConnected" :is-checking="isChecking" @check-connection="checkConnection" />
 
 				<template v-else-if="typeSelected === 'minigames'">
@@ -458,8 +508,7 @@ onMounted(async () => {
 							:class="{ dragging: isDragging && hasDragged && draggedMinigame?.id === game.id }"
 							role="button" tabindex="0" @click="!hasDragged && minigameClicked(game)"
 							@keydown.enter.prevent="minigameClicked(game)" @keydown.space.prevent="minigameClicked(game)"
-							@pointerdown.prevent="startMinigameDrag($event, game)" @pointermove="moveDrag"
-							@pointerup="finishDrag" @pointercancel="cancelDrag" @lostpointercapture="cancelDrag"
+							@pointerdown.prevent="startMinigameDrag($event, game)"
 							@keydown.esc="cancelDrag" @dragstart.prevent>
 							<template v-if="visibleOnce">
 								<img v-if="thumbnailUrl(game.thumbnailPath)" loading="lazy" draggable="false"
@@ -483,12 +532,11 @@ onMounted(async () => {
 					{{ t('characterList.noCharactersFound') }}
 				</div>
 
-				<div v-else class="sort-field">
-					<div class="character-grid">
-						<div v-for="character in filteredCharacters" :key="character.id"
+				<div v-else class="sort-field" :style="wrapperProps.style">
+					<div v-for="row in visibleRows" :key="row.index" class="character-grid character-row">
+						<div v-for="character in row.data" :key="character.id"
 							@click="!hasDragged && characterClicked(character)"
-							@pointerdown.prevent="startCharacterDrag($event, character)" @pointermove="moveDrag"
-							@pointerup="finishDrag" @pointercancel="cancelDrag" @lostpointercapture="cancelDrag"
+							@pointerdown.prevent="startCharacterDrag($event, character)"
 							@keydown.esc="cancelDrag" @dragstart.prevent
 							:class="{ dragging: isDragging && hasDragged && draggedCharacter?.id === character.id }"
 							class="character-card">
@@ -556,6 +604,11 @@ onMounted(async () => {
 .character-image {
 	flex: 1;
 	object-fit: cover;
+}
+
+.character-image {
+	width: 100%;
+	aspect-ratio: 1;
 }
 
 .thumbnail-fallback {
@@ -809,6 +862,10 @@ onMounted(async () => {
 	background: var(--surface-panel);
 	box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1);
 	transition: box-shadow 300ms ease-in-out, opacity 300ms ease-in-out;
+}
+
+.character-row {
+	margin-bottom: 16px;
 }
 
 .character-card:hover {
