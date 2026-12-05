@@ -4,6 +4,8 @@ import pkg from "./package.json";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
+// @ts-expect-error process is a nodejs global
+const isForManager = process.env.VITE_PREVIEW_HOST === "embedded";
 
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
@@ -16,6 +18,12 @@ export default defineConfig(async () => ({
       },
     },
   ],
+
+  resolve: {
+    alias: isForManager
+      ? [{ find: /^@tauri-apps\/(?!plugin-cli).*/, replacement: "/src/backends/managerTauri.ts" }]
+      : [],
+  },
 
   define: {
     __PREVIEW_VERSION__: JSON.stringify(pkg.version),

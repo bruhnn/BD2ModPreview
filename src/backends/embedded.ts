@@ -2,7 +2,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import tauri from './tauri'
 import { listen } from '@tauri-apps/api/event'
 import type { DragDropEvent, ManagerMod, Platform, SupporterInfo } from './index'
-import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
+import { stopOnClose } from '../utils/stopOnClose'
 
 type ManagerState = { mods: ManagerMod[] }
 
@@ -11,8 +11,8 @@ async function audioUrl(download: Promise<{ path: string, failures: string[] }>)
     return { url: convertFileSrc(path), failures }
 }
 
-function onDragDropInPanel(callback: (event: DragDropEvent) => void) {
-    return tauri.onDragDrop(event => {
+async function onDragDropInPanel(callback: (event: DragDropEvent) => void) {
+    const stop = await tauri.onDragDrop(event => {
         if (event.type === 'leave') return callback(event)
 
         const frame = window.frameElement?.getBoundingClientRect()
@@ -24,6 +24,7 @@ function onDragDropInPanel(callback: (event: DragDropEvent) => void) {
 
         callback({ ...event, x, y })
     })
+    return stopOnClose(stop)
 }
 
 export default {
@@ -51,7 +52,7 @@ export default {
                 language: null,
             })
         }
-        const stopListening = await getCurrentWebviewWindow().listen('preview:mods-queued', () => {
+        const stopListening = await listen('preview:mods-queued', () => {
             takeAndOpen().catch(error => console.error('Failed to open queued mods:', error))
         })
         await takeAndOpen()
