@@ -61,7 +61,7 @@ export function describeLoadError(error: unknown, origin: LoadOrigin, url = ''):
     if (type === 'MissingSkeletonOrJson' || type === 'SkeletonNotFound') cause = 'skeletonMissing'
     else if (type === 'MissingAtlas') cause = 'atlasMissing'
     else if (origin === 'folder' && /Failed to read file/i.test(message)) cause = 'unreadable'
-    else if (/couldn't parse texture atlas|could not load skeleton (?:binary|JSON)|invalid skeleton data|unsupported skeleton file format|skeleton version.*not supported/i.test(message)) cause = 'invalid'
+    else if (/couldn't parse texture atlas|could not load skeleton (?:binary|JSON)|invalid JSON|invalid skeleton data|unsupported skeleton file format|skeleton version.*not supported/i.test(message)) cause = 'invalid'
     else if (missing && /\.(skel|json)$/i.test(file)) cause = 'skeletonMissing'
     else if (missing && /\.atlas$/i.test(file)) cause = 'atlasMissing'
     else if (missing && /\.(png|jpe?g|webp)$/i.test(file)) cause = 'textureMissing'

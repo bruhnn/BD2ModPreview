@@ -5805,6 +5805,10 @@ var spine = (() => {
         try {
           let atlas = new TextureAtlas(atlasText);
           let toLoad = atlas.pages.length, abort = false;
+          if (toLoad === 0) {
+            this.success(success, path, atlas);
+            return;
+          }
           for (let page of atlas.pages) {
             this.loadTexture(
               !fileAlias ? parent + page.name : fileAlias[page.name],
@@ -5933,7 +5937,14 @@ var spine = (() => {
     }
     downloadJson(url, success, error) {
       this.downloadText(url, (data) => {
-        success(JSON.parse(data));
+        let json;
+        try {
+          json = JSON.parse(data);
+        } catch (e) {
+          error(200, `Invalid JSON: ${e.message}`);
+          return;
+        }
+        success(json);
       }, error);
     }
     downloadBinary(url, success, error) {

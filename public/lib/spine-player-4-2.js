@@ -6129,7 +6129,14 @@ var spine = (() => {
     }
     downloadJson(url, success, error) {
       this.downloadText(url, (data) => {
-        success(JSON.parse(data));
+        let json;
+        try {
+          json = JSON.parse(data);
+        } catch (e) {
+          error(200, `Invalid JSON: ${e.message}`);
+          return;
+        }
+        success(json);
       }, error);
     }
     downloadBinary(url, success, error) {
