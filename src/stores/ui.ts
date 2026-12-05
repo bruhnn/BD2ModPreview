@@ -10,7 +10,7 @@ import type { SupporterInfo } from '../backends';
 export const THEMES = ['dark-1', 'dark-2', 'dark-3', 'dark-4', 'light-1', 'light-2'] as const
 
 export const useUIStore = defineStore('ui', () => {
-  const { locale } = useI18n()
+  const { locale, availableLocales } = useI18n()
 
   const soundVolume = useLocalStorage('SOUND_VOLUME', { main: 1, muted: false, mutedDating: false, mutedCutscenes: false }, { mergeDefaults: true })
   const previewSound = ref(new Map<string, PreviewSound>())
@@ -22,11 +22,12 @@ export const useUIStore = defineStore('ui', () => {
   } catch { }
   const datingPointStyle = useLocalStorage('DATING_POINT_STYLE', { clickColor: '#ffffff', dragColor: '#ffffff', size: 100 }, { mergeDefaults: true })
 
-  const theme = useLocalStorage('APP_THEME', 'dark-3')
-  const language = useLocalStorage<string>('APP_LANGUAGE', 'en_US', { writeDefaults: false })
+  const theme = useLocalStorage('PREVIEW_THEME', localStorage.getItem('APP_THEME') ?? 'dark-3')
+  const language = useLocalStorage<string>('PREVIEW_LANGUAGE', localStorage.getItem('APP_LANGUAGE') ?? 'en_US', { writeDefaults: false })
+  const userThemes = useLocalStorage('PREVIEW_USER_THEMES', '')
 
   async function loadLanguage() {
-    if (localStorage.getItem('APP_LANGUAGE')) return
+    if (localStorage.getItem('PREVIEW_LANGUAGE') ?? localStorage.getItem('APP_LANGUAGE')) return
     try {
       const systemLocale = await platform.getUserLocale()
       const languages: Record<string, string> = { en: 'en_US', zh: 'zh_CN', ja: 'ja_JP', ko: 'ko_KR' }
@@ -125,12 +126,21 @@ export const useUIStore = defineStore('ui', () => {
     localStorage.setItem('DONT_SHOW_WHATS_NEW_FOR_VERSION', await platform.getVersion());
   }
 
-  watch(theme, value => { document.documentElement.dataset.theme = value; }, { immediate: true });
+  const userThemesStyle = document.head.appendChild(document.createElement('style'))
+  watch([theme, userThemes], () => {
+    const root = document.documentElement
+    root.dataset.theme = theme.value
+    userThemesStyle.textContent = userThemes.value
+
+    const [red, green, blue] = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) ?? []).map(Number)
+    root.style.colorScheme = red + green + blue > 382 ? 'light' : 'dark'
+  }, { immediate: true });
+
   watch(language, value => {
     const previousCodes: Record<string, string> = { en: 'en_US', zh: 'zh_CN', ja: 'ja_JP', ko: 'ko_KR' }
     const code = previousCodes[value] ?? value.replace('-', '_')
     if (value !== code) language.value = code
-    locale.value = code
+    locale.value = availableLocales.includes(code) ? code : 'en_US'
   }, { immediate: true });
 
   return {
