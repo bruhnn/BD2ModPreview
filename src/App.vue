@@ -10,7 +10,6 @@ import { useUIStore } from "./stores/ui";
 import { useDatingScenesStore } from "./stores/datingScenes";
 
 import { useFolderDrop } from "./composables/useFolderDrop";
-import { usePanelVisibility } from "./composables/usePanelVisibility";
 import { useLaunchArgs } from "./composables/useLaunchArgs";
 import { errorText, useLogger } from "./composables/useLogger";
 
@@ -40,8 +39,6 @@ const datingScenesStore = useDatingScenesStore();
 const modManager = useModManagerStore();
 const charactersStore = useCharactersStore();
 const previewerStore = usePreviewerStore();
-
-usePanelVisibility();
 
 const {
   isCharacterListVisible,
