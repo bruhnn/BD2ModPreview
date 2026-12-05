@@ -296,6 +296,18 @@
         "showInteractionAreas": "상호작용 영역 표시",
         "gameCutscene": "게임 컷신 (미리보기)",
         "cutsceneIncomplete": "일부 컷신 요소가 누락되었습니다.",
+        "skeletonFix": {
+            "title": "{file}에 오류가 있어 자동으로 수정했습니다.",
+            "syntax": "JSON 구문 오류(쉼표 누락 또는 초과 등)를 수정했습니다.",
+            "syntaxAt": "JSON 구문 오류를 수정했습니다. 첫 오류는 {line}행 {column}열입니다.",
+            "cutOff": "파일이 중간에 잘려 그 이후의 내용(대개 일부 애니메이션)이 없습니다.",
+            "incomplete": {
+                "animation": "끝부분의 일부만 작성된 애니메이션 \"{name}\"을(를) 제거했습니다.",
+                "attachment": "끝부분의 일부만 작성된 어태치먼트 \"{name}\"을(를) 제거했습니다."
+            },
+            "removed": "존재하지 않는 본, 슬롯 또는 어태치먼트를 가리키는 잘못된 참조 {count}개를 제거했습니다.",
+            "hint": "미리보기가 게임과 정확히 같지 않을 수 있습니다. 게임에서도 작동하도록 파일을 수정하세요. 자세한 내용은 로그에 있습니다."
+        },
         "datingTool": "도구 {id}",
         "noTool": "도구 없음",
         "datingGauge": "상호작용 게이지",

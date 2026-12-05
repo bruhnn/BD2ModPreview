@@ -227,6 +227,18 @@
         "showInteractionPoints": "Show interaction points",
         "gameCutscene": "In-game cutscene (Experimental)",
         "cutsceneIncomplete": "Some cutscene elements are missing.",
+        "skeletonFix": {
+            "title": "{file} had errors and was fixed automatically.",
+            "syntax": "Fixed JSON syntax errors (like a missing or extra comma).",
+            "syntaxAt": "Fixed JSON syntax errors, the first at line {line}, column {column}.",
+            "cutOff": "The file is cut off, so everything after that point is missing (often some animations).",
+            "incomplete": {
+                "animation": "The partly written animation \"{name}\" at the end was removed.",
+                "attachment": "The partly written attachment \"{name}\" at the end was removed."
+            },
+            "removed": "Removed {count} broken reference to a bone, slot or attachment that doesn't exist. | Removed {count} broken references to bones, slots or attachments that don't exist.",
+            "hint": "The preview may not match the game exactly. Fix the file so it works in the game too. Details are in the logs."
+        },
         "datingTool": "Tool {id}",
         "noTool": "No tool",
         "resetDating": "Reset dating",

@@ -278,6 +278,8 @@ const {
   showDatingAreas,
   error,
   errorInfo,
+  skeletonFix,
+  dismissSkeletonFix,
   isLoading,
   loadSteps,
   retry,
@@ -1048,13 +1050,66 @@ const poseErrorMessage = computed(() => {
         </div>
       </div>
     </div>
-    <p
-      v-if="cutsceneActive && cutsceneIncomplete"
-      class="cutscene-warning"
-      role="status"
-    >
-      {{ t("preview.cutsceneIncomplete") }}
-    </p>
+    <div class="preview-notices">
+      <p
+        v-if="cutsceneActive && cutsceneIncomplete"
+        class="preview-notice"
+        role="status"
+      >
+        {{ t("preview.cutsceneIncomplete") }}
+      </p>
+      <div
+        v-if="skeletonFix && !error"
+        class="preview-notice skeleton-fix"
+        role="status"
+      >
+        <div class="skeleton-fix-text">
+          <p class="skeleton-fix-title">
+            {{ t("preview.skeletonFix.title", { file: skeletonFix.file }) }}
+          </p>
+          <ul>
+            <li v-if="skeletonFix.syntaxError">
+              {{
+                skeletonFix.syntaxLine
+                  ? t("preview.skeletonFix.syntaxAt", {
+                      line: skeletonFix.syntaxLine,
+                      column: skeletonFix.syntaxColumn,
+                    })
+                  : t("preview.skeletonFix.syntax")
+              }}
+            </li>
+            <li v-if="skeletonFix.cutOff">
+              {{ t("preview.skeletonFix.cutOff") }}
+              <template v-if="skeletonFix.incomplete">
+                {{
+                  t(`preview.skeletonFix.incomplete.${skeletonFix.incomplete.kind}`, {
+                    name: skeletonFix.incomplete.name,
+                  })
+                }}
+              </template>
+            </li>
+            <li v-if="skeletonFix.removed.length">
+              {{
+                t(
+                  "preview.skeletonFix.removed",
+                  { count: skeletonFix.removed.length },
+                  skeletonFix.removed.length,
+                )
+              }}
+            </li>
+          </ul>
+          <p>{{ t("preview.skeletonFix.hint") }}</p>
+        </div>
+        <button
+          class="skeleton-fix-close"
+          :aria-label="t('common.close')"
+          :title="t('common.close')"
+          @click="dismissSkeletonFix"
+        >
+          <X :size="14" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
     <div v-if="source && error && errorInfo" class="preview-error" role="alert">
       <component
         :is="errorIcon(errorInfo.cause)"
@@ -2382,17 +2437,62 @@ const poseErrorMessage = computed(() => {
   display: block;
 }
 
-.cutscene-warning {
+.preview-notices {
   position: absolute;
   top: 40px;
   left: 12px;
   right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.preview-notice {
   margin: 0;
   padding: 6px 8px;
   background: var(--surface-panel);
   color: var(--text-secondary);
   font-size: 12px;
-  pointer-events: none;
+}
+
+.skeleton-fix {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.skeleton-fix-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.skeleton-fix-text p,
+.skeleton-fix-text ul {
+  margin: 0;
+}
+
+.skeleton-fix-text ul {
+  padding-left: 16px;
+  margin: 2px 0;
+}
+
+.skeleton-fix-title {
+  color: var(--text-primary);
+}
+
+.skeleton-fix-close {
+  display: flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.skeleton-fix-close:hover {
+  color: var(--text-primary);
 }
 
 .mod-error,

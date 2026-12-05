@@ -1,5 +1,6 @@
 import {
 	describeLoadError,
+	fileName,
 	loadIssue,
 	type LoadFailure,
 	type LoadIssue,
@@ -17,6 +18,7 @@ import { useMinigameInteractions } from "./useMinigameInteractions"
 import { useDatingInteractions } from "./useDatingInteractions"
 import { findAltVersions, setAltVersion } from "../utils/altVersions"
 import { refreshAssets } from "../utils/refreshAssets"
+import { fixSkeletonDataUri, type SkeletonJsonFix } from "../utils/skeletonJson"
 import type {
 	SpineAssetsData,
 	SpinePlayer,
@@ -90,6 +92,7 @@ export function usePreview(
 	const loadSteps = ref<LoadStep[]>([])
 	const error = ref("")
 	const errorInfo = ref<LoadIssue | null>(null)
+	const skeletonFix = ref<SkeletonJsonFix | null>(null)
 	const retryCount = ref(0)
 	let loadResults: LoadFailure[] = []
 	let loadId = 0
@@ -922,6 +925,25 @@ export function usePreview(
 			assets.atlasFilename = firstPart.replace(/\.(skel|json)$/i, ".atlas")
 		}
 
+		const skeletonData = assets.rawData?.[assets.skeletonFilename]
+		if (skeletonData && /\.json$/i.test(assets.skeletonFilename)) {
+			const file = fileName(assets.skeletonFilename)
+			const { uri, fix } = fixSkeletonDataUri(skeletonData, file)
+			assets.rawData![assets.skeletonFilename] = uri
+			if (fix) {
+				skeletonFix.value = fix
+				logMessage("Skeleton JSON had errors and was fixed automatically", "warning", {
+					File: file,
+					"Syntax error": fix.syntaxError,
+					Line: fix.syntaxLine,
+					Column: fix.syntaxColumn,
+					"Cut off": fix.cutOff || undefined,
+					"Removed incomplete": fix.incomplete && `${fix.incomplete.kind} "${fix.incomplete.name}"`,
+					Removed: fix.removed,
+				})
+			}
+		}
+
 		await initializePlayer(createPlayerConfig(assets), request)
 	}
 
@@ -1541,6 +1563,7 @@ export function usePreview(
 			destroyPlayer()
 			error.value = ""
 			errorInfo.value = null
+			skeletonFix.value = null
 			loadResults = []
 
 			if (preview.value) {
@@ -1828,6 +1851,8 @@ export function usePreview(
 		loadSteps,
 		error,
 		errorInfo,
+		skeletonFix,
+		dismissSkeletonFix: () => (skeletonFix.value = null),
 		retry: () => retryCount.value++,
 
 		currentAnimation,

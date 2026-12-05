@@ -296,6 +296,18 @@
         "showInteractionAreas": "显示互动区域",
         "gameCutscene": "游戏过场动画（预览）",
         "cutsceneIncomplete": "部分过场动画元素缺失。",
+        "skeletonFix": {
+            "title": "{file} 存在错误，已自动修复。",
+            "syntax": "已修复 JSON 语法错误（例如缺少或多余的逗号）。",
+            "syntaxAt": "已修复 JSON 语法错误，第一个错误位于第 {line} 行第 {column} 列。",
+            "cutOff": "文件被截断，截断处之后的内容（通常是部分动画）缺失。",
+            "incomplete": {
+                "animation": "已移除末尾未写完的动画“{name}”。",
+                "attachment": "已移除末尾未写完的附件“{name}”。"
+            },
+            "removed": "已移除 {count} 个指向不存在的骨骼、插槽或附件的无效引用。",
+            "hint": "预览可能与游戏中不完全一致。请修复文件，使其在游戏中也能正常工作。详情请查看日志。"
+        },
         "datingTool": "工具 {id}",
         "noTool": "无工具",
         "datingGauge": "互动进度",
