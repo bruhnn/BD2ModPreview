@@ -248,6 +248,7 @@ function hideFullscreenHint() {
 const {
   cutsceneAvailable,
   cutsceneActive,
+  globalCutscene,
   cutsceneIncomplete,
   gameBackgroundImages,
   loadingGameImage,
@@ -1980,20 +1981,18 @@ const poseErrorMessage = computed(() => {
         >
           <button
             type="button"
-            :aria-pressed="
-              !cutsceneActive && !activeSequence && animationSelection === ''
-            "
+            :aria-pressed="!activeSequence && animationSelection === ''"
             @click="animationSelection = ''"
           >
             <span>{{
               t("preview.global", {
-                animation: globalAnimation || t("preview.noAnimation"),
+                animation: globalCutscene
+                  ? t("preview.gameCutscene")
+                  : globalAnimation || t("preview.noAnimation"),
               })
             }}</span>
             <Check
-              v-if="
-                !cutsceneActive && !activeSequence && animationSelection === ''
-              "
+              v-if="!activeSequence && animationSelection === ''"
               :size="16"
               aria-hidden="true"
             />
@@ -2001,11 +2000,15 @@ const poseErrorMessage = computed(() => {
           <button
             v-if="cutsceneAvailable"
             type="button"
-            :aria-pressed="cutsceneActive"
+            :aria-pressed="cutsceneActive && animationSelection !== ''"
             @click="playGameCutscene"
           >
             <span>{{ t("preview.gameCutscene") }}</span>
-            <Check v-if="cutsceneActive" :size="16" aria-hidden="true" />
+            <Check
+              v-if="cutsceneActive && animationSelection !== ''"
+              :size="16"
+              aria-hidden="true"
+            />
           </button>
           <button
             v-for="animation in allAnimations"

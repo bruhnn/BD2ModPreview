@@ -9,7 +9,7 @@ import { onClickOutside } from "@vueuse/core"
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue"
 
 import AnimationSelect from "./AnimationSelect.vue"
-import { usePreviewerStore } from "../stores/previewer"
+import { GAME_CUTSCENE, usePreviewerStore } from "../stores/previewer"
 import { platform } from "../backends"
 import { useCharactersStore } from "../stores/characters"
 import { useUIStore } from "../stores/ui"
@@ -117,8 +117,11 @@ const soundMutes = computed(() => [
 const soundIcon = computed(() => uiStore.soundVolume.muted ? VolumeX : soundMutes.value.some(item => item.on) ? Volume1 : Volume2)
 
 const animations = computed(() => [...new Set(previewerStore.previewers.flatMap(p => p.allAnimations))])
+const animationOptions = computed(() => previewerStore.previewers.some(p => p.hasGameCutscene)
+  ? [GAME_CUTSCENE, ...animations.value]
+  : animations.value)
 const animation = computed({
-  get: () => previewerStore.globalAnimation || previewerStore.previewers.find(p => p.allAnimations.length)?.settings.currentAnimation || "",
+  get: () => animationOptions.value.find(name => name === previewerStore.globalAnimation) || previewerStore.previewers.find(p => p.allAnimations.length)?.settings.currentAnimation || "",
   set: (value: string) => previewerStore.changeAnimationForAll(value),
 })
 const loop = computed({
@@ -199,7 +202,7 @@ function dockIntoManager() {
         :aria-pressed="loop" :disabled="!animations.length" @click="loop = !loop">
         <Repeat :size="16" />
       </button>
-      <AnimationSelect v-model="animation" class="animation-select" :animations="animations"
+      <AnimationSelect v-model="animation" class="animation-select" :animations="animationOptions"
         :label="t('preview.animation')" :placeholder="t('preview.noAnimations')" />
       <button ref="backgroundButton" class="text-button icon-button" :aria-label="t('preview.background')"
         :title="t('preview.background')" :aria-expanded="backgroundOpen" @click="backgroundOpen = !backgroundOpen">

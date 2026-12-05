@@ -3,9 +3,17 @@ import { ref } from "vue"
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/vue"
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue"
 import { Check, ChevronDown } from "@lucide/vue"
+import { useI18n } from "vue-i18n"
 
-defineProps<{ animations: string[]; label: string; placeholder: string }>()
-const animation = defineModel<string>({ required: true })
+import { GAME_CUTSCENE } from "../stores/previewer"
+
+defineProps<{ modelValue: string; animations: string[]; label: string; placeholder: string }>()
+const emit = defineEmits<{ "update:modelValue": [animation: string] }>()
+const { t } = useI18n()
+
+function displayName(name: string) {
+  return name === GAME_CUTSCENE ? t("preview.gameCutscene") : name
+}
 
 const button = ref()
 const menu = ref()
@@ -18,15 +26,15 @@ const { floatingStyles } = useFloating(button, menu, {
 
 <template>
   <div>
-    <Listbox v-model="animation" :disabled="!animations.length">
+    <Listbox :model-value="modelValue" :disabled="!animations.length" @update:model-value="emit('update:modelValue', $event)">
       <ListboxButton ref="button" class="select-button" :aria-label="label" :title="label">
-        <span>{{ animation || placeholder }}</span>
+        <span>{{ displayName(modelValue) || placeholder }}</span>
         <ChevronDown :size="16" aria-hidden="true" />
       </ListboxButton>
       <ListboxOptions ref="menu" class="select-options" :style="floatingStyles">
         <ListboxOption v-for="name in animations" :key="name" v-slot="{ active, selected }" :value="name" as="template">
           <li :class="{ active, selected }">
-            <span>{{ name }}</span>
+            <span>{{ displayName(name) }}</span>
             <Check v-if="selected" :size="16" aria-hidden="true" />
           </li>
         </ListboxOption>

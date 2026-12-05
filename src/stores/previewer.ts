@@ -6,6 +6,8 @@ import type { PreviewDropTarget } from "../composables/usePreviewDrag";
 import { i18n } from "../i18n";
 import type { GameBackgroundInfo } from "../types/background";
 
+export const GAME_CUTSCENE = "game-cutscene";
+
 export type Position = { row: number; column: number };
 export type PreviewBackground =
 	| { type: "theme" }
@@ -29,6 +31,7 @@ export interface Previewer {
 		background: PreviewBackground;
 	};
 	allAnimations: string[];
+	hasGameCutscene: boolean;
 	gameBackground: GameBackgroundInfo | null;
 }
 
@@ -150,6 +153,7 @@ export const usePreviewerStore = defineStore("previewer", () => {
 				background: { type: "theme" },
 			},
 			allAnimations: [],
+			hasGameCutscene: false,
 			gameBackground: null,
 		});
 		return id;
@@ -222,7 +226,9 @@ export const usePreviewerStore = defineStore("previewer", () => {
 	function changeAnimationForAll(animation: string): void {
 		globalAnimation.value = animation;
 		for (const p of previewers.value) {
-			if (
+			if (animation === GAME_CUTSCENE && p.hasGameCutscene)
+				p.settings.followGlobalAnimation = true;
+			else if (
 				p.settings.followGlobalAnimation &&
 				p.allAnimations.includes(animation)
 			)

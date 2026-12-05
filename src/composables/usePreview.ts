@@ -7,7 +7,7 @@ import {
 import { computed, onUnmounted, ref, Ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { platform } from "../backends"
-import { usePreviewerStore, type PreviewControl } from "../stores/previewer"
+import { GAME_CUTSCENE, usePreviewerStore, type PreviewControl } from "../stores/previewer"
 import { useHistory } from "./useHistory"
 import { errorText, useLogger, type LogDetails } from "./useLogger"
 import { useGameCutscene } from "./useGameCutscene"
@@ -137,6 +137,12 @@ export function usePreview(
 			: (defaultAnimation.value ?? allAnimations.value[0]),
 	)
 
+	const globalCutscene = computed(
+		() =>
+			cutscene.available.value &&
+			previewerStore.globalAnimation === GAME_CUTSCENE,
+	)
+
 	const paused = computed({
 		get: () => settings.value?.paused ?? false,
 		set: (value: boolean) => runControl({ type: "pause", value }),
@@ -172,6 +178,10 @@ export function usePreview(
 				break
 			case "animation": {
 				if (datingInteraction.enabled.value || minigame.enabled.value) return
+				if (!control.value && globalCutscene.value) {
+					settings.value.followGlobalAnimation = true
+					return
+				}
 				const animation = control.value || globalAnimation.value
 				if (!allAnimations.value.includes(animation)) return
 				stopGameCutscene()
@@ -199,6 +209,8 @@ export function usePreview(
 				resetCamera()
 				break
 			case "cutscene":
+				if (!cutscene.available.value) return
+				settings.value.followGlobalAnimation = false
 				playGameCutscene()
 				break
 			case "stopSequence":
@@ -253,7 +265,6 @@ export function usePreview(
 		minigame.enabled.value = false
 		if (!cutscene.active.value) previousCamera = camera ? { ...camera } : null
 		camera = { x: 0, y: 0, zoom: gameCutsceneZoom(spinePlayer) }
-		settings.value.followGlobalAnimation = false
 		cutscene.start()
 		playbackTime.value = 0
 		duration.value = cutscene.duration
@@ -1441,6 +1452,21 @@ export function usePreview(
 
 	watch(() => previewerStore.restartCount, restartWithSound)
 
+	watch(cutscene.available, (available) => {
+		if (preview.value) preview.value.hasGameCutscene = available
+	})
+
+	watch(
+		() => globalCutscene.value && !!settings.value?.followGlobalAnimation,
+		(play) => {
+			if (play) playGameCutscene()
+			else if (cutscene.active.value && settings.value?.followGlobalAnimation) {
+				stopGameCutscene()
+				restart()
+			}
+		},
+	)
+
 	watch(currentAnimation, (animation) => {
 		stopGameCutscene()
 
@@ -1842,6 +1868,7 @@ export function usePreview(
 
 		cutsceneAvailable: cutscene.available,
 		cutsceneActive: cutscene.active,
+		globalCutscene,
 		cutsceneIncomplete: cutscene.incomplete,
 		playGameCutscene: () => runControl({ type: "cutscene" }),
 		gameBackgroundImages: cutscene.backgroundImages,
