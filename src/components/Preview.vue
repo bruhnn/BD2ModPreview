@@ -40,6 +40,7 @@ import {
   X,
   Expand,
   Shrink,
+  TriangleAlert,
 } from "@lucide/vue";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -118,6 +119,34 @@ const { floatingStyles: datingTooltipStyles } = useFloating(
     whileElementsMounted: autoUpdate,
   },
 );
+
+const fixButton = ref<HTMLElement | null>(null);
+const fixTooltip = ref<HTMLElement | null>(null);
+const fixTooltipOpen = ref(false);
+
+const { start: closeFixTooltip, stop: keepFixTooltip } = useTimeoutFn(
+  () => {
+    fixTooltipOpen.value = false;
+  },
+  150,
+  { immediate: false },
+);
+
+const { floatingStyles: fixTooltipStyles } = useFloating(
+  fixButton,
+  fixTooltip,
+  {
+    placement: "bottom-start",
+    strategy: "fixed",
+    middleware: [offset(6), flip(), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  },
+);
+
+function openFixTooltip() {
+  keepFixTooltip();
+  fixTooltipOpen.value = true;
+}
 
 const gameBackground = computed(
   () => previewerStore.getPreview(props.previewId)?.gameBackground ?? null,
@@ -279,7 +308,6 @@ const {
   error,
   errorInfo,
   skeletonFix,
-  dismissSkeletonFix,
   isLoading,
   loadSteps,
   retry,
@@ -926,6 +954,67 @@ const poseErrorMessage = computed(() => {
         :title="modManager.errors[managerMod.name]"
         >{{ modManager.errors[managerMod.name] }}</span
       >
+      <button
+        v-if="skeletonFix"
+        ref="fixButton"
+        type="button"
+        class="preview-titlebar-action skeleton-fix-button"
+        :aria-label="t('preview.skeletonFix.title', { file: skeletonFix.file })"
+        :aria-expanded="fixTooltipOpen"
+        @mouseenter="openFixTooltip()"
+        @mouseleave="closeFixTooltip()"
+        @focus="openFixTooltip()"
+        @blur="closeFixTooltip()"
+        @keydown.esc="fixTooltipOpen = false"
+      >
+        <TriangleAlert :size="16" aria-hidden="true" />
+      </button>
+      <Teleport :to="teleportTarget">
+        <div
+          v-if="skeletonFix && fixTooltipOpen"
+          ref="fixTooltip"
+          :style="fixTooltipStyles"
+          class="skeleton-fix-tooltip"
+          role="tooltip"
+          @mouseenter="keepFixTooltip()"
+          @mouseleave="closeFixTooltip()"
+        >
+          <p class="skeleton-fix-title">
+            {{ t("preview.skeletonFix.title", { file: skeletonFix.file }) }}
+          </p>
+          <ul>
+            <li v-if="skeletonFix.syntaxError">
+              {{
+                skeletonFix.syntaxLine
+                  ? t("preview.skeletonFix.syntaxAt", {
+                      line: skeletonFix.syntaxLine,
+                      column: skeletonFix.syntaxColumn,
+                    })
+                  : t("preview.skeletonFix.syntax")
+              }}
+            </li>
+            <li v-if="skeletonFix.cutOff">
+              {{ t("preview.skeletonFix.cutOff") }}
+              <template v-if="skeletonFix.incomplete">
+                {{
+                  t(`preview.skeletonFix.incomplete.${skeletonFix.incomplete.kind}`, {
+                    name: skeletonFix.incomplete.name,
+                  })
+                }}
+              </template>
+            </li>
+            <li v-if="skeletonFix.removed.length">
+              {{
+                t(
+                  "preview.skeletonFix.removed",
+                  { count: skeletonFix.removed.length },
+                  skeletonFix.removed.length,
+                )
+              }}
+            </li>
+          </ul>
+        </div>
+      </Teleport>
       <span :title="title" class="preview-name">{{ title }}</span>
       <div
         class="preview-sync-groups"
@@ -1050,66 +1139,13 @@ const poseErrorMessage = computed(() => {
         </div>
       </div>
     </div>
-    <div class="preview-notices">
-      <p
-        v-if="cutsceneActive && cutsceneIncomplete"
-        class="preview-notice"
-        role="status"
-      >
-        {{ t("preview.cutsceneIncomplete") }}
-      </p>
-      <div
-        v-if="skeletonFix && !error"
-        class="preview-notice skeleton-fix"
-        role="status"
-      >
-        <div class="skeleton-fix-text">
-          <p class="skeleton-fix-title">
-            {{ t("preview.skeletonFix.title", { file: skeletonFix.file }) }}
-          </p>
-          <ul>
-            <li v-if="skeletonFix.syntaxError">
-              {{
-                skeletonFix.syntaxLine
-                  ? t("preview.skeletonFix.syntaxAt", {
-                      line: skeletonFix.syntaxLine,
-                      column: skeletonFix.syntaxColumn,
-                    })
-                  : t("preview.skeletonFix.syntax")
-              }}
-            </li>
-            <li v-if="skeletonFix.cutOff">
-              {{ t("preview.skeletonFix.cutOff") }}
-              <template v-if="skeletonFix.incomplete">
-                {{
-                  t(`preview.skeletonFix.incomplete.${skeletonFix.incomplete.kind}`, {
-                    name: skeletonFix.incomplete.name,
-                  })
-                }}
-              </template>
-            </li>
-            <li v-if="skeletonFix.removed.length">
-              {{
-                t(
-                  "preview.skeletonFix.removed",
-                  { count: skeletonFix.removed.length },
-                  skeletonFix.removed.length,
-                )
-              }}
-            </li>
-          </ul>
-          <p>{{ t("preview.skeletonFix.hint") }}</p>
-        </div>
-        <button
-          class="skeleton-fix-close"
-          :aria-label="t('common.close')"
-          :title="t('common.close')"
-          @click="dismissSkeletonFix"
-        >
-          <X :size="14" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
+    <p
+      v-if="cutsceneActive && cutsceneIncomplete"
+      class="cutscene-warning"
+      role="status"
+    >
+      {{ t("preview.cutsceneIncomplete") }}
+    </p>
     <div v-if="source && error && errorInfo" class="preview-error" role="alert">
       <component
         :is="errorIcon(errorInfo.cause)"
@@ -2437,62 +2473,17 @@ const poseErrorMessage = computed(() => {
   display: block;
 }
 
-.preview-notices {
+.cutscene-warning {
   position: absolute;
   top: 40px;
   left: 12px;
   right: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: none;
-}
-
-.preview-notice {
   margin: 0;
   padding: 6px 8px;
   background: var(--surface-panel);
   color: var(--text-secondary);
   font-size: 12px;
-}
-
-.skeleton-fix {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  pointer-events: auto;
-}
-
-.skeleton-fix-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.skeleton-fix-text p,
-.skeleton-fix-text ul {
-  margin: 0;
-}
-
-.skeleton-fix-text ul {
-  padding-left: 16px;
-  margin: 2px 0;
-}
-
-.skeleton-fix-title {
-  color: var(--text-primary);
-}
-
-.skeleton-fix-close {
-  display: flex;
-  padding: 2px;
-  border: none;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-
-.skeleton-fix-close:hover {
-  color: var(--text-primary);
+  pointer-events: none;
 }
 
 .mod-error,
@@ -3332,6 +3323,38 @@ const poseErrorMessage = computed(() => {
 .preview-playback .dating-interactions-button[aria-disabled="true"] {
   color: var(--text-secondary);
   cursor: default;
+}
+
+.skeleton-fix-button,
+.skeleton-fix-button:hover {
+  color: var(--warning);
+}
+
+.skeleton-fix-tooltip {
+  z-index: 10000;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--surface-popover);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.skeleton-fix-tooltip p,
+.skeleton-fix-tooltip ul {
+  margin: 0;
+}
+
+.skeleton-fix-tooltip ul {
+  padding-left: 16px;
+  margin-top: 4px;
+}
+
+.skeleton-fix-title {
+  color: var(--text-primary);
 }
 
 .dating-support-tooltip {

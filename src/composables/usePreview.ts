@@ -1853,7 +1853,6 @@ export function usePreview(
 		error,
 		errorInfo,
 		skeletonFix,
-		dismissSkeletonFix: () => (skeletonFix.value = null),
 		retry: () => retryCount.value++,
 
 		currentAnimation,
