@@ -31,6 +31,7 @@ protocol.registerSchemesAsPrivileged([
       standard: true,
       secure: true,
       supportFetchAPI: true,
+      corsEnabled: true,
       stream: true,
     },
   },
@@ -98,28 +99,19 @@ function saveWindowState() {
   } catch {}
 }
 
-const MIME = {
-  json: "application/json",
-  atlas: "text/plain",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
-};
+const modFolders = new Set();
 
-async function fileToDataUri(filePath) {
-  const fileName = path.basename(filePath);
-  const ext = path.extname(filePath).slice(1).toLowerCase();
-  let data;
-  try {
-    data = await fsp.readFile(filePath);
-  } catch (e) {
-    throw error("IOError", `Failed to read file '${fileName}': ${e.message}`);
-  }
-  return [
-    fileName,
-    `data:${MIME[ext] ?? "application/octet-stream"};base64,${data.toString("base64")}`,
-  ];
+const modFileUrl = (filePath, version) =>
+  `app://bundle/mod-files/${encodeURIComponent(filePath)}?v=${version}`;
+
+async function serveModFile(encodedPath) {
+  const file = path.resolve(decodeURIComponent(encodedPath));
+  if (!modFolders.has(path.dirname(file)))
+    return new Response("Not found", { status: 404 });
+  const response = await net.fetch(pathToFileURL(file).toString());
+  const headers = new Headers(response.headers);
+  headers.set("Access-Control-Allow-Origin", "*");
+  return new Response(response.body, { status: response.status, headers });
 }
 
 const MOD_PATTERNS = [
@@ -159,6 +151,7 @@ handle("get_spine_assets", async ({ folderPath }) => {
   }
 
   const rawData = {};
+  const version = Date.now();
   let skeleton = null;
   let atlas = null;
 
@@ -167,14 +160,15 @@ handle("get_spine_assets", async ({ folderPath }) => {
     const ext = path.extname(entry.name).slice(1);
     if (!["json", "skel", "atlas", "png"].includes(ext)) continue;
 
-    const [name, uri] = await fileToDataUri(path.join(folderPath, entry.name));
-    rawData[name] = uri;
-    if (ext === "json" || ext === "skel") skeleton = name;
-    if (ext === "atlas") atlas = name;
+    rawData[entry.name] = modFileUrl(path.resolve(folderPath, entry.name), version);
+    if (ext === "json" || ext === "skel") skeleton = entry.name;
+    if (ext === "atlas") atlas = entry.name;
   }
 
   if (!skeleton) throw error("MissingSkeletonOrJson");
   if (!atlas) throw error("MissingAtlas");
+
+  modFolders.add(path.resolve(folderPath));
 
   const [modType, modId] = detectFolderType(entries);
   return {
@@ -491,6 +485,8 @@ app.whenReady().then(() => {
 
   protocol.handle("app", (request) => {
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/mod-files/"))
+      return serveModFile(pathname.slice("/mod-files/".length));
     const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
     if (!file.startsWith(DIST))
       return new Response("Not found", { status: 404 });

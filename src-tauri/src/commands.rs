@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use sha2::{Sha256, Digest};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 #[tauri::command]
 pub fn get_user_locale() -> String {
@@ -14,10 +14,10 @@ pub fn get_user_locale() -> String {
 }
 
 #[tauri::command]
-pub fn get_spine_assets(folder_path: String) -> Result<SpineAssetData, Error> {
+pub fn get_spine_assets(app: AppHandle, folder_path: String) -> Result<SpineAssetData, Error> {
     let dir_path = Path::new(&folder_path);
 
-    let mut raw_data = HashMap::new();
+    let mut raw_paths = HashMap::new();
     let mut skel_path: Option<PathBuf> = None;
     let mut atlas_path: Option<PathBuf> = None;
 
@@ -31,27 +31,28 @@ pub fn get_spine_assets(folder_path: String) -> Result<SpineAssetData, Error> {
 
     for entry in entries.filter_map(Result::ok) {
         let path = entry.path();
-        if path.is_file() {
-            if let Some(ext) = path.extension().and_then(|s| s.to_str()) {
-                match ext {
-                    "json" | "skel" => {
-                        skel_path = Some(path.clone());
-                        let (file_name, data_uri) = file_to_data_uri(&path)?;
-                        raw_data.insert(file_name, data_uri);
-                    }
-                    "atlas" => {
-                        atlas_path = Some(path.clone());
-                        let (file_name, data_uri) = file_to_data_uri(&path)?;
-                        raw_data.insert(file_name, data_uri);
-                    }
-                    "png" => {
-                        let (file_name, data_uri) = file_to_data_uri(&path)?;
-                        raw_data.insert(file_name, data_uri);
-                    }
-                    _ => {}
-                }
-            }
+        if !path.is_file() {
+            continue;
         }
+        let Some(ext) = path.extension().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        match ext {
+            "json" | "skel" => skel_path = Some(path.clone()),
+            "atlas" => atlas_path = Some(path.clone()),
+            "png" => {}
+            _ => continue,
+        }
+        let file_name = entry
+            .file_name()
+            .to_str()
+            .ok_or_else(|| Error::InvalidFileName(path.display().to_string()))?
+            .to_string();
+        let full_path = path
+            .to_str()
+            .ok_or_else(|| Error::InvalidFileName(path.display().to_string()))?
+            .to_string();
+        raw_paths.insert(file_name, full_path);
     }
 
     let skel_file = skel_path.ok_or(Error::MissingSkeletonOrJson)?;
@@ -69,6 +70,10 @@ pub fn get_spine_assets(folder_path: String) -> Result<SpineAssetData, Error> {
         .ok_or(Error::InvalidAtlasFileName)?
         .to_string();
 
+    app.asset_protocol_scope()
+        .allow_directory(dir_path, false)
+        .map_err(|error| Error::IOError(error.to_string()))?;
+
     let (mod_type, id_option) = detect_folder_type(folder_path.clone());
 
     Ok(SpineAssetData {
@@ -76,7 +81,7 @@ pub fn get_spine_assets(folder_path: String) -> Result<SpineAssetData, Error> {
         mod_id: id_option,
         skeleton_filename,
         atlas_filename,
-        raw_data,
+        raw_paths,
     })
 }
 

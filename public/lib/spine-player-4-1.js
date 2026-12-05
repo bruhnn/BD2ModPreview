@@ -5912,10 +5912,10 @@ var spine = (() => {
     downloadText(url, success, error) {
       if (this.start(url, success, error))
         return;
-      if (this.rawDataUris[url]) {
+      const rawDataUri = this.rawDataUris[url];
+      if (rawDataUri && !rawDataUri.includes(".")) {
         try {
-          let dataUri = this.rawDataUris[url];
-          this.finish(url, 200, this.dataUriToString(dataUri));
+          this.finish(url, 200, this.dataUriToString(rawDataUri));
         } catch (e) {
           this.finish(url, 400, JSON.stringify(e));
         }
@@ -5923,7 +5923,7 @@ var spine = (() => {
       }
       let request = new XMLHttpRequest();
       request.overrideMimeType("text/html");
-      request.open("GET", url, true);
+      request.open("GET", rawDataUri ? rawDataUri : url, true);
       let done = () => {
         this.finish(url, request.status, request.responseText);
       };
@@ -5939,17 +5939,17 @@ var spine = (() => {
     downloadBinary(url, success, error) {
       if (this.start(url, success, error))
         return;
-      if (this.rawDataUris[url]) {
+      const rawDataUri = this.rawDataUris[url];
+      if (rawDataUri && !rawDataUri.includes(".")) {
         try {
-          let dataUri = this.rawDataUris[url];
-          this.finish(url, 200, this.dataUriToUint8Array(dataUri));
+          this.finish(url, 200, this.dataUriToUint8Array(rawDataUri));
         } catch (e) {
           this.finish(url, 400, JSON.stringify(e));
         }
         return;
       }
       let request = new XMLHttpRequest();
-      request.open("GET", url, true);
+      request.open("GET", rawDataUri ? rawDataUri : url, true);
       request.responseType = "arraybuffer";
       let onerror = () => {
         this.finish(url, request.status, request.response);

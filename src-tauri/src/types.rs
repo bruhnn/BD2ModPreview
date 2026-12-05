@@ -28,7 +28,7 @@ pub struct SpineAssetData {
     pub mod_id: Option<String>,
     pub skeleton_filename: String,
     pub atlas_filename: String,
-    pub raw_data: HashMap<String, String>,
+    pub raw_paths: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
