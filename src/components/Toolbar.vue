@@ -8,6 +8,7 @@ import { useI18n } from "vue-i18n"
 import { onClickOutside } from "@vueuse/core"
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue"
 
+import AnimationSelect from "./AnimationSelect.vue"
 import { usePreviewerStore } from "../stores/previewer"
 import { platform } from "../backends"
 import { useCharactersStore } from "../stores/characters"
@@ -198,11 +199,8 @@ function dockIntoManager() {
         :aria-pressed="loop" :disabled="!animations.length" @click="loop = !loop">
         <Repeat :size="16" />
       </button>
-      <select v-model="animation" class="animation-select" :aria-label="t('preview.animation')"
-        :disabled="!animations.length">
-        <option v-if="!animations.length" value="">{{ t('preview.noAnimations') }}</option>
-        <option v-for="name in animations" :key="name" :value="name">{{ name }}</option>
-      </select>
+      <AnimationSelect v-model="animation" class="animation-select" :animations="animations"
+        :label="t('preview.animation')" :placeholder="t('preview.noAnimations')" />
       <button ref="backgroundButton" class="text-button icon-button" :aria-label="t('preview.background')"
         :title="t('preview.background')" :aria-expanded="backgroundOpen" @click="backgroundOpen = !backgroundOpen">
         <Image :size="16" />
@@ -348,8 +346,7 @@ function dockIntoManager() {
   margin-left: auto;
 }
 
-button,
-select {
+button {
   height: 32px;
   border: 1px solid var(--border-default);
   background: var(--surface-input);
@@ -373,14 +370,12 @@ button:hover {
   border-color: var(--border-strong);
 }
 
-button:disabled,
-select:disabled {
+button:disabled {
   opacity: .5;
   cursor: default;
 }
 
 button:focus-visible,
-select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -398,16 +393,11 @@ svg {
   padding: 6px;
 }
 
-select {
-  padding: 0 10px;
-  border-radius: 6px;
-  min-width: 0;
-}
-
 .animation-select {
   width: 210px;
   flex: 0 1 210px;
   max-width: 210px;
+  min-width: 0;
   margin: 0 4px 0 6px;
 }
 
