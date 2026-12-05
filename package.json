@@ -1,7 +1,7 @@
 {
   "name": "bd2modpreview",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minManagerVersion": "4.5.0",
   "type": "module",
   "main": "electron/main.cjs",
