@@ -18,7 +18,7 @@ import { useMinigameInteractions } from "./useMinigameInteractions"
 import { useDatingInteractions } from "./useDatingInteractions"
 import { findAltVersions, setAltVersion } from "../utils/altVersions"
 import { refreshAssets } from "../utils/refreshAssets"
-import { fixSkeletonDataUri, type SkeletonJsonFix } from "../utils/skeletonJson"
+import { fixSkeletonUrl, type SkeletonJsonFix } from "../utils/skeletonJson"
 import type {
 	SpineAssetsData,
 	SpinePlayer,
@@ -928,8 +928,9 @@ export function usePreview(
 		const skeletonData = assets.rawData?.[assets.skeletonFilename]
 		if (skeletonData && /\.json$/i.test(assets.skeletonFilename)) {
 			const file = fileName(assets.skeletonFilename)
-			const { uri, fix } = fixSkeletonDataUri(skeletonData, file)
-			assets.rawData![assets.skeletonFilename] = uri
+			const { url, fix } = await fixSkeletonUrl(skeletonData, file)
+			if (request !== loadId) return
+			assets.rawData![assets.skeletonFilename] = url
 			if (fix) {
 				skeletonFix.value = fix
 				logMessage("Skeleton JSON had errors and was fixed automatically", "warning", {

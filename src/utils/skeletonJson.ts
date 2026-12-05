@@ -25,11 +25,20 @@ export class SkeletonJsonError extends Error {}
 
 const BOM = /^\uFEFF/;
 
-export function fixSkeletonDataUri(uri: string, file: string) {
-	const text = decodeDataUri(uri);
+// Reads the skeleton from its URL (a data URI or a local file URL) and returns
+// the URL to load it from: the same one when nothing needed fixing, or a data
+// URI with the fixed JSON.
+export async function fixSkeletonUrl(url: string, file: string) {
+	let text: string;
+	try {
+		text = await readText(url);
+	} catch {
+		// Leave it to Spine, which reports a missing or unreadable file.
+		return { url, fix: null };
+	}
 	const result = fixSkeletonJson(text, file);
 	return {
-		uri: result.text === text ? uri : encodeDataUri(result.text),
+		url: result.text === text ? url : encodeDataUri(result.text),
 		fix: result.fix,
 	};
 }
@@ -89,13 +98,19 @@ export function fixSkeletonJson(
 	return { text: JSON.stringify(data), fix };
 }
 
-function decodeDataUri(uri: string) {
-	const comma = uri.indexOf(",");
-	const data = uri.slice(comma + 1);
-	if (!uri.slice(0, comma).endsWith(";base64")) return decodeURIComponent(data);
-	return new TextDecoder().decode(
-		Uint8Array.from(atob(data), (char) => char.charCodeAt(0)),
-	);
+async function readText(url: string) {
+	if (url.startsWith("data:")) {
+		const comma = url.indexOf(",");
+		const data = url.slice(comma + 1);
+		if (!url.slice(0, comma).endsWith(";base64"))
+			return decodeURIComponent(data);
+		return new TextDecoder().decode(
+			Uint8Array.from(atob(data), (char) => char.charCodeAt(0)),
+		);
+	}
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	return response.text();
 }
 
 function encodeDataUri(text: string) {
