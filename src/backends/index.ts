@@ -98,7 +98,10 @@ export interface Platform {
 
 export const isElectron = "electron" in window
 
-const tauriHost = import.meta.env.VITE_PREVIEW_HOST === 'embedded'
+export const isInManager = import.meta.env.VITE_PREVIEW_HOST === 'embedded'
+export const isDocked = isInManager && window.parent !== window
+
+const tauriHost = isInManager
     ? embedded
     : tauri
 

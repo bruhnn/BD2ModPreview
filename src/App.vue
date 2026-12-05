@@ -25,7 +25,7 @@ import Backgrounds from "./components/modals/Backgrounds.vue";
 
 import { updateCutscenes } from "./utils/cutsceneData";
 import { appHost, operatingSystem } from "./utils/appSummary";
-import { platform } from "./backends";
+import { isDocked, platform } from "./backends";
 import { useCharactersList } from "./composables/useCharactersList.ts";
 import { usePreviewGrid } from "./composables/usePreviewGrid.ts";
 
@@ -94,7 +94,7 @@ onMounted(async () => {
     ),
   ]);
 
-  await uiStore.shouldShowWhatsNew();
+  if (!isDocked) await uiStore.shouldShowWhatsNew();
 
   if (previewerStore.previewers.length === 0) {
     previewerStore.openPreview(t("preview.newPreview"));
@@ -102,7 +102,7 @@ onMounted(async () => {
 
   await nextTick();
 
-  await platform.showWindow();
+  if (!isDocked) await platform.showWindow();
 
   logMessage("App ready", "success");
 });

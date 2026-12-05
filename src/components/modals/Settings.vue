@@ -6,7 +6,7 @@ import { ExternalLink, RotateCcw, Bug, Check, ChevronDown, ChevronRight, CircleQ
 import { Dialog, DialogPanel, DialogTitle, Menu, MenuButton, MenuItems, MenuItem, TransitionRoot, TransitionChild } from '@headlessui/vue'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { platform, type SupporterError } from '../../backends'
+import { isDocked, isInManager, platform, type SupporterError } from '../../backends'
 
 import { THEMES, useUIStore } from '../../stores/ui'
 import { useGameBackgroundStore } from '../../stores/gameBackgrounds'
@@ -137,9 +137,9 @@ watch(() => props.show, async (show) => {
             </header>
             <div class="settings-content">
               <div class="settings-columns">
-                <section>
+                <section v-if="!isDocked">
                   <h3>{{ t('preview.application') }}</h3>
-                  <label class="settings-field">
+                  <label v-if="!isInManager" class="settings-field">
                     <span>{{ t('preview.theme') }}</span>
                     <select v-model="uiStore.theme">
                       <option v-for="theme in THEMES"
@@ -151,7 +151,7 @@ watch(() => props.show, async (show) => {
                       </option>
                     </select>
                   </label>
-                  <label class="settings-field">
+                  <label v-if="!isInManager" class="settings-field">
                     <span>{{ t('controls.appSettings.language') }}</span>
                     <select v-model="uiStore.language">
                       <option v-for="lang in availableLocales" :key="lang" :value="lang">{{ languages[lang] || lang }}
@@ -366,6 +366,10 @@ header h2 {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 32px;
   padding: 4px 24px 24px;
+}
+
+.settings-columns > section:only-child {
+  grid-column: 1 / -1;
 }
 
 h3 {
