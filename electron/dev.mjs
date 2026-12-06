@@ -1,3 +1,6 @@
+// BD2ModPreview, Copyright (c) 2025 bruhnn
+// Licensed under GPL-3.0-or-later. See LICENSE and NOTICE for the applicable section 7 terms and Spine Runtimes permission.
+
 import { spawn } from "node:child_process"
 import { createRequire } from "node:module"
 import { createServer } from "vite"

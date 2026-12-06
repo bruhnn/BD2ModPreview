@@ -2,6 +2,7 @@
   "name": "bd2modpreview",
   "private": true,
   "version": "1.2.0",
+  "license": "GPL-3.0-or-later",
   "minManagerVersion": "4.5.0",
   "type": "module",
   "main": "electron/main.cjs",

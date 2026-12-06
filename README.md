@@ -27,7 +27,7 @@ The mod folder must include:
 ## Spine Runtime License
 
 This project uses the official Spine runtimes provided by [Esoteric Software](http://esotericsoftware.com/).  
-These runtimes are licensed under their own terms, and **you must have a valid Spine license** to use or distribute projects built with them.
+The Spine Runtimes are distributed under the Spine Runtimes License Agreement (see [`public/lib/SPINE-LICENSE.txt`](public/lib/SPINE-LICENSE.txt)). Whether an end user needs a separate Spine Editor license depends on the licensing route used to distribute the product.
 
 [Spine Runtimes License](http://esotericsoftware.com/spine-runtimes-license)
 
@@ -43,4 +43,4 @@ These runtimes are licensed under their own terms, and **you must have a valid S
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Licensed under [GPL-3.0](LICENSE). See [NOTICE](NOTICE) for attribution requirements.
