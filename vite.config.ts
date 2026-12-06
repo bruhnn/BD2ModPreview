@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { readFileSync } from "node:fs";
 import pkg from "./package.json";
 
 // @ts-expect-error process is a nodejs global
@@ -15,6 +16,10 @@ export default defineConfig(async () => ({
       name: "preview-version",
       generateBundle() {
         this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ version: pkg.version }) + "\n" });
+        // Ship the license files with every build (GPL-3.0 and its section 7 terms).
+        for (const fileName of ["LICENSE", "NOTICE"]) {
+          this.emitFile({ type: "asset", fileName, source: readFileSync(fileName, "utf8") });
+        }
       },
     },
   ],
