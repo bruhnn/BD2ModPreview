@@ -11,8 +11,21 @@ const bundled = import.meta.glob<{ default: Scene }>("../data/cutscenes/[0-9]*.j
 const { logMessage } = useLogger()
 let updating: Promise<void> | undefined
 
+// thumbnail versions this Preview doesn't know are accepted, not checked
+function validThumbnails(thumbnails: any) {
+  if (thumbnails === undefined) return true
+  if (!thumbnails || !Number.isInteger(thumbnails.version)) return false
+  if (thumbnails.version !== 1) return true
+
+  return Array.isArray(thumbnails.frames) && thumbnails.frames.length > 0 &&
+    thumbnails.frames.every((frame: any) => frame && Number.isInteger(frame.frame) && frame.frame >= 0 &&
+      (frame.camera === undefined ||
+        [frame.camera.x, frame.camera.y, frame.camera.side].every(Number.isFinite)))
+}
+
 function validScene(data: any): data is Scene {
   return data && Number.isInteger(data.revision) && data.revision > 0 &&
+    validThumbnails(data.thumbnails) &&
     Number.isFinite(data.duration) && data.duration > 0 &&
     Array.isArray(data.nodes) && data.nodes.length > 0 &&
     data.nodes.every((node: any) => node && typeof node.path === "string" &&
@@ -88,7 +101,8 @@ export function updateCutscenes(): Promise<void> {
 export async function loadCutscene(id: string): Promise<Scene | null> {
   if (!/^\d+$/.test(id)) return null
   const saved = await readSaved(id)
-  if (saved && saved.revision >= (revisions[id] ?? 0)) return saved
+  // the bundled copy wins on equal revisions, so an older download can't hide newer bundled data
+  if (saved && saved.revision > (revisions[id] ?? 0)) return saved
   const load = bundled[`../data/cutscenes/${id}.json`]
   if (revisions[id] && load) return (await load()).default
   await updateCutscenes()

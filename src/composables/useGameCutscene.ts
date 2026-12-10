@@ -18,9 +18,16 @@ import type { GameBackgroundInfo } from "../types/background";
 
 const PLAY_ENDING_FADES = true;
 
+export type ThumbnailFrame = {
+	frame: number;
+	camera?: { x: number; y: number; side: number; angle?: number; flip?: boolean };
+	parts?: Record<string, number>;
+};
+
 export type Scene = {
 	revision: number;
 	duration: number;
+	thumbnails?: { version: number; frames: ThumbnailFrame[] };
 	audio?: CutsceneAudioCue[];
 	nodes: {
 		path: string;
@@ -120,13 +127,50 @@ type Curve = {
 	keys: { time: number; value: number; coefficients: number[] }[];
 };
 
+type CutscenePlayer = Pick<SpinePlayer, "skeleton" | "sceneRenderer" | "config" | "bg">
+
+type FrameAssets = {
+	runtime: any
+	assetsBase: string
+	part?: (atlasPage: string, scale: number, assetKey: string) => Promise<any>
+}
+
+function chooseFrameTime(scene: Scene, assetKey: string): number | undefined {
+	const midpoint = scene.duration / 2
+	const candidates = scene.tracks
+		.filter(track => (scene.nodes[track.node].asset ?? "") === assetKey)
+		.flatMap(track => track.clips.map(clip => clip.start + clip.duration / 2))
+
+	function activeNodeCount(time: number) {
+		const nodes = new Set<number>()
+		for (const track of scene.tracks) {
+			if (track.clips.some(clip => time >= clip.start && time < clip.start + clip.duration)) {
+				nodes.add(track.node)
+			}
+		}
+		return nodes.size
+	}
+
+	const ranked = candidates.map(time => ({
+		time,
+		activeNodes: activeNodeCount(time),
+		distance: Math.abs(time - midpoint),
+	}))
+	ranked.sort((a, b) => b.activeNodes - a.activeNodes || a.distance - b.distance)
+	return ranked[0]?.time
+}
+
 export function useGameCutscene(
 	owner: string,
 	backgroundEnabled: () => boolean = () => false,
+	singleFrame = false,
 ) {
 	let spine: any = spineRuntime();
 	const { logMessage } = useLogger();
-	const audio = useCutsceneAudio(owner, (message) => logMessage(message, "warning"));
+	const audio = singleFrame
+		? null
+		: useCutsceneAudio(owner, message => logMessage(message, "warning"))
+
 	const backgroundStore = useGameBackgroundStore();
 	const downloadStore = useDownloadStore();
 	const incomplete = ref(false);
@@ -161,7 +205,7 @@ export function useGameCutscene(
 	let visualEnd = 0;
 	const available = ref(false);
 	const active = ref(false);
-	let player: SpinePlayer | null = null;
+	let player: CutscenePlayer | null = null
 	let skeletons = new Map<number, any>();
 	let states = new Map<number, any>();
 	let entries: any[] = [];
@@ -180,7 +224,7 @@ export function useGameCutscene(
 
 	function dispose() {
 		generation++;
-		audio.dispose();
+		audio?.dispose()
 		scene = null;
 		available.value = false;
 		incomplete.value = false;
@@ -192,6 +236,15 @@ export function useGameCutscene(
 		layerImages.clear();
 		whiteTexture?.dispose();
 		whiteTexture = null;
+
+		if (linear) {
+			linear.shader.dispose()
+			linear.gl.deleteProgram(linear.copy)
+			linear.gl.deleteTexture(linear.texture)
+			linear.gl.deleteFramebuffer(linear.framebuffer)
+			linear = null
+		}
+
 		texturesRequested = false;
 		texturesPending = 0;
 		downloadStore.clear(owner, "background");
@@ -229,22 +282,42 @@ export function useGameCutscene(
 			.sort((a, b) => b.width * b.height - a.width * a.height);
 	}
 
-	async function load(value: SpinePlayer, filename: string) {
-		dispose();
-		spine = runtimeOf(value);
+	async function load(value: CutscenePlayer, filename: string, frameAssets?: FrameAssets) {
+		dispose()
+		spine = frameAssets?.runtime ?? runtimeOf(value)
+
 		const id = filename.match(
 			/(?:^|[/\\])cutscene_char(\d+)(?:_[a-z])?\.(?:skel|json)(?:[?#]|$)/i,
 		)?.[1];
 		if (!id) return;
+
 		const request = generation;
 		const timeline = await loadCutscene(id);
 		if (request !== generation || !timeline) return;
+
 		const data = new Map<string, any>([["", value.skeleton.data]]);
 		const managers: any[] = [];
+		const assetsBase = frameAssets?.assetsBase ?? import.meta.env.BASE_URL
+
 		for (const [key, asset] of Object.entries(timeline.assets ?? {})) {
-			const base = `${import.meta.env.BASE_URL}cutscene-assets/${id}/${key}/`;
+			const base = `${assetsBase}cutscene-assets/${id}/${key}/`
 			const manager = new spine.AssetManager(value.sceneRenderer.context);
 			try {
+				if (frameAssets?.part) {
+					const response = await fetch(base + "skeleton.atlas")
+					if (!response.ok) throw new Error("Missing cutscene atlas")
+
+					const atlas = await response.text()
+					const page = atlas.trimStart().split(/\r?\n/, 1)[0].trim()
+					const replacement = await frameAssets.part(page, asset.scale, key)
+
+					if (replacement) {
+						data.set(key, replacement)
+						manager.dispose()
+						continue
+					}
+				}
+
 				manager.loadBinary(base + "skeleton.skel");
 				manager.loadTextureAtlas(base + "skeleton.atlas");
 				await manager.loadAll();
@@ -328,7 +401,7 @@ export function useGameCutscene(
 			);
 		backgroundImages.value = imagesOf(timeline);
 		cutsceneId.value = id;
-	await audio.load(timeline.audio);
+		await audio?.load(timeline.audio)
 		if (request !== generation) return;
 		available.value = true;
 	}
@@ -410,8 +483,8 @@ export function useGameCutscene(
 
 	function start() {
 		if (!available.value || !scene) return;
-		audio.stop();
-		audio.unlock();
+		audio?.stop()
+		audio?.unlock()
 		playhead = 0;
 		animationTime = -1;
 		active.value = true;
@@ -419,27 +492,27 @@ export function useGameCutscene(
 
 	function stop() {
 		active.value = false;
-		audio.stop();
+		audio?.stop()
 	}
 
 	function seek(value: number) {
 		if (!scene) return;
-		audio.stop();
-		playhead = Math.max(0, Math.min(value, audio.endTime(visualEnd)));
+		audio?.stop()
+		playhead = Math.max(0, Math.min(value, audio?.endTime(visualEnd) ?? visualEnd))
 	}
 
 	function update(delta: number, loop: boolean) {
 		if (!active.value || !scene || delta <= 0) return playhead;
 
-		const end = audio.endTime(visualEnd);
-		if (playhead < end) audio.play(playhead, visualEnd);
-		playhead = audio.position(playhead + delta);
+		const end = audio?.endTime(visualEnd) ?? visualEnd
+		if (playhead < end) audio?.play(playhead, visualEnd)
+		playhead = audio?.position(playhead + delta) ?? playhead + delta
 
-		if (loop && end > 0 && playhead > end && !audio.playing) {
-			playhead = audio.hasClips ? 0 : playhead % end;
+		if (loop && end > 0 && playhead > end && !audio?.playing) {
+			playhead = audio?.hasClips ? 0 : playhead % end
 			animationTime = -1;
-			audio.stop();
-			audio.play(playhead, visualEnd);
+			audio?.stop()
+			audio?.play(playhead, visualEnd)
 		} else {
 			playhead = Math.min(playhead, end);
 		}
@@ -572,35 +645,34 @@ export function useGameCutscene(
 			for (const hash of hashes) if (!layerTextures.has(hash)) loadLayer(hash);
 		});
 
-		for (const hash of hashes) loadLayer(hash);
+		return Promise.all(hashes.map(loadLayer))
 	}
 
-	function loadLayer(hash: string) {
-		if (!player) return;
+	async function loadLayer(hash: string) {
+		if (!player) return
 
-		const request = generation;
-		const context = player.sceneRenderer.context;
-		texturesPending++;
+		const request = generation
+		const context = player.sceneRenderer.context
+		texturesPending++
 
-		(async () => {
-			const image = new Image();
-			image.src = await downloadStore.track(owner, hash, backgroundStore.load(hash));
-			await image.decode();
-			if (request !== generation) return;
+		try {
+			const image = new Image()
+			image.crossOrigin = "anonymous"
+			image.src = await downloadStore.track(owner, hash, backgroundStore.load(hash))
+			await image.decode()
+			if (request !== generation) return
 
-			layerImages.set(hash, image);
-			layerTextures.set(hash, uploadLayer(context, hash, image, false));
-		})()
-			.catch((error) =>
-				logMessage("Cutscene background layer failed", "warning", {
-					Cutscene: cutsceneId.value,
-					Image: hash,
-					Error: errorText(error),
-				}),
-			)
-			.finally(() => {
-				if (request === generation) texturesPending--;
-			});
+			layerImages.set(hash, image)
+			layerTextures.set(hash, uploadLayer(context, hash, image, false))
+		} catch (error) {
+			logMessage("Cutscene background layer failed", "warning", {
+				Cutscene: cutsceneId.value,
+				Image: hash,
+				Error: errorText(error),
+			})
+		} finally {
+			if (request === generation) texturesPending--
+		}
 	}
 
 	function uploadLayer(
@@ -693,6 +765,10 @@ void main() {
 				),
 			);
 			gl.linkProgram(copy);
+			for (const shader of gl.getAttachedShaders(copy) ?? []) {
+				gl.deleteShader(shader)
+			}
+
 			const texture = gl.createTexture()!;
 			gl.bindTexture(gl.TEXTURE_2D, texture);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -953,7 +1029,7 @@ void main() {
 			enabled: node.enabled ?? true,
 		}));
 		// Layers recorded from the game replace the Timeline-derived ones while the game background is on.
-		const baked = scene.baked && backgroundEnabled() ? scene.baked : null;
+		const baked = singleFrame || backgroundEnabled() ? scene.baked : null
 		// The game resets the loaded cutscene before playback.
 		for (const node of nodes) {
 			if (node.parent >= 0) continue;
@@ -1181,21 +1257,46 @@ void main() {
 					run,
 				});
 			});
-			for (const element of baked.elements) {
-				const state = bakedState(element.keys, time);
-				if (state)
+
+			if (backgroundEnabled()) {
+				for (const element of baked.elements) {
+					const state = bakedState(element.keys, time)
+					if (!state) continue
+
 					entries.push({
 						sort: element.sort,
 						order: element.order,
 						run: () => drawBaked(renderer, element, state),
-					});
+					})
+				}
 			}
+
 			entries.sort((x, y) => x.sort - y.sort || x.order - y.order);
 			for (const entry of entries) entry.run();
 		}
 		renderer.end();
 		endLinear(renderer, shader);
 		return true;
+	}
+
+	async function drawFrame(assetKey: string, seconds?: number) {
+		if (!scene || !available.value || incomplete.value) return false
+
+		await requestTextures()
+		if (!scene) return false
+		if (backgroundEnabled()) {
+			const textures = Object.keys(scene.textures ?? {})
+			if (textures.some(hash => !layerTextures.has(hash))) return false
+		}
+
+		const time = seconds !== undefined && seconds >= 0 && seconds < scene.duration
+			? seconds
+			: chooseFrameTime(scene, assetKey)
+		if (time === undefined) return false
+
+		active.value = true
+		seek(time)
+		return draw()
 	}
 
 	return {
@@ -1208,14 +1309,21 @@ void main() {
 		load,
 		start,
 		stop,
-		pauseAudio: audio.stop,
+		pauseAudio: () => audio?.stop(),
 		seek,
 		update,
 		draw,
+		drawFrame,
+		get revision() {
+			return scene?.revision
+		},
+		get thumbnails() {
+			return scene?.thumbnails
+		},
 		dispose,
 		setAltVersion,
 		get duration() {
-			return scene ? audio.endTime(visualEnd) : 0;
+			return scene ? (audio?.endTime(visualEnd) ?? visualEnd) : 0
 		},
 	};
 }
