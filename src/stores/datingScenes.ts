@@ -3,7 +3,7 @@
 
 import { defineStore } from "pinia";
 import { platform } from "../backends";
-import { onScopeDispose, shallowRef } from "vue";
+import { onScopeDispose, ref, shallowRef, watch } from "vue";
 import { useUIStore } from "./ui";
 import { errorText, useLogger } from "../composables/useLogger";
 import type { DatingScene } from "../types/dating";
@@ -20,12 +20,14 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 	const uiStore = useUIStore();
 
 	const scenes = shallowRef<Scenes>({});
+	const loading = ref(false);
 	const cacheKey = "DATING_SCENES_CACHE";
 
 	let pending: Promise<void> | null = null;
 	let expiration: ReturnType<typeof setTimeout> | undefined;
 	let fetchedAt = 0;
 	let requested = false;
+	let freeOnly: boolean | undefined;
 
 	function setScenes(value: Scenes) {
 		if (JSON.stringify(value) !== JSON.stringify(scenes.value))
@@ -34,6 +36,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 
 	function clearCache() {
 		clearTimeout(expiration);
+		freeOnly = undefined;
 		setScenes({});
 		try {
 			localStorage.removeItem(cacheKey);
@@ -73,6 +76,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			if (cache?.machine_id === machineId && expiresAt > Date.now()) {
 				setScenes(cache.scenes);
 				if (cache.version === version) fetchedAt = cache.fetched_at ?? 0;
+				freeOnly = cache.free_only;
 				logMessage("Using saved dating interactions", "info", {
 					Datings: Object.keys(cache.scenes ?? {}).length,
 					"Valid until": new Date(expiresAt),
@@ -95,6 +99,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 				: pending;
 		if (!force && isFresh()) return Promise.resolve();
 
+		loading.value = true;
 		pending = (async () => {
 			const machineId = await uiStore.loadMachineId();
 
@@ -155,7 +160,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			}
 
 			setScenes(value);
-			const freeOnly = !!data && typeof data.scenes === "object";
+			freeOnly = !!data && typeof data.scenes === "object";
 			logMessage("Dating interactions loaded", "success", {
 				Datings: Object.keys(value).length,
 				Access: freeOnly ? "Free datings only" : "All datings",
@@ -171,6 +176,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 						machine_id: machineId,
 						version,
 						fetched_at: fetchedAt,
+						free_only: freeOnly,
 						expires_at: new Date(expiresAt).toISOString(),
 						scenes: scenes.value,
 					}),
@@ -180,6 +186,7 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 			}
 		})().finally(() => {
 			pending = null;
+			loading.value = false;
 		});
 
 		return pending;
@@ -190,7 +197,19 @@ export const useDatingScenesStore = defineStore("datingScenes", () => {
 		return requested ? load(true) : Promise.resolve();
 	}
 
+	// datings saved before supporter access changed are the wrong set, so fetch them again
+	watch(
+		() => uiStore.isSupporter,
+		async (supporter) => {
+			await pending?.catch(() => {});
+			if (freeOnly === !supporter) return;
+			refresh().catch((error) =>
+				logMessage("Could not refresh dating interactions", "warning", { Error: errorText(error) }),
+			);
+		},
+	);
+
 	onScopeDispose(() => clearTimeout(expiration));
 
-	return { scenes, load, refresh };
+	return { scenes, loading, load, refresh };
 });

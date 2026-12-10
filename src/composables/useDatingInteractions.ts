@@ -243,6 +243,20 @@ export function useDatingInteractions(
 		() => datingScenesStore.scenes,
 		() => load(player, skeletonFilename),
 	);
+	watch(
+		() => datingScenesStore.loading,
+		(loading) => {
+			if (!loading && datingName && !currentDating) logLocked();
+		},
+	);
+
+	function logLocked() {
+		logMessage("Dating opened but locked", "warning", {
+			Dating: datingName,
+			Supporter: uiStore.isSupporter,
+			Reason: "The server did not send this dating",
+		});
+	}
 
 	function load(value: SpinePlayer | null, filename = "") {
 		enabled.value = false;
@@ -321,15 +335,16 @@ export function useDatingInteractions(
 					}),
 				);
 		}
-		if (datingName)
-			logMessage(scene ? "Dating opened" : "Dating opened but locked", scene ? "info" : "warning", {
+		if (datingName && scene)
+			logMessage("Dating opened", "info", {
 				Dating: datingName,
 				Supporter: uiStore.isSupporter,
-				Reason: scene ? null : "The server did not send this dating",
-				Poses: scene?.groups.length,
-				Points: scene?.points.length,
-				Audio: scene ? !!scene.audio : null,
+				Poses: scene.groups.length,
+				Points: scene.points.length,
+				Audio: !!scene.audio,
 			});
+		// while datings are still loading, wait for them before calling this one locked
+		else if (datingName && !datingScenesStore.loading) logLocked();
 	}
 
 	function points() {
