@@ -48,6 +48,7 @@ export type ManagerEvent =
 export interface SupporterInfo {
   is_supporter: boolean
   valid_until: string | null
+  access_until?: number | null
 }
 
 export type SupporterError =
@@ -94,6 +95,7 @@ export interface Platform {
   setModEnabledOnManager(modName: string, enabled: boolean): Promise<{ mods: ManagerMod[] }>
   onManagerEvent(callback: (event: ManagerEvent) => void): Promise<() => void>,
   getSupporterInfo(): Promise<SupporterInfo>,
+  checkSupporter?(): Promise<SupporterInfo>,
   redeemSupporterCode(code: string): Promise<SupporterInfo>,
   onSupporterChanged(callback: (info: SupporterInfo) => void): Promise<() => void>
   dockIntoManager?(paths: string[]): Promise<void>

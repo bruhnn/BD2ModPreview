@@ -9,14 +9,13 @@
 >
 import { ExternalLink, RotateCcw, Bug, Check, ChevronDown, ChevronRight, CircleQuestionMark, Heart, ScrollText, Sparkles, X } from "@lucide/vue"
 import { Dialog, DialogPanel, DialogTitle, Menu, MenuButton, MenuItems, MenuItem, TransitionRoot, TransitionChild } from '@headlessui/vue'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isDocked, isInManager, platform, type SupporterError } from '../../backends'
 
 import { THEMES, useUIStore } from '../../stores/ui'
 import { useGameBackgroundStore } from '../../stores/gameBackgrounds'
 import { usePreviewerStore } from '../../stores/previewer'
-import { useDatingScenesStore } from '../../stores/datingScenes'
 import { errorText, useLogger } from '../../composables/useLogger'
 
 const props = defineProps<{ show: boolean }>()
@@ -24,8 +23,7 @@ const emit = defineEmits<{ close: [] }>()
 const uiStore = useUIStore()
 const previewerStore = usePreviewerStore()
 const gameBackgrounds = useGameBackgroundStore()
-const datingScenes = useDatingScenesStore()
-const { availableLocales, t } = useI18n()
+const { availableLocales, locale, t } = useI18n()
 const { logMessage } = useLogger()
 
 const appVersion = ref('0.0.0')
@@ -33,6 +31,7 @@ const appVersion = ref('0.0.0')
 const alwaysOnTop = ref(false)
 const orderNumber = ref('')
 const redeeming = ref(false)
+const checking = ref(false)
 const redeemMessage = ref('')
 const redeemErrorCode = ref('')
 
@@ -66,8 +65,6 @@ async function redeem() {
 
     orderNumber.value = ''
     redeemMessage.value = 'supporter.activated'
-
-    datingScenes.refresh().catch((error) => logMessage('Could not refresh dating interactions', 'warning', { Error: errorText(error) }))
   } catch (error) {
     const message = redeemErrorMessage(error)
     redeemMessage.value = message.key
@@ -75,6 +72,34 @@ async function redeem() {
     logMessage('Could not activate supporter access', 'warning', { Error: errorText(error) })
   } finally {
     redeeming.value = false
+  }
+}
+
+const accessEnd = computed(() => {
+  const until = uiStore.supporterAccessUntil
+  if (until === undefined) return ''
+  if (until === null) return t('supporter.lifetime')
+  return t('supporter.until', { date: new Date(until).toLocaleDateString(locale.value.replace('_', '-'), { dateStyle: 'long' }) })
+})
+
+async function checkAgain() {
+  if (checking.value || redeeming.value) return
+
+  checking.value = true
+  redeemMessage.value = ''
+  redeemErrorCode.value = ''
+
+  try {
+    await uiStore.recheckSupporter()
+    redeemMessage.value = uiStore.isSupporter ? 'supporter.activated' : 'supporter.notFound'
+    logMessage('Checked supporter access again', 'info', { Supporter: uiStore.isSupporter })
+  } catch (error) {
+    const message = redeemErrorMessage(error)
+    redeemMessage.value = message.key
+    redeemErrorCode.value = message.code
+    logMessage('Could not check supporter access', 'warning', { Error: errorText(error) })
+  } finally {
+    checking.value = false
   }
 }
 
@@ -232,6 +257,7 @@ watch(() => props.show, async (show) => {
                   </span>
                 </div>
                 <p>{{ t('supporter.thankYou') }}</p>
+                <p v-if="accessEnd" class="supporter-until">{{ accessEnd }}</p>
               </section>
               <details v-else class="supporter-section">
                 <summary>
@@ -262,6 +288,11 @@ watch(() => props.show, async (show) => {
                     <button type="submit" :disabled="redeeming || !orderNumber.trim()">{{ t(redeeming ?
                       'supporter.redeeming' : 'supporter.redeem') }}</button>
                   </div>
+                  <p v-if="platform.checkSupporter" class="supporter-check">
+                    {{ t('supporter.alreadyActivated') }}
+                    <button type="button" :disabled="checking || redeeming" @click="checkAgain">{{
+                      t(checking ? 'supporter.checking' : 'supporter.check') }}</button>
+                  </p>
                   <p id="supporter-result" role="status">{{ redeemMessage ? t(redeemMessage) : '' }}</p>
                   <p v-if="redeemErrorCode" class="supporter-error-code">{{ t('supporter.errorCode', { code: redeemErrorCode }) }}</p>
                   <details class="supporter-help">
@@ -557,6 +588,36 @@ select {
 }
 
 .supporter-input-row button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.supporter-section p.supporter-until {
+  color: var(--text-primary);
+}
+
+.supporter-section p.supporter-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.supporter-check button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.supporter-check button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.supporter-check button:disabled {
   opacity: .5;
   cursor: default;
 }

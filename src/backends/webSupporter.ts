@@ -30,26 +30,48 @@ export function createWebSupporter(getMachineId: () => Promise<string>) {
     }
   }
 
-  async function getSupporterInfo(force = false): Promise<SupporterInfo> {
-    const machineId = await getMachineId()
-    if (force || !isFresh(machineId)) try {
-      const response = await apiFetch("/check", { headers: { "X-Machine-ID": machineId }, cache: "no-store" })
-      if (response.ok) {
-        const { is_supporter } = await response.json()
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ machineId, checkedAt: Date.now(), expiresAt: Date.now() + WEEK, isSupporter: is_supporter === true }))
-      }
-    } catch { }
+  async function fetchStatus(machineId: string) {
+    const response = await apiFetch("/check", { headers: { "X-Machine-ID": machineId }, cache: "no-store" })
+    if (!response.ok) throw { type: "BadStatus", details: { status: response.status } } satisfies SupporterError
 
+    const body = await response.json()
+    const accessUntil = typeof body.access_until === "number" || body.access_until === null ? body.access_until : undefined
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      machineId,
+      checkedAt: Date.now(),
+      expiresAt: Math.min(Date.now() + WEEK, accessUntil ?? Infinity),
+      isSupporter: body.is_supporter === true,
+      accessUntil,
+    }))
+  }
+
+  function savedStatus(machineId: string): SupporterInfo {
     try {
       const cache = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null")
       if (cache?.machineId === machineId && cache.expiresAt > Date.now())
-        return { is_supporter: cache.isSupporter === true, valid_until: new Date(cache.expiresAt).toISOString() }
+        return { is_supporter: cache.isSupporter === true, valid_until: new Date(cache.expiresAt).toISOString(), access_until: cache.accessUntil }
     } catch { }
     return { is_supporter: false, valid_until: null }
   }
 
+  async function getSupporterInfo(force = false): Promise<SupporterInfo> {
+    const machineId = await getMachineId()
+    if (force || !isFresh(machineId)) await fetchStatus(machineId).catch(() => { })
+    return savedStatus(machineId)
+  }
+
   return {
     getSupporterInfo: () => getSupporterInfo(),
+
+    async checkSupporter(): Promise<SupporterInfo> {
+      const machineId = await getMachineId()
+      try {
+        await fetchStatus(machineId)
+      } catch (error) {
+        throw (error as SupporterError)?.type ? error : ({ type: "Network", details: { kind: "Connect" } } satisfies SupporterError)
+      }
+      return savedStatus(machineId)
+    },
 
     async redeemSupporterCode(code: string): Promise<SupporterInfo> {
       let response: Response
