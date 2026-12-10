@@ -19,13 +19,17 @@ import { useGameBackgroundStore } from "../stores/gameBackgrounds"
 import { useDownloadStore } from "../stores/downloads"
 import { useMinigameInteractions } from "./useMinigameInteractions"
 import { useDatingInteractions } from "./useDatingInteractions"
+import { useSequenceAudio } from "./useSequenceAudio"
 import { findAltVersions, setAltVersion } from "../utils/altVersions"
 import { refreshAssets } from "../utils/refreshAssets"
 import { fixSkeletonUrl, type SkeletonJsonFix } from "../utils/skeletonJson"
+import { cutsceneSequence } from "../utils/cutsceneSequence"
 import type {
 	SpineAssetsData,
 	SpinePlayer,
 	AnimationSequence,
+	SequenceEntry,
+	SoundClip,
 	LoadStep,
 	LoadStepState,
 	ScreenshotInfo,
@@ -106,6 +110,9 @@ export function usePreview(
 
 	const defaultAnimation = ref<string | null>(null)
 	const activeSequence = ref<AnimationSequence | null>(null)
+	const sequenceSounds = new Set<string>()
+	let sequenceSoundPosition = 0
+	const sequenceAudio = useSequenceAudio(id)
 	const playbackTime = ref(0)
 	const duration = ref(0)
 
@@ -356,7 +363,9 @@ export function usePreview(
 		settings.value.followGlobalAnimation = false
 		spinePlayer.animationState.clearTracks()
 		playbackTime.value = 0
-		applySequence(0)
+		resetSequenceSounds()
+		sequenceAudio.unlock()
+		applySequence(0, true)
 		settings.value!.paused = false
 		spinePlayer.play()
 	}
@@ -364,36 +373,244 @@ export function usePreview(
 	function stopSequence() {
 		if (!activeSequence.value) return
 		activeSequence.value = null
+		datingInteraction.stopSound()
+		sequenceAudio.stop()
 
 		if (currentAnimation.value) setPreviewAnimation(currentAnimation.value)
 	}
 
-	function applySequence(time: number) {
+	function entrySpeed(entry: SequenceEntry) {
+		return entry.speed && entry.speed > 0 ? entry.speed : 1
+	}
+
+	function animationTimeOf(entry: SequenceEntry, elapsed: number) {
+		return (entry.startFrom ?? 0) + elapsed * entrySpeed(entry)
+	}
+
+	function entryLength(entry: SequenceEntry, animation: any) {
+		const length = animation?.duration ?? 0
+		const remaining = (total: number) =>
+			Math.max(0, total - (entry.startFrom ?? 0)) / entrySpeed(entry)
+
+		if (entry.times) return remaining(entry.times * length)
+
+		return entry.duration ?? remaining(length)
+	}
+
+	function animationLength(name: string) {
+		return spinePlayer?.skeleton.data.findAnimation(name)?.duration ?? 0
+	}
+
+	function resetSequenceSounds() {
+		sequenceSounds.clear()
+		sequenceSoundPosition = 0
+		stopPickedSounds()
+	}
+
+	function stopPickedSounds() {
+		sequenceAudio.stop()
+	}
+
+	function soundClips() {
+		const clips: SoundClip[] = []
+
+		cutscene.soundClips().forEach((clip, index) => {
+			clips.push({
+				id: "cutscene:" + clip.file,
+				source: "cutscene",
+				name: String(index + 1),
+				buffer: clip.buffer,
+				channel: "cutscenes",
+				cutsceneStart: clip.start,
+			})
+		})
+
+		for (const clip of datingInteraction.soundClips()) {
+			clips.push({
+				id: "dating:" + clip.event,
+				source: "dating",
+				name: clip.event,
+				buffer: clip.buffer,
+				channel: clip.channel === "voices" ? "voices" : "effects",
+			})
+		}
+
+		return clips.filter(
+			(clip, index) => clips.findIndex((other) => other.id === clip.id) === index,
+		)
+	}
+
+	function sequenceFromCutscene(name: string) {
+		const sequence = cutsceneSequence(name, cutscene.characterTracks(), soundClips())
+
+		if (!sequence?.steps[0]?.length) return null
+
+		const known = sequence.steps[0].every((entry) =>
+			allAnimations.value.includes(entry.animation),
+		)
+
+		return known ? sequence : null
+	}
+
+	function previewSound(id: string) {
+		const clip = soundClips().find((entry) => entry.id === id)
+
+		sequenceAudio.stop()
+		if (clip) sequenceAudio.play(clip)
+	}
+
+	function sequenceStepSounds(sequence: AnimationSequence, index: number) {
+		return sequence.sounds?.[index] ?? []
+	}
+
+	function sequenceCues(
+		sequence: AnimationSequence,
+		starts: number[],
+		clips: Map<string, SoundClip>,
+	) {
+		return starts.flatMap((start, index) =>
+			sequenceStepSounds(sequence, index).flatMap((entry) => {
+				const clip = clips.get(entry.sound)
+
+				return clip ? [{ clip, at: start + entry.delay }] : []
+			}),
+		)
+	}
+
+	// seeking marks current cues as played so resuming skips sounds partway through a clip
+	function playSequenceSounds(
+		steps: { entry: SequenceEntry; animation: any }[][],
+		index: number,
+		elapsed: number,
+		position: number,
+		play: boolean,
+	) {
+		if (position < sequenceSoundPosition) sequenceSounds.clear()
+		sequenceSoundPosition = position
+
+		steps[index]?.forEach(({ entry, animation }, entryIndex) => {
+			const time = elapsed - entry.delay
+
+			if (!animation || time < 0 || time >= entryLength(entry, animation)) return
+
+			const repeats = entry.loop || entry.times
+			const pass =
+				repeats && animation.duration > 0
+					? Math.floor(animationTimeOf(entry, time) / animation.duration)
+					: 0
+			const key = `${index}:${entryIndex}:${pass}`
+
+			if (sequenceSounds.has(key)) return
+			sequenceSounds.add(key)
+
+			if (
+				play &&
+				!entry.muted &&
+				datingInteraction.hasAnimationSound(entry.animation)
+			)
+				datingInteraction.playAnimationSound(entry.animation)
+		})
+	}
+
+	// like the game's mixer, an animation keeps playing while the one after it blends in or while it blends out
+	function keepsPlaying(
+		entries: { entry: SequenceEntry; animation: any }[],
+		entryIndex: number,
+		elapsed: number,
+		stepTime: number,
+	) {
+		const { entry, animation } = entries[entryIndex]
+		const end = entry.delay + entryLength(entry, animation)
+
+		if (entry.blendOut && elapsed < entryLength(entry, animation) + entry.blendOut)
+			return true
+
+		return entries.some(
+			(other, index) =>
+				index > entryIndex &&
+				!!other.entry.blendIn &&
+				Math.abs(other.entry.delay - end) < 0.001 &&
+				stepTime - other.entry.delay < other.entry.blendIn,
+		)
+	}
+
+	function entryWeight(entry: SequenceEntry, elapsed: number, length: number) {
+		let weight = 1
+
+		if (entry.blendIn) weight = Math.min(weight, elapsed / entry.blendIn)
+		if (entry.blendOut && elapsed > length)
+			weight = Math.min(weight, 1 - (elapsed - length) / entry.blendOut)
+
+		return Math.max(0, Math.min(1, weight))
+	}
+
+	function applySequenceEntry(
+		entries: { entry: SequenceEntry; animation: any }[],
+		entryIndex: number,
+		elapsed: number,
+		stepTime: number,
+	) {
+		const { entry, animation } = entries[entryIndex]
+		const length = entryLength(entry, animation)
+		const weight = entryWeight(entry, elapsed, length)
+
+		if (weight <= 0) return
+
+		const playing = keepsPlaying(entries, entryIndex, elapsed, stepTime)
+			? elapsed
+			: Math.min(elapsed, length)
+		const repeats = !!entry.loop || !!entry.times
+		const time = animationTimeOf(entry, playing)
+
+		// attachments and draw order switch at half weight
+		const direction =
+			weight >= 0.5 ? spine.MixDirection.mixIn : spine.MixDirection.mixOut
+
+		animation.apply(
+			spinePlayer!.skeleton,
+			-1,
+			repeats ? time : Math.min(time, animation.duration),
+			repeats,
+			null,
+			weight,
+			spine.MixBlend.replace,
+			direction,
+		)
+	}
+
+	function applySequence(time: number, playing = false) {
 		if (!spinePlayer || !activeSequence.value) return
 
 		const skeleton = spinePlayer.skeleton
 
 		const steps = activeSequence.value.steps.map((step) =>
 			step.map((entry) => ({
-				...entry,
+				entry,
 				animation: skeleton.data.findAnimation(entry.animation),
 			})),
 		)
 
-		const lengths = steps.map((step) =>
-			Math.max(
-				0,
-				...step.map(
-					(entry) =>
-						entry.delay + (entry.duration ?? entry.animation?.duration ?? 0),
-				),
-			),
+		const sequence = activeSequence.value
+		const hasSounds = !!sequence.sounds?.some((step) => step.length)
+		const clips = new Map(
+			hasSounds ? soundClips().map((clip) => [clip.id, clip]) : [],
 		)
+
+		const lengths = steps.map((step, index) => {
+			const animationEnds = step.map(
+				({ entry, animation }) => entry.delay + entryLength(entry, animation),
+			)
+			const soundEnds = sequenceStepSounds(sequence, index).map(
+				(entry) => entry.delay + (clips.get(entry.sound)?.buffer.duration ?? 0),
+			)
+
+			return Math.max(0, ...animationEnds, ...soundEnds)
+		})
 
 		duration.value = lengths.reduce((total, length) => total + length, 0)
 
 		const position =
-			settings.value?.loopAnimation && duration.value > 0
+			playing && settings.value?.loopAnimation && duration.value > 0
 				? time % duration.value
 				: Math.min(time, duration.value)
 		playbackTime.value = position
@@ -405,31 +622,31 @@ export function usePreview(
 			start += lengths[index++]
 		}
 
+		if (position < sequenceSoundPosition) stopPickedSounds()
+
+		playSequenceSounds(steps, index, position - start, position, playing)
+
+		if (playing && hasSounds && !sequenceAudio.scheduled) {
+			const starts = lengths.map((_, step) =>
+				lengths.slice(0, step).reduce((total, length) => total + length, 0),
+			)
+
+			sequenceAudio.playTimeline(sequenceCues(sequence, starts, clips), position)
+		}
+
 		skeleton.setToSetupPose()
 
-		for (const entry of steps[index] ?? []) {
-			if (!entry.animation || position - start < entry.delay) continue
+		const stepEntries = steps[index] ?? []
 
-			const elapsed = Math.min(
-				position - start - entry.delay,
-				entry.duration ?? entry.animation.duration,
-			)
+		stepEntries.forEach(({ entry, animation }, entryIndex) => {
+			const elapsed = position - start - entry.delay
+			if (!animation || elapsed < 0) return
 
-			entry.animation.apply(
-				skeleton,
-				-1,
-				entry.loop ? elapsed : Math.min(elapsed, entry.animation.duration),
-				!!entry.loop,
-				null,
-				1,
-				spine.MixBlend.replace,
-				spine.MixDirection.mixIn,
-			)
-		}
+			applySequenceEntry(stepEntries, entryIndex, elapsed, position - start)
+		})
 
 		updateWorldTransform(spine, skeleton)
 	}
-
 
 	function characterBounds(
 		offset: any,
@@ -768,7 +985,8 @@ export function usePreview(
 		}
 
 		if (activeSequence.value) {
-			applySequence(0)
+			resetSequenceSounds()
+			applySequence(0, !paused.value)
 
 			return
 		}
@@ -803,6 +1021,7 @@ export function usePreview(
 		}
 
 		if (activeSequence.value) {
+			resetSequenceSounds()
 			applySequence(time)
 
 			return
@@ -822,7 +1041,8 @@ export function usePreview(
 
 	function onPlayerUpdate(player: SpinePlayer, delta: number) {
 		if (!camera) fitCharacter()
-		if (activeSequence.value) applySequence(playbackTime.value + delta)
+		if (activeSequence.value && delta > 0)
+			applySequence(sequenceAudio.position(playbackTime.value + delta), true)
 
 		if (captureCamera) {
 			const rendererCamera = player.sceneRenderer.camera
@@ -1519,6 +1739,7 @@ export function usePreview(
 		if (paused) {
 			cutscene.pauseAudio()
 			if (!datingInteraction.enabled.value) datingInteraction.stopSound()
+			stopPickedSounds()
 			spinePlayer?.pause()
 		} else spinePlayer?.play()
 	})
@@ -1875,6 +2096,12 @@ export function usePreview(
 
 		sequences,
 		activeSequence,
+		animationLength,
+		hasAnimationSound: datingInteraction.hasAnimationSound,
+		soundClips,
+		sequenceFromCutscene,
+		previewSound,
+		stopPreviewSound: () => sequenceAudio.stop(),
 		playSequence: (sequence: AnimationSequence) =>
 			runControl({ type: "sequence", sequence }),
 		stopSequence: () => runControl({ type: "stopSequence" }),

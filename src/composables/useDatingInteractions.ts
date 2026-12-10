@@ -562,6 +562,10 @@ export function useDatingInteractions(
 		play();
 	}
 
+	function hasAnimationSound(name: string) {
+		return !enabled.value && !!soundFor(name);
+	}
+
 	function reveal(point: DatingPoint) {
 		const duration = reaction?.animation.duration ?? 0;
 
@@ -1539,6 +1543,8 @@ export function useDatingInteractions(
 		reset,
 		restart,
 		playAnimationSound,
+		hasAnimationSound,
+		soundClips: audio.soundClips,
 		stopSound: audio.stop,
 		pointerDown,
 		pointerMove,

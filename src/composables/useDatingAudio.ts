@@ -204,10 +204,22 @@ export function useDatingAudio(owner: string) {
 		void context?.close();
 		buffers.clear();
 	});
+	function soundClips() {
+		const clips: { event: string; buffer: AudioBuffer; channel: SoundChannel }[] = [];
+
+		for (const [event, clip] of Object.entries(scene?.events ?? {})) {
+			const buffer = buffers.get(clip.file);
+			if (buffer) clips.push({ event, buffer, channel: channelOf(event) });
+		}
+
+		return clips;
+	}
+
 	return {
 		load,
 		play,
 		stop,
 		playEvents,
+		soundClips,
 	};
 }

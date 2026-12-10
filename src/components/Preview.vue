@@ -47,7 +47,7 @@ import {
   Shrink,
   TriangleAlert,
 } from "@lucide/vue";
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onClickOutside, useEventListener, useTimeoutFn } from "@vueuse/core";
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue";
@@ -72,6 +72,7 @@ import SoundMixer from "./SoundMixer.vue";
 import type { HistoryItem } from "../types/history";
 import type {
   AnimationSequence,
+  SoundClip,
   ScreenshotInfo,
   ScreenshotOptions,
 } from "../types/spine";
@@ -341,6 +342,12 @@ const {
   hiddenLayers,
   sequences,
   activeSequence,
+  animationLength,
+  hasAnimationSound,
+  soundClips,
+  sequenceFromCutscene,
+  previewSound,
+  stopPreviewSound,
   playSequence,
   stopSequence,
   takeScreenshot,
@@ -359,6 +366,7 @@ const { logMessage } = useLogger();
 const animationsOpen = ref(false);
 const sequenceEditorOpen = ref(false);
 const editingSequence = ref<number | null>(null);
+const editorSounds = shallowRef<SoundClip[]>([]);
 const animationButton = ref<HTMLElement | null>(null);
 const animationPopover = ref<HTMLElement | null>(null);
 const altOpen = ref(false);
@@ -530,8 +538,14 @@ function toolName(id: number) {
 
 function openSequence(index: number | null) {
   editingSequence.value = index;
+  editorSounds.value = soundClips();
   animationsOpen.value = false;
   sequenceEditorOpen.value = true;
+}
+
+function closeSequenceEditor() {
+  stopPreviewSound();
+  sequenceEditorOpen.value = false;
 }
 
 function saveSequence(sequence: AnimationSequence) {
@@ -544,7 +558,7 @@ function saveSequence(sequence: AnimationSequence) {
     if (playing) playSequence(sequence);
   }
 
-  sequenceEditorOpen.value = false;
+  closeSequenceEditor();
 }
 
 function deleteSequence(index: number) {
@@ -880,8 +894,14 @@ const poseErrorMessage = computed(() => {
     <SequenceEditor
       v-if="sequenceEditorOpen"
       :animations="allAnimations"
+      :animation-length="animationLength"
+      :has-animation-sound="hasAnimationSound"
+      :sounds="editorSounds"
+      :cutscene-sequence="() => sequenceFromCutscene(t('preview.cutsceneSequenceName'))"
       :sequence="editingSequence === null ? null : sequences[editingSequence]"
-      @close="sequenceEditorOpen = false"
+      @close="closeSequenceEditor"
+      @preview-sound="previewSound"
+      @stop-sound="stopPreviewSound"
       @save="saveSequence"
     />
   </Teleport>
@@ -1596,6 +1616,7 @@ const poseErrorMessage = computed(() => {
           <Plus :size="16" /><span>{{ t("preview.createSequence") }}</span
           ><kbd>Shift+S</kbd>
         </button>
+
       </div>
       <div
         v-if="contextOpen && submenu && settings"
@@ -2167,6 +2188,7 @@ const poseErrorMessage = computed(() => {
               <span>{{ t("preview.createSequence") }}</span>
               <Plus :size="16" aria-hidden="true" />
             </button>
+
           </div>
         </div>
       </Teleport>

@@ -127,6 +127,14 @@ type Curve = {
 	keys: { time: number; value: number; coefficients: number[] }[];
 };
 
+export type CutsceneTrack = {
+	node: number
+	trackIndex: number
+	clips: Scene["tracks"][number]["clips"]
+	defaultMix: number
+	mixes: { fromName: string; toName: string; duration: number }[]
+}
+
 type CutscenePlayer = Pick<SpinePlayer, "skeleton" | "sceneRenderer" | "config" | "bg">
 
 type FrameAssets = {
@@ -479,6 +487,21 @@ export function useGameCutscene(
 			}
 		}
 		return result;
+	}
+
+	function characterTracks(): CutsceneTrack[] {
+		const value = scene
+		if (!value) return []
+
+		return value.tracks
+			.filter((track) => !value.nodes[track.node].asset)
+			.map((track) => ({
+				node: track.node,
+				trackIndex: track.trackIndex ?? 0,
+				clips: track.clips,
+				defaultMix: value.nodes[track.node].defaultMix ?? 0,
+				mixes: value.nodes[track.node].mixes ?? [],
+			}))
 	}
 
 	function start() {
@@ -1310,6 +1333,8 @@ void main() {
 		start,
 		stop,
 		pauseAudio: () => audio?.stop(),
+		soundClips: () => audio?.soundClips() ?? [],
+		characterTracks,
 		seek,
 		update,
 		draw,

@@ -148,8 +148,13 @@ export function useCutsceneAudio(
 		context = undefined;
 	}
 
+	function soundClips() {
+		return clips.map(({ file, start, buffer }) => ({ file, start, buffer }));
+	}
+
 	return {
 		load,
+		soundClips,
 		unlock,
 		endTime,
 		play,
