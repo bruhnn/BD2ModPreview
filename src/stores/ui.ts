@@ -3,6 +3,7 @@
 
 import { useIntervalFn, useLocalStorage, useTimestamp } from '@vueuse/core';
 import { defineStore } from 'pinia'
+import { compareVersions, validateStrict } from 'compare-versions'
 import { computed, ref, readonly, watch } from 'vue'
 
 import { useI18n } from 'vue-i18n';
@@ -89,10 +90,24 @@ export const useUIStore = defineStore('ui', () => {
   const backgroundsTarget = ref<string | null>(null)
 
   async function shouldShowWhatsNew() {
-    const dontShowWhatsNewForVersion = localStorage.getItem('DONT_SHOW_WHATS_NEW_FOR_VERSION')
-    const currentVersion = await platform.getVersion()
+    try {
+      const version = await platform.getVersion()
+      const key = 'DONT_SHOW_WHATS_NEW_FOR_VERSION'
+      const checkVersion = () => {
+        const previous = localStorage.getItem(key)
+        if (previous && validateStrict(previous)) {
+          if (compareVersions(version, previous) <= 0) return
+          isWhatsNewVisible.value = true
+        }
+        localStorage.setItem(key, version)
+      }
 
-    isWhatsNewVisible.value = !(dontShowWhatsNewForVersion && dontShowWhatsNewForVersion === currentVersion)
+      // The panel and detached window can start together and share release notes.
+      if (navigator.locks) await navigator.locks.request(key, checkVersion)
+      else checkVersion()
+    } catch (error) {
+      console.warn("Could not check the previous Preview version", error)
+    }
   }
 
   function openSettings() {
@@ -132,10 +147,8 @@ export const useUIStore = defineStore('ui', () => {
     isWhatsNewVisible.value = true
   }
 
-  async function closeWhatsNew() {
-    isWhatsNewVisible.value = false;
-
-    localStorage.setItem('DONT_SHOW_WHATS_NEW_FOR_VERSION', await platform.getVersion());
+  function closeWhatsNew() {
+    isWhatsNewVisible.value = false
   }
 
   const userThemesStyle = document.head.appendChild(document.createElement('style'))
