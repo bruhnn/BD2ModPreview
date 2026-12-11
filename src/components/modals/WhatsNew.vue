@@ -96,7 +96,9 @@ const versions: { version: string; highlights: Highlight[]; changelog: string[] 
             "whatsNew.sequencePlayback",
             "whatsNew.sequenceSounds",
             "whatsNew.sequenceCutsceneImport",
-            "whatsNew.managerThumbnails"
+            "whatsNew.illustBrowser",
+            "whatsNew.managerThumbnails",
+            "whatsNew.dockButton"
         ]
     },
     {
