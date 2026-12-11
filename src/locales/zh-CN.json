@@ -489,10 +489,13 @@
         "updated": "已更新",
         "updatedHint": "此服装的美术资源已在游戏中更新。",
         "searchPlaceholder": "搜索角色...",
+        "searchIllust": "搜索插画...",
         "noCharactersFound": "未找到角色。",
+        "noIllustFound": "未找到插画。",
         "loadingCharacters": "正在加载角色...",
         "tabs": {
             "minigames": "小游戏",
+            "illust": "插画",
             "standing": "立绘",
             "cutscene": "剧情",
             "dating": "约会"

@@ -489,10 +489,13 @@
         "updated": "更新",
         "updatedHint": "この衣装のアートがゲームで更新されました。",
         "searchPlaceholder": "キャラクターを検索...",
+        "searchIllust": "イラストを検索...",
         "noCharactersFound": "キャラクターが見つかりません。",
+        "noIllustFound": "イラストが見つかりません。",
         "loadingCharacters": "キャラクターを読み込み中...",
         "tabs": {
             "minigames": "ミニゲーム",
+            "illust": "イラスト",
             "standing": "スタンディング",
             "cutscene": "カットシーン",
             "dating": "デート"

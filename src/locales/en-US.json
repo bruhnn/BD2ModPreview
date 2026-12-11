@@ -449,10 +449,13 @@
         "updated": "Updated",
         "updatedHint": "The art of this costume was updated in the game.",
         "searchPlaceholder": "Search characters...",
+        "searchIllust": "Search illustrations...",
         "noCharactersFound": "No characters found.",
+        "noIllustFound": "No illustrations found.",
         "loadingCharacters": "Loading characters...",
         "tabs": {
             "minigames": "Minigames",
+            "illust": "Illust",
             "standing": "Standing",
             "cutscene": "Cutscene",
             "dating": "Dating"

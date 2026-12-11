@@ -489,10 +489,13 @@
         "updated": "업데이트",
         "updatedHint": "이 코스튬의 아트가 게임에서 업데이트되었습니다.",
         "searchPlaceholder": "캐릭터 검색...",
+        "searchIllust": "일러스트 검색...",
         "noCharactersFound": "캐릭터를 찾을 수 없습니다.",
+        "noIllustFound": "일러스트를 찾을 수 없습니다.",
         "loadingCharacters": "캐릭터 로딩 중...",
         "tabs": {
             "minigames": "미니게임",
+            "illust": "일러스트",
             "standing": "기본",
             "cutscene": "컷신",
             "dating": "데이트"
