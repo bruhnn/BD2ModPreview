@@ -236,16 +236,14 @@ async function renderCutscene(scene: Scene, request: ThumbnailRequest, previewBa
 	const base = `cutscene_char${id}`
 	const main = parts.get(base) ?? parts.get(base + "_a")
 
-	// without a mod for the main piece the game's skeleton is downloaded, which only exists for 4.2
-	if (!main && scene.version !== "4.2") throw new Error("This 4.1 add-on needs its base cutscene installed")
-
-	const skeleton = main ? new scene.spine.Skeleton(await readSkeleton(scene, main)) : undefined
+	const partOnly = target !== main
+	const skeleton = !partOnly && main ? new scene.spine.Skeleton(await readSkeleton(scene, main)) : undefined
 
 	let targetKey = target === main ? "" : undefined
 
 	async function readPart(page: string, scale: number, key: string) {
 		const part = parts.get(page.replace(/\.png$/i, "").toLowerCase())
-		if (!part) return
+		if (!part || (partOnly && part !== target)) return
 
 		if (part === target) {
 			targetKey = key
@@ -263,7 +261,8 @@ async function renderCutscene(scene: Scene, request: ThumbnailRequest, previewBa
 		id,
 		slot: request.slot,
 		assetsBase: previewBase,
-		backgrounds: request.backgrounds,
+		backgrounds: partOnly ? false : request.backgrounds,
+		partOnly,
 		renderer: scene.renderer,
 		runtime: scene.spine,
 		skeleton,

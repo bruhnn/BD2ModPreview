@@ -10,6 +10,7 @@ export type FrameOptions = {
 	id: string
 	assetsBase: string
 	slot?: number
+	partOnly?: boolean
 	runtime: any
 	renderer: any
 	skeleton?: any
@@ -92,7 +93,7 @@ export async function openCutsceneFrames(options: FrameOptions) {
 
 	try {
 		let skeleton = options.skeleton
-		if (!skeleton) {
+		if (!skeleton && !options.partOnly) {
 			const name = id === "061092" ? "cutscene_char061092_a" : `cutscene_char${id}`
 			const path = `cutscenes/${name}/${name}`
 
@@ -119,6 +120,7 @@ export async function openCutsceneFrames(options: FrameOptions) {
 			{
 				runtime,
 				part: options.part,
+				partOnly: options.partOnly,
 				assetsBase: options.assetsBase,
 			},
 		)

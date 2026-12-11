@@ -138,6 +138,7 @@ export type CutsceneTrack = {
 type CutscenePlayer = Pick<SpinePlayer, "skeleton" | "sceneRenderer" | "config" | "bg">
 
 type FrameAssets = {
+	partOnly?: boolean
 	runtime: any
 	assetsBase: string
 	part?: (atlasPage: string, scale: number, assetKey: string) => Promise<any>
@@ -303,7 +304,8 @@ export function useGameCutscene(
 		const timeline = await loadCutscene(id);
 		if (request !== generation || !timeline) return;
 
-		const data = new Map<string, any>([["", value.skeleton.data]]);
+		const data = new Map<string, any>();
+		if (!frameAssets?.partOnly) data.set("", value.skeleton.data);
 		const managers: any[] = [];
 		const assetsBase = frameAssets?.assetsBase ?? import.meta.env.BASE_URL
 
@@ -319,8 +321,8 @@ export function useGameCutscene(
 					const page = atlas.trimStart().split(/\r?\n/, 1)[0].trim()
 					const replacement = await frameAssets.part(page, asset.scale, key)
 
-					if (replacement) {
-						data.set(key, replacement)
+					if (replacement || frameAssets.partOnly) {
+						if (replacement) data.set(key, replacement)
 						manager.dispose()
 						continue
 					}
@@ -373,7 +375,7 @@ export function useGameCutscene(
 			for (const manager of managers) manager.dispose();
 			return;
 		}
-		incomplete.value = tracks.length !== timeline.tracks.length;
+		incomplete.value = !frameAssets?.partOnly && tracks.length !== timeline.tracks.length;
 		scene = { ...timeline, tracks };
 		visualEnd = PLAY_ENDING_FADES ? scene.duration : getVisualEnd(scene);
 		assetManagers = managers;
