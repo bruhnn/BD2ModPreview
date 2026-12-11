@@ -194,6 +194,10 @@ function dockIntoManager() {
 <template>
   <div ref="toolbar" id="toolbar" @keydown.esc="backgroundOpen = false">
     <div class="toolbar-row">
+      <button v-if="canDock" class="dock-button" @click="dockIntoManager">
+        <PanelRight :size="16" />
+        {{ t('preview.dockIntoManager') }}
+      </button>
       <button class="text-button icon-button" :aria-label="t('preview.restartAll')" :title="t('preview.restartAll')"
         :disabled="!animations.length" @click="previewerStore.restartCount++">
         <SkipBack :size="16" />
@@ -219,10 +223,6 @@ function dockIntoManager() {
         <component :is="soundIcon" :size="16" />
       </button>
       <div class="toolbar-actions">
-        <button v-if="canDock" class="text-button icon-button" :aria-label="t('preview.dockIntoManager')"
-          :title="t('preview.dockIntoManager')" @click="dockIntoManager">
-          <PanelRight :size="16" />
-        </button>
         <button class="text-button icon-button" :aria-label="t('whatsNew.title')" :title="t('whatsNew.title')"
           :aria-expanded="uiStore.isWhatsNewVisible" @click="backgroundOpen = false; uiStore.openWhatsNew()">
           <Sparkles :size="16" />
@@ -392,6 +392,10 @@ input:focus-visible {
 svg {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
+}
+
+.dock-button {
   flex-shrink: 0;
 }
 
@@ -716,6 +720,12 @@ input[type="color"] {
 
   .animation-select {
     flex: 1;
+  }
+}
+
+@container (max-width: 720px) {
+  .toolbar-row:has(.dock-button) {
+    flex-wrap: wrap;
   }
 }
 
