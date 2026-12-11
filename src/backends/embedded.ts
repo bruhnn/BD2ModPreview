@@ -79,6 +79,7 @@ export default {
     },
 
     getSupporterInfo: () => invoke<SupporterInfo>('get_supporter_status'),
+    checkSupporter: () => invoke<SupporterInfo>('check_supporter_status'),
     redeemSupporterCode: code => invoke<SupporterInfo>('redeem_supporter_code', { code }),
     onSupporterChanged: callback => listen<SupporterInfo>('supporter-changed', event => callback(event.payload)),
     dockIntoManager: paths => invoke('dock_preview_window', { paths }),

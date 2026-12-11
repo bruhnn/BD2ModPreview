@@ -99,7 +99,7 @@ onMounted(async () => {
     ),
   ]);
 
-  if (!isDocked) await uiStore.shouldShowWhatsNew();
+  await uiStore.shouldShowWhatsNew();
 
   if (previewerStore.previewers.length === 0) {
     previewerStore.openPreview(t("preview.newPreview"));
