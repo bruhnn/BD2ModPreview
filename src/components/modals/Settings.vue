@@ -7,7 +7,7 @@
   setup
   lang="ts"
 >
-import { ExternalLink, RotateCcw, Bug, Check, ChevronDown, ChevronRight, CircleQuestionMark, Heart, ScrollText, Sparkles, X } from "@lucide/vue"
+import { ExternalLink, RotateCcw, Bug, Check, ChevronDown, ChevronRight, CircleQuestionMark, Heart, Infinity as InfinityIcon, ScrollText, Sparkles, X } from "@lucide/vue"
 import { Dialog, DialogPanel, DialogTitle, Menu, MenuButton, MenuItems, MenuItem, TransitionRoot, TransitionChild } from '@headlessui/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -257,7 +257,10 @@ watch(() => props.show, async (show) => {
                   </span>
                 </div>
                 <p>{{ t('supporter.thankYou') }}</p>
-                <p v-if="accessEnd" class="supporter-until">{{ accessEnd }}</p>
+                <p v-if="accessEnd" class="supporter-until">
+                  <InfinityIcon v-if="uiStore.supporterAccessUntil === null" :size="14" aria-hidden="true" />
+                  <span>{{ accessEnd }}</span>
+                </p>
               </section>
               <details v-else class="supporter-section">
                 <summary>
@@ -593,6 +596,9 @@ select {
 }
 
 .supporter-section p.supporter-until {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--text-primary);
 }
 

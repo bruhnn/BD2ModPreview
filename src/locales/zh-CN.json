@@ -139,7 +139,7 @@
         "checking": "正在检查…",
         "notFound": "此设备暂未找到赞助者权限。",
         "until": "有效期至 {date}",
-        "lifetime": "永久有效",
+        "lifetime": "你的赞助者权限永不过期",
         "errors": {"invalidCode": "未找到激活码或订单号，请检查后重试。", 
             "invalidCodeFormat": "请输入有效的 AFDIAN 订单号或激活码。",
             "orderNotFound": "未找到订单，请检查 AFDIAN 订单号。",

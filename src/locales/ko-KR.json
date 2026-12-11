@@ -139,7 +139,7 @@
         "checking": "확인 중…",
         "notFound": "이 기기에서 아직 후원자 권한을 찾을 수 없습니다.",
         "until": "{date}까지 유효",
-        "lifetime": "평생 이용",
+        "lifetime": "후원자 권한은 만료되지 않습니다",
         "errors": {"invalidCode": "코드 또는 주문 번호를 찾을 수 없습니다. 확인 후 다시 시도하세요.", 
             "invalidCodeFormat": "올바른 AFDIAN 주문 번호 또는 활성화 코드를 입력하세요.",
             "orderNotFound": "주문을 찾을 수 없습니다. AFDIAN 주문 번호를 확인하세요.",
