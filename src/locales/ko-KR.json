@@ -262,7 +262,7 @@
         "electronSingleInstance": "Linux에서 앱이 실행 중일 때 모드를 열면 새로 실행하지 않고 열려 있는 창을 사용합니다."
     },
     "preview": {
-        "dockIntoManager": "Dock into BD2ModManager",
+        "dockIntoManager": "매니저에 도킹",
         "sound": {
             "title": "사운드",
             "mutePreview": "이 미리보기 음소거",

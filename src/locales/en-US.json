@@ -211,7 +211,7 @@
         "supporterMessage": "This feature is exclusive to supporters. If you'd like to support development and gain access, you can support me on"
     },
     "preview": {
-        "dockIntoManager": "Dock into BD2ModManager",
+        "dockIntoManager": "Dock in manager",
         "sound": {
             "title": "Sound",
             "mutePreview": "Mute this preview",

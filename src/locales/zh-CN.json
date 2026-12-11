@@ -262,7 +262,7 @@
         "electronSingleInstance": "在 Linux 上，应用运行时打开模组会使用已打开的窗口，而不是启动新的实例。"
     },
     "preview": {
-        "dockIntoManager": "Dock into BD2ModManager",
+        "dockIntoManager": "停靠到管理器",
         "sound": {
             "title": "声音",
             "mutePreview": "静音此预览",

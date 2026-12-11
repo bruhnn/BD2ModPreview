@@ -262,7 +262,7 @@
         "electronSingleInstance": "Linuxで、アプリの起動中にModを開くと、新しく起動せずに開いているウィンドウで表示されるようになりました。"
     },
     "preview": {
-        "dockIntoManager": "Dock into BD2ModManager",
+        "dockIntoManager": "マネージャーに戻す",
         "sound": {
             "title": "サウンド",
             "mutePreview": "このプレビューをミュート",
