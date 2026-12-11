@@ -46,8 +46,10 @@ export const useUIStore = defineStore('ui', () => {
   try { localStorage.removeItem('SUPPORTER_ACCESS') } catch { }
   const now = useTimestamp({ scheduler: callback => useIntervalFn(callback, 1000) })
   const isSupporter = computed(() => {
-    const { is_supporter, valid_until } = supporter.value
-    return is_supporter && valid_until !== null && Date.parse(valid_until) > now.value
+    const { is_supporter, access_until, valid_until } = supporter.value
+    if (!is_supporter) return false
+    if (valid_until !== undefined && !(valid_until && Date.parse(valid_until) > now.value)) return false
+    return access_until == null || new Date(access_until).getTime() > now.value
   })
 
   const supporterAccessUntil = computed(() => supporter.value.access_until)

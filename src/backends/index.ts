@@ -47,8 +47,8 @@ export type ManagerEvent =
 
 export interface SupporterInfo {
   is_supporter: boolean
-  valid_until: string | null
-  access_until?: number | null
+  valid_until?: string | null
+  access_until?: string | number | null
 }
 
 export type SupporterError =
