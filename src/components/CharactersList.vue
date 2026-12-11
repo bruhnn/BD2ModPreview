@@ -23,6 +23,7 @@ import NoInternetState from './NoInternetState.vue'
 import { useNetworkStatus } from '../composables/useNetworkStatus'
 import { Character } from '../types/character'
 import datingAssets from '../data/dating-assets.json'
+import illustAssets from '../data/illust.json'
 import { minigameCatalog, type MinigameEntry } from '../data/minigames/catalog'
 
 import { useI18n } from 'vue-i18n'
@@ -53,18 +54,34 @@ const datingScenesStore = useDatingScenesStore()
 const draggedCharacter = ref<Character | null>(null)
 type MinigameCard = MinigameEntry & { character: Character; title: string; thumbnailPath: string }
 const draggedMinigame = ref<MinigameCard | null>(null)
+const illustEntries = Object.entries(illustAssets).flatMap(([directory, names]) =>
+	names.map(name => ({ name, path: `illust/${directory}/${name}/${name}` })),
+)
+type IllustEntry = typeof illustEntries[number]
+const draggedIllust = ref<IllustEntry | null>(null)
 const dragCard = ref({ width: 0, height: 0, x: 0, y: 0, imageWidth: '', imageHeight: '', imageTransform: '', shadow: '' })
 
 const { isDragging, hasDragged, dragPosition, dropTarget, startDrag, moveDrag, finishDrag, cancelDrag } = usePreviewDrag(target => {
-	if (draggedMinigame.value) minigameClicked(draggedMinigame.value, target)
+	if (isIllustTab.value && draggedIllust.value) illustClicked(draggedIllust.value, target)
+	else if (draggedMinigame.value) minigameClicked(draggedMinigame.value, target)
 	else if (draggedCharacter.value) characterClicked(draggedCharacter.value, target)
 }, true)
 
 watch(() => props.visible, visible => { if (!visible) cancelDrag() })
 
-const typeSelected = ref<keyof typeof characterTypeMap | "minigames">("standing")
+const tabs = ['standing', 'cutscene', 'dating', 'minigames', 'illust'] as const
+const typeSelected = ref<typeof tabs[number]>('standing')
+const isIllustTab = computed(() => typeSelected.value === 'illust')
 const searchValue = ref('')
 const sortValue = ref('newest')
+const illustSort = ref('a-z')
+const currentSort = computed({
+	get: () => isIllustTab.value ? illustSort.value : sortValue.value,
+	set: value => {
+		if (isIllustTab.value) illustSort.value = value
+		else sortValue.value = value
+	},
+})
 
 // 'oldest', 'newest', 'a-z', 'z-a'
 
@@ -75,7 +92,7 @@ const characterTypeMap = {
 } as const
 
 const filteredCharacters = computed(() => {
-	if (typeSelected.value === "minigames") return []
+	if (typeSelected.value === 'minigames' || typeSelected.value === 'illust') return []
 	const config = characterTypeMap[typeSelected.value]
 
 	if (!config) {
@@ -190,6 +207,14 @@ const filteredMinigames = computed(() => {
 		return sortValue.value === 'oldest' ? aDate.localeCompare(bDate) : bDate.localeCompare(aDate)
 	})
 	return items
+})
+
+const illustNameOrder = new Intl.Collator(undefined, { numeric: true })
+const filteredIllusts = computed(() => {
+	const search = searchValue.value.trim().toLowerCase()
+	const direction = illustSort.value === 'z-a' ? -1 : 1
+	return illustEntries.filter(({ name }) => name.toLowerCase().includes(search))
+		.sort((a, b) => direction * illustNameOrder.compare(a.name, b.name))
 })
 
 const JSDELIVR_BASE_URL = "https://cdn.jsdelivr.net/gh/bruhnn/Brown-Dust-2-Asset@master/spine-4.2"
@@ -315,7 +340,7 @@ function getCharacterUrl(character: Character, type: keyof typeof ENDPOINTS): { 
 }
 
 function characterClicked(char: Character, target?: PreviewDropTarget) {
-	if (typeSelected.value === "minigames") return
+	if (typeSelected.value === 'minigames' || typeSelected.value === 'illust') return
 	const urls = getCharacterUrl(char, typeSelected.value)
 
 	if (!urls) {
@@ -336,7 +361,7 @@ function characterClicked(char: Character, target?: PreviewDropTarget) {
 }
 
 function getThumbnailPath(character: Character) {
-	if (typeSelected.value === "minigames") return ""
+	if (typeSelected.value === 'minigames' || typeSelected.value === 'illust') return ""
 
 	const imageKey = characterTypeMap[typeSelected.value]
 	const file = imageKey ? character.assets[imageKey.image] : ""
@@ -353,17 +378,31 @@ function getThumbnailPath(character: Character) {
 	return `illust_inven_char/${file}`
 }
 
-function minigameClicked(game: MinigameCard, target?: PreviewDropTarget) {
+function openOnlinePreview(title: string, skeleton: string, atlas: string, target?: PreviewDropTarget, initialAnimation?: string) {
 	const source = {
 		type: 'url' as const,
-		initialAnimation: game.animation,
-		skeletonUrl: `${JSDELIVR_BASE_URL}/${game.skeleton}`,
-		atlasUrl: `${JSDELIVR_BASE_URL}/${game.atlas}`,
-		skeletonUrlFallback: `${GITHUB_BASE_URL}/${game.skeleton}`,
-		atlasUrlFallback: `${GITHUB_BASE_URL}/${game.atlas}`,
+		initialAnimation,
+		skeletonUrl: `${JSDELIVR_BASE_URL}/${skeleton}`,
+		atlasUrl: `${JSDELIVR_BASE_URL}/${atlas}`,
+		skeletonUrlFallback: `${GITHUB_BASE_URL}/${skeleton}`,
+		atlasUrlFallback: `${GITHUB_BASE_URL}/${atlas}`,
 	}
-	if (target) previewerStore.openDroppedPreview(`${game.title} - ${game.name}`, source, target)
-	else previewerStore.openPreview(`${game.title} - ${game.name}`, source)
+	if (target) previewerStore.openDroppedPreview(title, source, target)
+	else previewerStore.openPreview(title, source)
+}
+
+function minigameClicked(game: MinigameCard, target?: PreviewDropTarget) {
+	openOnlinePreview(`${game.title} - ${game.name}`, game.skeleton, game.atlas, target, game.animation)
+}
+
+function illustClicked({ name, path }: IllustEntry, target?: PreviewDropTarget) {
+	openOnlinePreview(name, `${path}.skel`, `${path}.atlas`, target)
+}
+
+function startIllustDrag(event: PointerEvent, illust: IllustEntry) {
+	if (event.button !== 0) return
+	draggedIllust.value = illust
+	startDrag(event)
 }
 
 function startMinigameDrag(event: PointerEvent, game: MinigameCard) {
@@ -385,7 +424,10 @@ function startMinigameDrag(event: PointerEvent, game: MinigameCard) {
 	startDrag(event)
 }
 
-watch(typeSelected, cancelDrag)
+watch(typeSelected, (type, previous) => {
+	cancelDrag()
+	if (type === 'illust' || previous === 'illust') listScroll.value?.scrollTo(0, 0)
+})
 
 watch(() => props.visible && typeSelected.value === 'dating', open => {
 	if (open) datingScenesStore.load().catch(error => logMessage('Could not load dating interactions', 'warning', { Error: errorText(error) }))
@@ -456,11 +498,16 @@ onMounted(async () => {
 					<p class="character-costume">{{ draggedMinigame.name }}</p>
 				</div>
 			</div>
+			<div v-if="isIllustTab && isDragging && hasDragged && draggedIllust"
+				class="character-drag-indicator character-ghost illust-entry"
+				:style="{ left: dragPosition.x + 12 + 'px', top: dragPosition.y + 12 + 'px' }" aria-hidden="true">
+				{{ draggedIllust.name }}
+			</div>
 		</Teleport>
 		<div class="characters-tabs">
 			<RadioGroup v-model="typeSelected">
 				<div class="tabs-row">
-					<RadioGroupOption v-for="tab in ['standing', 'cutscene', 'dating', 'minigames']" :key="tab" :value="tab"
+					<RadioGroupOption v-for="tab in tabs" :key="tab" :value="tab"
 						v-slot="{ checked }" class="tab-option">
 						<button class="tab-button" :class="{
 							selected: checked,
@@ -481,12 +528,12 @@ onMounted(async () => {
 							<Search :size="24" />
 						</div>
 						<input :disabled="!isConnected" type="search" v-model="searchValue"
-							:placeholder="t('characterList.searchPlaceholder')" class="search-input" />
+							:placeholder="t(isIllustTab ? 'characterList.searchIllust' : 'characterList.searchPlaceholder')" class="search-input" />
 					</div>
 					<div class="sort-field">
-						<select v-model="sortValue" :disabled="!isConnected" class="sort-select">
-							<option value="newest">{{ t('characterList.sort.newest') }}</option>
-							<option value="oldest">{{ t('characterList.sort.oldest') }}</option>
+						<select v-model="currentSort" :disabled="!isConnected" class="sort-select">
+							<option v-if="!isIllustTab" value="newest">{{ t('characterList.sort.newest') }}</option>
+							<option v-if="!isIllustTab" value="oldest">{{ t('characterList.sort.oldest') }}</option>
 							<option value="a-z">{{ t('characterList.sort.a_z') }}</option>
 							<option value="z-a">{{ t('characterList.sort.z_a') }}</option>
 						</select>
@@ -495,7 +542,7 @@ onMounted(async () => {
 						</div>
 					</div>
 				</div>
-				<div class="search-hint">
+				<div v-if="!isIllustTab" class="search-hint">
 					<p class="search-hint-text">
 						<Info class="hint-icon" />
 						{{ t('characterList.information') }}
@@ -505,6 +552,19 @@ onMounted(async () => {
 
 			<div ref="listScroll" class="character-scroll scrollbar" @scroll="containerProps.onScroll">
 				<NoInternetState v-if="!isConnected" :is-checking="isChecking" @check-connection="checkConnection" />
+
+				<template v-else-if="isIllustTab">
+					<div v-if="!filteredIllusts.length" class="characters-empty">{{ t('characterList.noIllustFound') }}</div>
+					<div v-else class="illust-list">
+						<button v-for="illust in filteredIllusts" :key="illust.name" type="button"
+							class="character-card illust-entry" :title="illust.name"
+							:class="{ dragging: isDragging && hasDragged && draggedIllust?.name === illust.name }"
+							@click="(!hasDragged || $event.detail === 0) && illustClicked(illust)"
+							@pointerdown="startIllustDrag($event, illust)" @keydown.esc="cancelDrag">
+							{{ illust.name }}
+						</button>
+					</div>
+				</template>
 
 				<template v-else-if="typeSelected === 'minigames'">
 					<div v-if="!filteredMinigames.length" class="characters-empty">{{ t('characterList.noCharactersFound') }}</div>
@@ -655,23 +715,11 @@ onMounted(async () => {
 
 .tabs-row {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr));
 	background: color-mix(in srgb, var(--surface-panel) 60%, transparent);
 	padding: 16px 8px;
 	gap: 4px;
 	flex-shrink: 0;
-}
-
-@container (max-width: 387px) {
-	.tabs-row {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-
-@container (max-width: 199px) {
-	.tabs-row {
-		grid-template-columns: minmax(0, 1fr);
-	}
 }
 
 .tab-button {
@@ -838,6 +886,19 @@ onMounted(async () => {
 .characters-empty {
 	text-align: center;
 	color: var(--text-secondary);
+}
+
+.illust-list {
+	display: grid;
+	gap: 6px;
+}
+
+.illust-entry {
+	padding: 10px 12px;
+	text-align: left;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	touch-action: pan-y;
 }
 
 .character-grid {

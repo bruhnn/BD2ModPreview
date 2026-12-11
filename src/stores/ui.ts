@@ -50,6 +50,8 @@ export const useUIStore = defineStore('ui', () => {
     return is_supporter && valid_until !== null && Date.parse(valid_until) > now.value
   })
 
+  const supporterAccessUntil = computed(() => supporter.value.access_until)
+
   let listeningToSupporter = false
 
   async function checkSupporter() {
@@ -63,6 +65,11 @@ export const useUIStore = defineStore('ui', () => {
 
   async function redeemSupporterCode(code: string) {
     supporter.value = await platform.redeemSupporterCode(code)
+  }
+
+  async function recheckSupporter() {
+    if (platform.checkSupporter) supporter.value = await platform.checkSupporter()
+    else await checkSupporter()
   }
 
   async function loadMachineId() {
@@ -153,7 +160,9 @@ export const useUIStore = defineStore('ui', () => {
     machineId,
     loadMachineId,
     isSupporter,
+    supporterAccessUntil,
     checkSupporter,
+    recheckSupporter,
     redeemSupporterCode,
     
     theme,

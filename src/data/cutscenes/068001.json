@@ -16821,5 +16821,20 @@
 			"start": 4.033333333333333,
 			"file": "017603d4fa23bad1d74118dcff9ea838aad5e9dfd60fb300b49c0f61bfba31be"
 		}
-	]
+	],
+	"thumbnails": {
+		"version": 1,
+		"frames": [
+			{
+				"frame": 376,
+				"camera": {
+					"x": 266.5314401622718,
+					"y": 346.66938851848346,
+					"side": 1264.0003881641976,
+					"angle": 0,
+					"flip": false
+				}
+			}
+		]
+	}
 }

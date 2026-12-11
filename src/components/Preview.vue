@@ -45,8 +45,9 @@ import {
   X,
   Expand,
   Shrink,
+  TriangleAlert,
 } from "@lucide/vue";
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onClickOutside, useEventListener, useTimeoutFn } from "@vueuse/core";
 import { autoUpdate, flip, offset, shift, useFloating } from "@floating-ui/vue";
@@ -71,6 +72,7 @@ import SoundMixer from "./SoundMixer.vue";
 import type { HistoryItem } from "../types/history";
 import type {
   AnimationSequence,
+  SoundClip,
   ScreenshotInfo,
   ScreenshotOptions,
 } from "../types/spine";
@@ -123,6 +125,34 @@ const { floatingStyles: datingTooltipStyles } = useFloating(
     whileElementsMounted: autoUpdate,
   },
 );
+
+const fixButton = ref<HTMLElement | null>(null);
+const fixTooltip = ref<HTMLElement | null>(null);
+const fixTooltipOpen = ref(false);
+
+const { start: closeFixTooltip, stop: keepFixTooltip } = useTimeoutFn(
+  () => {
+    fixTooltipOpen.value = false;
+  },
+  150,
+  { immediate: false },
+);
+
+const { floatingStyles: fixTooltipStyles } = useFloating(
+  fixButton,
+  fixTooltip,
+  {
+    placement: "bottom-start",
+    strategy: "fixed",
+    middleware: [offset(6), flip(), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  },
+);
+
+function openFixTooltip() {
+  keepFixTooltip();
+  fixTooltipOpen.value = true;
+}
 
 const gameBackground = computed(
   () => previewerStore.getPreview(props.previewId)?.gameBackground ?? null,
@@ -283,6 +313,7 @@ const {
   showDatingAreas,
   error,
   errorInfo,
+  skeletonFix,
   isLoading,
   loadSteps,
   retry,
@@ -311,6 +342,12 @@ const {
   hiddenLayers,
   sequences,
   activeSequence,
+  animationLength,
+  hasAnimationSound,
+  soundClips,
+  sequenceFromCutscene,
+  previewSound,
+  stopPreviewSound,
   playSequence,
   stopSequence,
   takeScreenshot,
@@ -329,6 +366,7 @@ const { logMessage } = useLogger();
 const animationsOpen = ref(false);
 const sequenceEditorOpen = ref(false);
 const editingSequence = ref<number | null>(null);
+const editorSounds = shallowRef<SoundClip[]>([]);
 const animationButton = ref<HTMLElement | null>(null);
 const animationPopover = ref<HTMLElement | null>(null);
 const altOpen = ref(false);
@@ -500,8 +538,14 @@ function toolName(id: number) {
 
 function openSequence(index: number | null) {
   editingSequence.value = index;
+  editorSounds.value = soundClips();
   animationsOpen.value = false;
   sequenceEditorOpen.value = true;
+}
+
+function closeSequenceEditor() {
+  stopPreviewSound();
+  sequenceEditorOpen.value = false;
 }
 
 function saveSequence(sequence: AnimationSequence) {
@@ -514,7 +558,7 @@ function saveSequence(sequence: AnimationSequence) {
     if (playing) playSequence(sequence);
   }
 
-  sequenceEditorOpen.value = false;
+  closeSequenceEditor();
 }
 
 function deleteSequence(index: number) {
@@ -850,8 +894,14 @@ const poseErrorMessage = computed(() => {
     <SequenceEditor
       v-if="sequenceEditorOpen"
       :animations="allAnimations"
+      :animation-length="animationLength"
+      :has-animation-sound="hasAnimationSound"
+      :sounds="editorSounds"
+      :cutscene-sequence="() => sequenceFromCutscene(t('preview.cutsceneSequenceName'))"
       :sequence="editingSequence === null ? null : sequences[editingSequence]"
-      @close="sequenceEditorOpen = false"
+      @close="closeSequenceEditor"
+      @preview-sound="previewSound"
+      @stop-sound="stopPreviewSound"
       @save="saveSequence"
     />
   </Teleport>
@@ -929,6 +979,67 @@ const poseErrorMessage = computed(() => {
         :title="modManager.errors[managerMod.name]"
         >{{ modManager.errors[managerMod.name] }}</span
       >
+      <button
+        v-if="skeletonFix"
+        ref="fixButton"
+        type="button"
+        class="preview-titlebar-action skeleton-fix-button"
+        :aria-label="t('preview.skeletonFix.title', { file: skeletonFix.file })"
+        :aria-expanded="fixTooltipOpen"
+        @mouseenter="openFixTooltip()"
+        @mouseleave="closeFixTooltip()"
+        @focus="openFixTooltip()"
+        @blur="closeFixTooltip()"
+        @keydown.esc="fixTooltipOpen = false"
+      >
+        <TriangleAlert :size="16" aria-hidden="true" />
+      </button>
+      <Teleport :to="teleportTarget">
+        <div
+          v-if="skeletonFix && fixTooltipOpen"
+          ref="fixTooltip"
+          :style="fixTooltipStyles"
+          class="skeleton-fix-tooltip"
+          role="tooltip"
+          @mouseenter="keepFixTooltip()"
+          @mouseleave="closeFixTooltip()"
+        >
+          <p class="skeleton-fix-title">
+            {{ t("preview.skeletonFix.title", { file: skeletonFix.file }) }}
+          </p>
+          <ul>
+            <li v-if="skeletonFix.syntaxError">
+              {{
+                skeletonFix.syntaxLine
+                  ? t("preview.skeletonFix.syntaxAt", {
+                      line: skeletonFix.syntaxLine,
+                      column: skeletonFix.syntaxColumn,
+                    })
+                  : t("preview.skeletonFix.syntax")
+              }}
+            </li>
+            <li v-if="skeletonFix.cutOff">
+              {{ t("preview.skeletonFix.cutOff") }}
+              <template v-if="skeletonFix.incomplete">
+                {{
+                  t(`preview.skeletonFix.incomplete.${skeletonFix.incomplete.kind}`, {
+                    name: skeletonFix.incomplete.name,
+                  })
+                }}
+              </template>
+            </li>
+            <li v-if="skeletonFix.removed.length">
+              {{
+                t(
+                  "preview.skeletonFix.removed",
+                  { count: skeletonFix.removed.length },
+                  skeletonFix.removed.length,
+                )
+              }}
+            </li>
+          </ul>
+        </div>
+      </Teleport>
       <span :title="title" class="preview-name">{{ title }}</span>
       <div
         class="preview-sync-groups"
@@ -1505,6 +1616,7 @@ const poseErrorMessage = computed(() => {
           <Plus :size="16" /><span>{{ t("preview.createSequence") }}</span
           ><kbd>Shift+S</kbd>
         </button>
+
       </div>
       <div
         v-if="contextOpen && submenu && settings"
@@ -2076,6 +2188,7 @@ const poseErrorMessage = computed(() => {
               <span>{{ t("preview.createSequence") }}</span>
               <Plus :size="16" aria-hidden="true" />
             </button>
+
           </div>
         </div>
       </Teleport>
@@ -3237,6 +3350,38 @@ const poseErrorMessage = computed(() => {
 .preview-playback .dating-interactions-button[aria-disabled="true"] {
   color: var(--text-secondary);
   cursor: default;
+}
+
+.skeleton-fix-button,
+.skeleton-fix-button:hover {
+  color: var(--warning);
+}
+
+.skeleton-fix-tooltip {
+  z-index: 10000;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--surface-popover);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.skeleton-fix-tooltip p,
+.skeleton-fix-tooltip ul {
+  margin: 0;
+}
+
+.skeleton-fix-tooltip ul {
+  padding-left: 16px;
+  margin-top: 4px;
+}
+
+.skeleton-fix-title {
+  color: var(--text-primary);
 }
 
 .dating-support-tooltip {
