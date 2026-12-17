@@ -90,6 +90,14 @@ const freeDatingsHighlight: Highlight = {
 
 const versions: { version: string; highlights: Highlight[]; changelog: string[] }[] = [
     {
+        version: "1.3.2",
+        highlights: [],
+        changelog: [
+            "whatsNew.paletteValzeCostumes",
+            "whatsNew.eleaneerDating"
+        ]
+    },
+    {
         version: "1.3.0",
         highlights: [],
         changelog: [

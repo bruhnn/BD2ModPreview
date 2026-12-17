@@ -111,6 +111,8 @@
         "illustBrowser": "Browse and search illustrations in the Illust tab, then drag one into a preview.",
         "managerThumbnails": "Preview now generates mod thumbnails for BD2ModManager.",
         "dockButton": "Use the labeled dock button in the floating preview toolbar to return the preview to BD2ModManager.",
+        "paletteValzeCostumes": "Added Palette - Miracle Present, Valze - Dominant Santa and Valze - Ace Hunter, with their cutscenes.",
+        "eleaneerDating": "Added the dating interactions of Eleaneer - Shadow Bunny.",
         "managerPanelTitle": "Preview Inside BD2ModManager",
         "managerPanelDescription": "Previews now open in a panel inside BD2ModManager. You can move them to a separate window and back at any time.",
         "managerPanelStandaloneDescription": "This is the last update of BD2ModPreview as a separate app. Previews now open inside BD2ModManager. Update BD2ModManager to the latest version to keep getting new Preview features.",
