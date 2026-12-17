@@ -162,6 +162,8 @@
         "illustBrowser": "在插画标签页中浏览或搜索插画，将插画拖入预览窗口即可查看。",
         "managerThumbnails": "预览现在会为 BD2ModManager 生成模组缩略图。",
         "dockButton": "点击浮动预览窗口工具栏中带文字的停靠按钮，即可将预览移回 BD2ModManager。",
+        "paletteValzeCostumes": "新增帕莱特 - 奇迹馈赠、斐杰 - 禁忌圣诞和斐杰 - 王牌猎人，包括其过场动画。",
+        "eleaneerDating": "新增艾尼尔 - 夜色流影兔女郎的约会互动。",
         "managerPanelTitle": "在 BD2ModManager 中预览",
         "managerPanelDescription": "预览现在会在 BD2ModManager 内的面板中打开。你可以随时将其移到单独的窗口，也可以再移回来。",
         "managerPanelStandaloneDescription": "这是 BD2ModPreview 作为独立应用的最后一次更新。预览现在会在 BD2ModManager 中打开。请将 BD2ModManager 更新到最新版本，以继续获得预览的新功能。",
