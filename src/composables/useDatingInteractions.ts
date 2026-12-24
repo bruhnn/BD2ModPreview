@@ -1176,7 +1176,8 @@ export function useDatingInteractions(
 		const currentPlayer = player;
 		const request = generation;
 		const filename = player.config.skelUrl ?? player.config.jsonUrl;
-		const raw = player.config.rawDataURIs;
+		const raw = filename.startsWith("https://") ? undefined : player.config.rawDataURIs;
+		let cachedFiles: Record<string, string> | undefined;
 		let skeletonUrl: string;
 		let atlasUrl: string;
 		if (raw) {
@@ -1199,7 +1200,7 @@ export function useDatingInteractions(
 			skeletonUrl = url.href;
 			url.pathname = url.pathname.replace(/\.skel$/, ".atlas");
 			atlasUrl = url.href;
-			await refreshAssets(skeletonUrl, atlasUrl);
+			cachedFiles = await refreshAssets(skeletonUrl, atlasUrl);
 			if (request !== generation || player !== currentPlayer) return null;
 		}
 		while (true) {
@@ -1207,7 +1208,7 @@ export function useDatingInteractions(
 				player.sceneRenderer.context,
 			);
 			try {
-				for (const [name, data] of Object.entries(raw ?? {}))
+				for (const [name, data] of Object.entries(raw ?? cachedFiles ?? {}))
 					manager.setRawDataURI(name, data);
 				if (skeletonUrl.endsWith(".json"))
 					manager.loadJson(skeletonUrl);
@@ -1267,6 +1268,7 @@ export function useDatingInteractions(
 					throw error;
 				const github =
 					"https://raw.githubusercontent.com/bruhnn/Brown-Dust-2-Asset/refs/heads/master/";
+				cachedFiles = undefined;
 				skeletonUrl = github + skeletonUrl.slice(cdn.length);
 				atlasUrl = github + atlasUrl.slice(cdn.length);
 				logMessage("Trying GitHub for the pose files", "info", { Dating: datingName, Skeleton: skeletonUrl });
@@ -1403,7 +1405,7 @@ export function useDatingInteractions(
 		} catch (error) {
 			if (request !== generation) return;
 			switching = false;
-			const origin = player?.config.rawDataURIs ? "folder" : "online";
+			const origin = skeletonFilename.startsWith("https://") ? "online" : "folder";
 			if (!poseResults.length)
 				poseResults.push(...describeLoadError(error, origin));
 			poseError.value = {

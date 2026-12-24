@@ -3,29 +3,14 @@
 
 import type { LoadStep } from "../types/spine"
 import { fileName } from "../composables/previewErrors"
-
-const RESPONSE_TIMEOUT = 8000
-
-const checked = new Set<string>()
-
-async function refresh(url: string) {
-	const controller = new AbortController()
-	const timeout = setTimeout(() => controller.abort(), RESPONSE_TIMEOUT)
-
-	const response = await fetch(url, {
-		cache: "no-cache",
-		signal: controller.signal,
-	}).finally(() => clearTimeout(timeout))
-
-	return response.arrayBuffer()
-}
+import { characterFile, dataUri, textureUrls } from "./characterCache"
 
 export async function refreshAssets(
 	skeletonUrl: string,
 	atlasUrl: string,
 	onProgress: (steps: LoadStep[]) => void = () => {},
 ) {
-	if (checked.has(skeletonUrl)) return
+	const raw: Record<string, string> = {}
 
 	const skeleton: LoadStep = { key: skeletonUrl, name: fileName(skeletonUrl), state: "loading" }
 	const atlas: LoadStep = { key: atlasUrl, name: fileName(atlasUrl), state: "loading" }
@@ -34,7 +19,8 @@ export async function refreshAssets(
 	const report = () => onProgress([{ ...skeleton }, { ...atlas }, { ...textures }])
 
 	async function load(url: string, step: LoadStep) {
-		const data = await refresh(url)
+		const data = await characterFile(url)
+		raw[url] = await dataUri(data)
 
 		step.state = "done"
 		report()
@@ -44,7 +30,7 @@ export async function refreshAssets(
 
 	async function loadTextures() {
 		const data = await load(atlasUrl, atlas)
-		const pages = new TextDecoder().decode(data).match(/^\S+\.png\s*$/gm) ?? []
+		const pages = textureUrls(atlasUrl, await data.text())
 
 		textures.state = "loading"
 		textures.total = pages.length
@@ -52,7 +38,7 @@ export async function refreshAssets(
 
 		await Promise.all(
 			pages.map(async (page) => {
-				await refresh(new URL(page.trim(), atlasUrl).href)
+				raw[page] = await dataUri(await characterFile(page))
 
 				textures.loaded++
 				report()
@@ -65,6 +51,6 @@ export async function refreshAssets(
 	try {
 		await Promise.all([load(skeletonUrl, skeleton), loadTextures()])
 
-		checked.add(skeletonUrl)
+		return raw
 	} catch {}
 }

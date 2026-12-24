@@ -511,7 +511,22 @@
             "z_a": "Z-A"
         },
         "loadingCharacter": "キャラクターを読み込み中...",
-        "information": "キャラクターアセットはGitHubリポジトリから読み込まれます"
+        "offline": {
+            "title": "オフラインプレビュー",
+            "scope": "立ち絵、カットシーン、デートとサムネイルで約 3 GB です。音声と背景を除き、不足分だけをダウンロードします。",
+            "download": "不足分をダウンロード",
+            "check": "確認",
+            "clear": "キャッシュを削除",
+            "confirm": "削除を確定",
+            "stop": "停止",
+            "checking": "確認中 {done}/{total}",
+            "downloading": "ダウンロード中 {done}/{total}",
+            "missing": "{count} 件不足",
+            "ready": "オフラインで利用可能",
+            "stopped": "停止しました {done}/{total}",
+            "cleared": "キャッシュを削除しました",
+            "storageError": "保存権限と空き容量を確認してください。"
+        }
     },
     "error": {
         "title": "問題が発生しました",

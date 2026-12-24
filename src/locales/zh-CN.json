@@ -511,7 +511,22 @@
             "z_a": "Z-A"
         },
         "loadingCharacter": "正在加载角色...",
-        "information": "角色资源从 GitHub 仓库加载"
+        "offline": {
+            "title": "离线预览",
+            "scope": "立绘、技能动画、约会场景及缩略图共约 3 GB。仅下载缺失文件，不含音频和背景。",
+            "download": "下载缺失资源",
+            "check": "检查缺失",
+            "clear": "清空缓存",
+            "confirm": "确认清空",
+            "stop": "停止",
+            "checking": "正在检查 {done}/{total}",
+            "downloading": "正在下载 {done}/{total}",
+            "missing": "缺少 {count} 项",
+            "ready": "可离线预览",
+            "stopped": "已停止 {done}/{total}",
+            "cleared": "缓存已清空",
+            "storageError": "请检查存储权限和可用空间。"
+        }
     },
     "error": {
         "title": "出现错误",

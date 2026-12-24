@@ -471,7 +471,22 @@
             "z_a": "Z-A"
         },
         "loadingCharacter": "Loading character...",
-        "information": "Character assets are loaded from GitHub repository"
+        "offline": {
+            "title": "Offline previews",
+            "scope": "Standing, cutscene and dating previews with thumbnails take about 3 GB. Audio and backgrounds are separate. Only missing files are downloaded.",
+            "download": "Download missing",
+            "check": "Check",
+            "clear": "Clear cache",
+            "confirm": "Confirm deletion",
+            "stop": "Stop",
+            "checking": "Checking {done}/{total}",
+            "downloading": "Downloading {done}/{total}",
+            "missing": "{count} missing",
+            "ready": "Ready offline",
+            "stopped": "Stopped at {done}/{total}",
+            "cleared": "Cache cleared",
+            "storageError": "Check storage permissions and free space."
+        }
     },
     "error": {
         "title": "Something went wrong",
