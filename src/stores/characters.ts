@@ -34,7 +34,8 @@ export const useCharactersStore = defineStore("characters", () => {
 	const { logMessage } = useLogger();
 	const { locale } = useI18n()
 
-	const currentVersionLoaded: string | null = null;
+	let currentVersionLoaded = "0.0.0";
+	const cacheKey = "BD2_PREVIEW_CHARACTERS";
 
 	const characters = shallowRef<Character[]>([]);
 	const datingMap = shallowRef<DatingMap>({});
@@ -89,24 +90,27 @@ export const useCharactersStore = defineStore("characters", () => {
 				throw new Error(`HTTP error! status: ${response.status}`);
 			}
 
-			const data = (await response.json()) as CharactersJson;
+			const bundled = (await response.json()) as CharactersJson;
+			applyCharacters(bundled);
 
-			const existingIds = new Set(characters.value.map((c) => c.id));
-
-			const newCharacters = data.characters
-				.map((c) => (Array.isArray(c.id) ? { ...c, id: c.id[0], ids: c.id } : { ...c, id: c.id }))
-				.filter((c) => !existingIds.has(c.id));
-
-			characters.value = [...characters.value, ...newCharacters];
-			datingMap.value = { ...datingMap.value, ...data.dating };
-
-			console.log("Local characters loaded:", data.characters.length);
+			const saved = localStorage.getItem(cacheKey);
+			if (saved) applyCharacters(JSON.parse(saved));
 		} catch (error) {
 			console.error(
 				"Failed to load characters from public folder:",
 				error,
 			);
 		}
+	}
+
+	function applyCharacters(data: CharactersJson) {
+		if (compareVersions(data.version, currentVersionLoaded) <= 0) return false;
+		characters.value = data.characters.map((c) =>
+			Array.isArray(c.id) ? { ...c, id: c.id[0], ids: c.id } : { ...c, id: c.id },
+		);
+		datingMap.value = data.dating;
+		currentVersionLoaded = data.version;
+		return true;
 	}
 
 	async function loadRemoteCharacters() {
@@ -121,22 +125,13 @@ export const useCharactersStore = defineStore("characters", () => {
 
 			const data = (await response.json()) as CharactersJson;
 
-			if (
-				!compareVersions(
-					data["version"],
-					currentVersionLoaded ?? "0.0.0",
-				)
-			) {
-				return;
+			if (applyCharacters(data)) {
+				try {
+					localStorage.setItem(cacheKey, JSON.stringify(data));
+				} catch (error) {
+					console.warn("Could not save the character list for offline use", error);
+				}
 			}
-
-			characters.value = data.characters.map((c) =>
-				Array.isArray(c.id) ? { ...c, id: c.id[0], ids: c.id } : { ...c, id: c.id },
-			);
-
-			datingMap.value = data.dating;
-
-			console.log("Remote characters loaded:", data.characters.length);
 
 			return true;
 		} catch (error) {

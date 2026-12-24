@@ -511,7 +511,22 @@
             "z_a": "가나다역순"
         },
         "loadingCharacter": "캐릭터 로딩 중...",
-        "information": "캐릭터 에셋은 GitHub 저장소에서 로드됩니다"
+        "offline": {
+            "title": "오프라인 미리보기",
+            "scope": "일러스트, 스킬 컷신, 데이트 장면과 썸네일에 약 3 GB가 필요합니다. 오디오와 배경을 제외한 누락 파일만 다운로드합니다.",
+            "download": "누락 파일 다운로드",
+            "check": "확인",
+            "clear": "캐시 지우기",
+            "confirm": "삭제 확인",
+            "stop": "중지",
+            "checking": "확인 중 {done}/{total}",
+            "downloading": "다운로드 중 {done}/{total}",
+            "missing": "{count}개 누락",
+            "ready": "오프라인 사용 가능",
+            "stopped": "중지됨 {done}/{total}",
+            "cleared": "캐시를 지웠습니다",
+            "storageError": "저장 권한과 여유 공간을 확인하세요."
+        }
     },
     "error": {
         "title": "문제가 발생했습니다",

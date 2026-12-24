@@ -1210,7 +1210,8 @@ export function usePreview(
 		refreshAssets(skeletonUrl, atlasUrl, (steps) => {
 			if (request === loadId) loadSteps.value = steps
 		})
-			.then(() => {
+			.then(raw => {
+				if (raw) config.rawDataURIs = raw
 				if (request === loadId) return initializePlayer(config, request)
 			})
 			.catch((error) => showError(error, request))

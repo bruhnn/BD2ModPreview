@@ -7,9 +7,9 @@
 	setup
 	lang="ts"
 >
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useEventListener, useMediaQuery, useResizeObserver, useVirtualList } from '@vueuse/core'
-import { Plus, Search, ChevronDown, Info, ImageOff, Heart, Sparkles } from '@lucide/vue'
+import { Plus, Search, ChevronDown, Heart, Sparkles } from '@lucide/vue'
 
 import { usePreviewDrag, type PreviewDropTarget } from '../composables/usePreviewDrag'
 
@@ -19,8 +19,9 @@ import { errorText, useLogger } from '../composables/useLogger'
 import { usePreviewerStore } from '../stores/previewer'
 import { useCharactersStore } from '../stores/characters'
 import { useDatingScenesStore } from '../stores/datingScenes'
-import NoInternetState from './NoInternetState.vue'
-import { useNetworkStatus } from '../composables/useNetworkStatus'
+import CharacterImage from './CharacterImage.vue'
+import OfflinePreviews from './OfflinePreviews.vue'
+import { FALLBACK, SPINE, THUMBNAILS } from '../utils/characterCache'
 import { Character } from '../types/character'
 import datingAssets from '../data/dating-assets.json'
 import illustAssets from '../data/illust.json'
@@ -29,11 +30,6 @@ import { minigameCatalog, type MinigameEntry } from '../data/minigames/catalog'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-const {
-	isConnected,
-	isChecking,
-	checkConnection
-} = useNetworkStatus()
 const props = defineProps<{
 	visible?: boolean
 }>()
@@ -217,35 +213,6 @@ const filteredIllusts = computed(() => {
 		.sort((a, b) => direction * illustNameOrder.compare(a.name, b.name))
 })
 
-const JSDELIVR_BASE_URL = "https://cdn.jsdelivr.net/gh/bruhnn/Brown-Dust-2-Asset@master/spine-4.2"
-const GITHUB_BASE_URL = 'https://raw.githubusercontent.com/bruhnn/Brown-Dust-2-Asset/refs/heads/master/spine-4.2'
-const ILLUST_JSDELIVR_URL = "https://cdn.jsdelivr.net/gh/bruhnn/Brown-Dust-2-Asset@master/ui/illust"
-const ILLUST_GITHUB_URL = "https://raw.githubusercontent.com/bruhnn/Brown-Dust-2-Asset/master/ui/illust"
-
-const githubThumbnails = ref(new Set<string>())
-const failedThumbnails = ref(new Set<string>())
-
-function thumbnailUrl(path: string | undefined) {
-	if (!path || failedThumbnails.value.has(path)) return ""
-	const base = githubThumbnails.value.has(path) ? ILLUST_GITHUB_URL : ILLUST_JSDELIVR_URL
-	return `${base}/${path}`
-}
-
-function onThumbnailError(path: string | undefined) {
-	if (!path) return
-
-	if (!githubThumbnails.value.has(path)) {
-		const next = new Set(githubThumbnails.value)
-		next.add(path)
-		githubThumbnails.value = next
-		return
-	}
-
-	const next = new Set(failedThumbnails.value)
-	next.add(path)
-	failedThumbnails.value = next
-}
-
 const partImages = import.meta.glob<string>('../assets/dating-parts/*.webp', { eager: true, query: '?url', import: 'default' })
 
 const selectedParts = ref<Record<string, number>>({})
@@ -262,14 +229,10 @@ const partImage = (part: string) => partImages[`../assets/dating-parts/${part}.w
 function cardImage(character: Character) {
 	const image = showParts(character) && partImage(datingParts(character)[selectedPart(character)])
 
-	return image || thumbnailUrl(getThumbnailPath(character))
+	return image || THUMBNAILS + getThumbnailPath(character)
 }
 
-const ENDPOINTS = {
-	standing: 'char',
-	cutscene: 'cutscenes',
-	dating: 'illust/illust_dating'
-} as const
+type CharacterTab = keyof typeof characterTypeMap
 
 function startCharacterDrag(event: PointerEvent, character: Character) {
 	draggedMinigame.value = null
@@ -290,102 +253,57 @@ function startCharacterDrag(event: PointerEvent, character: Character) {
 	startDrag(event)
 }
 
-function getCharacterUrl(character: Character, type: keyof typeof ENDPOINTS): { skelUrl: string, atlasUrl: string, skelUrlFallback?: string, atlasUrlFallback?: string } | null {
-	const endpoint = ENDPOINTS[type]
-
-	let skelUrl
-	let atlasUrl
-	let filename: string | null = null
-
-	switch (type) {
-		case 'standing': {
-			const filenames: Record<string, string> = {
-				'060401': 'char101601/char101601',
-			}
-			filename = filenames[character.id] ?? `char${character.id}/char${character.id}`
-			break
-		}
-		case 'cutscene': {
-			const filenames: Record<string, string> = {
-				'061092': 'cutscene_char061092_a/cutscene_char061092_a',
-			}
-			filename = filenames[character.id] ?? `cutscene_char${character.id}/cutscene_char${character.id}`
-			break
-		}
-		case 'dating': {
-			const skeleton = datingParts(character)[selectedPart(character)] ?? `illust_dating${character.dating_id}`
-			filename = `${skeleton}/${skeleton}`
-			break
-		}
+function characterPath(character: Character, type: CharacterTab, part = 0) {
+	if (type === 'standing') {
+		const name = 'char' + (character.id === '060401' ? '101601' : character.id)
+		return 'char/' + name + '/' + name
 	}
-
-	if (!filename) {
-		logMessage("Unknown character type", "error", { Type: type, Character: character.id })
-		return null
+	if (type === 'cutscene') {
+		const name = 'cutscene_char' + (character.id === '061092' ? '061092_a' : character.id)
+		return 'cutscenes/' + name + '/' + name
 	}
-
-	skelUrl = `${filename}.skel`
-	atlasUrl = `${filename}.atlas`
-
-	if (!skelUrl || !atlasUrl) {
-		return null
-	}
-
-	return {
-		skelUrl: `${JSDELIVR_BASE_URL}/${endpoint}/${skelUrl}`,
-		atlasUrl: `${JSDELIVR_BASE_URL}/${endpoint}/${atlasUrl}`,
-		skelUrlFallback: `${GITHUB_BASE_URL}/${endpoint}/${skelUrl}`,
-		atlasUrlFallback: `${GITHUB_BASE_URL}/${endpoint}/${atlasUrl}`
-	}
+	const name = datingParts(character)[part] ?? 'illust_dating' + character.dating_id
+	return 'illust/illust_dating/' + name + '/' + name
 }
 
 function characterClicked(char: Character, target?: PreviewDropTarget) {
 	if (typeSelected.value === 'minigames' || typeSelected.value === 'illust') return
-	const urls = getCharacterUrl(char, typeSelected.value)
-
-	if (!urls) {
-		logMessage("This character has no files for the selected type", "error", { Character: char.id, Type: typeSelected.value })
-		return
-	}
-
+	const path = characterPath(char, typeSelected.value, selectedPart(char))
 	const title = t('preview.originalTitle', { character: charactersStore.getLocalizedName(char.character_name), costume: charactersStore.getLocalizedName(char.costume_name) })
-	const source = {
-		type: "url" as const,
-		skeletonUrl: urls.skelUrl,
-		atlasUrl: urls.atlasUrl,
-		skeletonUrlFallback: urls.skelUrlFallback,
-		atlasUrlFallback: urls.atlasUrlFallback,
-	}
-	if (target) previewerStore.openDroppedPreview(title, source, target)
-	else previewerStore.openPreview(title, source)
+	openOnlinePreview(title, path + '.skel', path + '.atlas', target)
 }
 
-function getThumbnailPath(character: Character) {
-	if (typeSelected.value === 'minigames' || typeSelected.value === 'illust') return ""
-
-	const imageKey = characterTypeMap[typeSelected.value]
-	const file = imageKey ? character.assets[imageKey.image] : ""
-
-	if (!imageKey || !file) {
-		logMessage("Character image is missing", "warning", { Character: character.id, Type: typeSelected.value })
-		return "illust_simple_char/illust_simple_char000201_2.png"
-	}
-
-	if (imageKey.key === "cutscene") {
-		return `illust_skill_char/${file}`
-	}
-
-	return `illust_inven_char/${file}`
+function getThumbnailPath(character: Character, type = typeSelected.value) {
+	if (type === 'minigames' || type === 'illust') return ''
+	const file = character.assets[characterTypeMap[type].image]
+	if (!file) return 'illust_simple_char/illust_simple_char000201_2.png'
+	return (type === 'cutscene' ? 'illust_skill_char/' : 'illust_inven_char/') + file
 }
+
+// Use the same paths as the cards, independent of the current search, tab and selected part.
+const offlineUrls = computed(() => {
+	const urls = new Set<string>()
+	for (const character of charactersStore.characters) {
+		for (const type of ['standing', 'cutscene', 'dating'] as const) {
+			if (!character[characterTypeMap[type].key]) continue
+			urls.add(THUMBNAILS + getThumbnailPath(character, type))
+			const parts = type === 'dating' ? datingParts(character).length : 1
+			for (let i = 0; i < Math.max(1, parts); i++) {
+				urls.add(SPINE + characterPath(character, type, i) + '.skel')
+			}
+		}
+	}
+	return [...urls]
+})
 
 function openOnlinePreview(title: string, skeleton: string, atlas: string, target?: PreviewDropTarget, initialAnimation?: string) {
 	const source = {
 		type: 'url' as const,
 		initialAnimation,
-		skeletonUrl: `${JSDELIVR_BASE_URL}/${skeleton}`,
-		atlasUrl: `${JSDELIVR_BASE_URL}/${atlas}`,
-		skeletonUrlFallback: `${GITHUB_BASE_URL}/${skeleton}`,
-		atlasUrlFallback: `${GITHUB_BASE_URL}/${atlas}`,
+		skeletonUrl: SPINE + skeleton,
+		atlasUrl: SPINE + atlas,
+		skeletonUrlFallback: FALLBACK + skeleton,
+		atlasUrlFallback: FALLBACK + atlas,
 	}
 	if (target) previewerStore.openDroppedPreview(title, source, target)
 	else previewerStore.openPreview(title, source)
@@ -454,9 +372,6 @@ const showUpdated = (character: Character) => {
 	return !!updatedCostumes[typeSelected.value]?.includes(character.costume_id)
 }
 
-onMounted(async () => {
-	await checkConnection()
-})
 </script>
 
 <template>
@@ -473,11 +388,8 @@ onMounted(async () => {
 					left: dragPosition.x - dragCard.x + 'px', top: dragPosition.y - dragCard.y + 'px',
 					width: dragCard.width + 'px', height: dragCard.height + 'px', boxShadow: dragCard.shadow,
 				}" aria-hidden="true">
-				<img v-if="cardImage(draggedCharacter)" :src="cardImage(draggedCharacter)"
-					alt="" draggable="false" class="ghost-image"
+				<CharacterImage :path="cardImage(draggedCharacter)" alt="" class="ghost-image"
 					:style="{ width: dragCard.imageWidth, height: dragCard.imageHeight, transform: dragCard.imageTransform }" />
-				<div v-else class="ghost-image thumbnail-fallback"
-					:style="{ width: dragCard.imageWidth, height: dragCard.imageHeight }"><ImageOff :size="24" /></div>
 				<div class="character-caption">
 					<h3 class="character-name">{{ charactersStore.getLocalizedName(draggedCharacter.character_name) }}</h3>
 					<p class="character-costume">{{ charactersStore.getLocalizedName(draggedCharacter.costume_name) }}</p>
@@ -488,11 +400,8 @@ onMounted(async () => {
 					left: dragPosition.x - dragCard.x + 'px', top: dragPosition.y - dragCard.y + 'px',
 					width: dragCard.width + 'px', height: dragCard.height + 'px', boxShadow: dragCard.shadow,
 				}" aria-hidden="true">
-				<img v-if="thumbnailUrl(draggedMinigame.thumbnailPath)" :src="thumbnailUrl(draggedMinigame.thumbnailPath)"
-					alt="" draggable="false" class="ghost-image"
+				<CharacterImage :path="THUMBNAILS + draggedMinigame.thumbnailPath" alt="" class="ghost-image"
 					:style="{ width: dragCard.imageWidth, height: dragCard.imageHeight, transform: dragCard.imageTransform }" />
-				<div v-else class="ghost-image thumbnail-fallback"
-					:style="{ width: dragCard.imageWidth, height: dragCard.imageHeight }"><ImageOff :size="24" /></div>
 				<div class="character-caption">
 					<h3 class="character-name">{{ draggedMinigame.title }}</h3>
 					<p class="character-costume">{{ draggedMinigame.name }}</p>
@@ -527,11 +436,11 @@ onMounted(async () => {
 						<div class="search-icon">
 							<Search :size="24" />
 						</div>
-						<input :disabled="!isConnected" type="search" v-model="searchValue"
+						<input type="search" v-model="searchValue"
 							:placeholder="t(isIllustTab ? 'characterList.searchIllust' : 'characterList.searchPlaceholder')" class="search-input" />
 					</div>
 					<div class="sort-field">
-						<select v-model="currentSort" :disabled="!isConnected" class="sort-select">
+						<select v-model="currentSort" class="sort-select">
 							<option v-if="!isIllustTab" value="newest">{{ t('characterList.sort.newest') }}</option>
 							<option v-if="!isIllustTab" value="oldest">{{ t('characterList.sort.oldest') }}</option>
 							<option value="a-z">{{ t('characterList.sort.a_z') }}</option>
@@ -542,18 +451,11 @@ onMounted(async () => {
 						</div>
 					</div>
 				</div>
-				<div v-if="!isIllustTab" class="search-hint">
-					<p class="search-hint-text">
-						<Info class="hint-icon" />
-						{{ t('characterList.information') }}
-					</p>
-				</div>
+				<OfflinePreviews :urls="offlineUrls" />
 			</div>
 
 			<div ref="listScroll" class="character-scroll scrollbar" @scroll="containerProps.onScroll">
-				<NoInternetState v-if="!isConnected" :is-checking="isChecking" @check-connection="checkConnection" />
-
-				<template v-else-if="isIllustTab">
+				<template v-if="isIllustTab">
 					<div v-if="!filteredIllusts.length" class="characters-empty">{{ t('characterList.noIllustFound') }}</div>
 					<div v-else class="illust-list">
 						<button v-for="illust in filteredIllusts" :key="illust.name" type="button"
@@ -576,10 +478,7 @@ onMounted(async () => {
 							@pointerdown.prevent="startMinigameDrag($event, game)"
 							@keydown.esc="cancelDrag" @dragstart.prevent>
 							<template v-if="visibleOnce">
-								<img v-if="thumbnailUrl(game.thumbnailPath)" loading="lazy" draggable="false"
-									:src="thumbnailUrl(game.thumbnailPath)" :alt="game.title" class="character-image"
-									@error="onThumbnailError(game.thumbnailPath)" />
-								<div v-else class="character-image thumbnail-fallback"><ImageOff :size="24" /></div>
+								<CharacterImage :path="THUMBNAILS + game.thumbnailPath" :alt="game.title" class="character-image" />
 							</template>
 							<div class="character-caption">
 								<h3 class="character-name">{{ game.title }}</h3>
@@ -606,11 +505,8 @@ onMounted(async () => {
 							:class="{ dragging: isDragging && hasDragged && draggedCharacter?.id === character.id }"
 							class="character-card">
 							<template v-if="visibleOnce">
-								<img v-if="cardImage(character)" loading="lazy" draggable="false"
-									:src="cardImage(character)"
-									:alt="charactersStore.getLocalizedName(character.character_name)" class="character-image"
-									@error="onThumbnailError(getThumbnailPath(character))" />
-								<div v-else class="character-image thumbnail-fallback"><ImageOff :size="24" /></div>
+								<CharacterImage :path="cardImage(character)" class="character-image"
+									:alt="charactersStore.getLocalizedName(character.character_name)" />
 							</template>
 
 							<span v-if="(typeSelected === 'standing' || typeSelected === 'cutscene') && character.dating_id"
@@ -674,13 +570,6 @@ onMounted(async () => {
 .character-image {
 	width: 100%;
 	aspect-ratio: 1;
-}
-
-.thumbnail-fallback {
-	display: grid;
-	place-items: center;
-	background: var(--surface-input);
-	color: var(--text-secondary);
 }
 
 .character-caption {
@@ -845,29 +734,6 @@ onMounted(async () => {
 
 .sort-icon {
 	color: var(--text-secondary);
-}
-
-.search-hint {
-	margin-top: 8px;
-	padding: 8px;
-	background: color-mix(in srgb, var(--surface-panel) 40%, transparent);
-	border: 1px solid color-mix(in srgb, var(--border-default) 30%, transparent);
-	border-radius: 6px;
-}
-
-.search-hint-text {
-	font-size: 12px;
-	line-height: 16px;
-	color: var(--text-secondary);
-	display: flex;
-	align-items: center;
-}
-
-.hint-icon {
-	width: 16px;
-	height: 16px;
-	margin-right: 6px;
-	color: var(--accent);
 }
 
 .character-scroll {
