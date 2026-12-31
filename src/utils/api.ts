@@ -1,7 +1,7 @@
 // BD2ModPreview, Copyright (c) 2025 bruhnn
 // Licensed under GPL-3.0-or-later. See LICENSE and NOTICE for the applicable section 7 terms and Spine Runtimes permission.
 
-const API_URL = "https://bd2mm.seladonia.cyou"
+const API_URL = "https://bd2mm.irminia.com"
 
 // Some networks block workers.dev, so it is only used when the main domain can't be reached.
 const FALLBACK_API_URL = "https://shy-waterfall-2797.bruhnn.workers.dev"
