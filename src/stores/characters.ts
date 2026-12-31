@@ -34,7 +34,7 @@ export const useCharactersStore = defineStore("characters", () => {
 	const { logMessage } = useLogger();
 	const { locale } = useI18n()
 
-	const currentVersionLoaded: string | null = null;
+	let currentVersionLoaded: string | null = null;
 
 	const characters = shallowRef<Character[]>([]);
 	const datingMap = shallowRef<DatingMap>({});
@@ -70,7 +70,7 @@ export const useCharactersStore = defineStore("characters", () => {
 						"Characters loaded successfully from remote repository",
 						"info",
 					);
-				} else {
+				} else if (success === false) {
 					logMessage(
 						"Failed to load characters from remote repository, using local data",
 						"warning",
@@ -99,6 +99,7 @@ export const useCharactersStore = defineStore("characters", () => {
 
 			characters.value = [...characters.value, ...newCharacters];
 			datingMap.value = { ...datingMap.value, ...data.dating };
+			currentVersionLoaded = data.version;
 
 			console.log("Local characters loaded:", data.characters.length);
 		} catch (error) {
@@ -121,12 +122,8 @@ export const useCharactersStore = defineStore("characters", () => {
 
 			const data = (await response.json()) as CharactersJson;
 
-			if (
-				!compareVersions(
-					data["version"],
-					currentVersionLoaded ?? "0.0.0",
-				)
-			) {
+			// The CDN can still have an older list than the app for some hours.
+			if (compareVersions(data.version, currentVersionLoaded ?? "0.0.0") < 0) {
 				return;
 			}
 
