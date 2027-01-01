@@ -34,7 +34,7 @@ export const useCharactersStore = defineStore("characters", () => {
 	const { logMessage } = useLogger();
 	const { locale } = useI18n()
 
-	let currentVersionLoaded = "0.0.0";
+	let currentVersionLoaded: string | null = null;
 	const cacheKey = "BD2_PREVIEW_CHARACTERS";
 
 	const characters = shallowRef<Character[]>([]);
@@ -71,7 +71,7 @@ export const useCharactersStore = defineStore("characters", () => {
 						"Characters loaded successfully from remote repository",
 						"info",
 					);
-				} else {
+				} else if (success === false) {
 					logMessage(
 						"Failed to load characters from remote repository, using local data",
 						"warning",
@@ -91,20 +91,28 @@ export const useCharactersStore = defineStore("characters", () => {
 			}
 
 			const bundled = (await response.json()) as CharactersJson;
-			applyCharacters(bundled);
-
-			const saved = localStorage.getItem(cacheKey);
-			if (saved) applyCharacters(JSON.parse(saved));
+			applyCharacters(bundled, "bundled");
 		} catch (error) {
 			console.error(
 				"Failed to load characters from public folder:",
 				error,
 			);
 		}
+
+		try {
+			const saved = localStorage.getItem(cacheKey);
+			if (saved) applyCharacters(JSON.parse(saved), "cache");
+		} catch (error) {
+			console.warn("Could not read the offline character list", error);
+		}
 	}
 
-	function applyCharacters(data: CharactersJson) {
-		if (compareVersions(data.version, currentVersionLoaded) <= 0) return false;
+	function applyCharacters(data: CharactersJson, source: "bundled" | "cache" | "remote") {
+		if (currentVersionLoaded !== null) {
+			// The CDN can lag behind. Only a live response may refresh the same version.
+			const order = compareVersions(data.version, currentVersionLoaded);
+			if (order < 0 || (order === 0 && source !== "remote")) return false;
+		}
 		characters.value = data.characters.map((c) =>
 			Array.isArray(c.id) ? { ...c, id: c.id[0], ids: c.id } : { ...c, id: c.id },
 		);
@@ -125,12 +133,12 @@ export const useCharactersStore = defineStore("characters", () => {
 
 			const data = (await response.json()) as CharactersJson;
 
-			if (applyCharacters(data)) {
-				try {
-					localStorage.setItem(cacheKey, JSON.stringify(data));
-				} catch (error) {
-					console.warn("Could not save the character list for offline use", error);
-				}
+			if (!applyCharacters(data, "remote")) return;
+
+			try {
+				localStorage.setItem(cacheKey, JSON.stringify(data));
+			} catch (error) {
+				console.warn("Could not save the character list for offline use", error);
 			}
 
 			return true;
