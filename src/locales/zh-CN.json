@@ -168,6 +168,7 @@
         "paletteValzeSounds": "为帕莱特 - 奇迹馈赠、斐杰 - 禁忌圣诞和斐杰 - 王牌猎人的过场动画添加了声音。",
         "newGameBackgrounds": "新增 16 张游戏背景。",
         "chinaConnection": "修复了在中国无法检查更新和使用在线功能的问题。",
+        "embeddedDatings": "修复了 BD2ModManager 内的预览无法加载约会互动的问题。",
         "managerPanelTitle": "在 BD2ModManager 中预览",
         "managerPanelDescription": "预览现在会在 BD2ModManager 内的面板中打开。你可以随时将其移到单独的窗口，也可以再移回来。",
         "managerPanelStandaloneDescription": "这是 BD2ModPreview 作为独立应用的最后一次更新。预览现在会在 BD2ModManager 中打开。请将 BD2ModManager 更新到最新版本，以继续获得预览的新功能。",

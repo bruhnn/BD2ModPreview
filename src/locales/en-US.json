@@ -117,6 +117,7 @@
         "paletteValzeSounds": "Added sound to the cutscenes of Palette - Miracle Present, Valze - Dominant Santa and Valze - Ace Hunter.",
         "newGameBackgrounds": "Added 16 new game backgrounds.",
         "chinaConnection": "Fixed update checks and online features not working in China.",
+        "embeddedDatings": "Fixed dating interactions not loading in the preview inside BD2ModManager.",
         "managerPanelTitle": "Preview Inside BD2ModManager",
         "managerPanelDescription": "Previews now open in a panel inside BD2ModManager. You can move them to a separate window and back at any time.",
         "managerPanelStandaloneDescription": "This is the last update of BD2ModPreview as a separate app. Previews now open inside BD2ModManager. Update BD2ModManager to the latest version to keep getting new Preview features.",

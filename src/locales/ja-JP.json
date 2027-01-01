@@ -168,6 +168,7 @@
         "paletteValzeSounds": "パレット - ミラクル・プレゼント、バルゼ - ドミナント・サンタ、バルゼ - エースハンターのカットシーンに音声を追加しました。",
         "newGameBackgrounds": "ゲーム背景を16種類追加しました。",
         "chinaConnection": "中国でアップデートの確認とオンライン機能が動作しない問題を修正しました。",
+        "embeddedDatings": "BD2ModManager内のプレビューでデートのインタラクションが読み込まれない問題を修正しました。",
         "managerPanelTitle": "BD2ModManager内でプレビュー",
         "managerPanelDescription": "プレビューがBD2ModManager内のパネルで開くようになりました。いつでも別ウィンドウに移動したり、元に戻したりできます。",
         "managerPanelStandaloneDescription": "これはBD2ModPreview単体アプリとしての最後のアップデートです。プレビューはBD2ModManager内で開くようになりました。今後もプレビューの新機能を利用するには、BD2ModManagerを最新バージョンに更新してください。",
